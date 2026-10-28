@@ -94,7 +94,16 @@ static constexpr int NUMPAD_0 = 0x40a;
 bool is_mouse_enabled();
 std::string get_input_string_from_file( const std::string &fname = "input.txt" );
 
-enum mouse_buttons { MOUSE_BUTTON_LEFT = 1, MOUSE_BUTTON_RIGHT, SCROLLWHEEL_UP, SCROLLWHEEL_DOWN, MOUSE_MOVE };
+enum mouse_buttons {
+    MOUSE_BUTTON_LEFT = 1,
+    MOUSE_BUTTON_RIGHT,
+    SCROLLWHEEL_UP,
+    SCROLLWHEEL_DOWN,
+    MOUSE_MOVE,
+    // Side buttons: X1 is the browser-style back button, X2 the forward one.
+    MOUSE_BUTTON_BACK,
+    MOUSE_BUTTON_FORWARD,
+};
 
 enum class input_event_t : int  {
     error,

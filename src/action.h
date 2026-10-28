@@ -387,6 +387,8 @@ enum action_id : int {
     ACTION_TOGGLE_HOUR_TIMER,
     /** Swap to an NPC in faction menu **/
     ACTION_SWAP_TO_NPC,
+    /** Reopen the screen the player left most recently */
+    ACTION_NAV_FORWARD,
     /** Not an action, serves as count of enumerated actions */
     NUM_ACTIONS
     /**@}*/

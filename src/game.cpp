@@ -127,6 +127,7 @@
 #include "morale_types.h"
 #include "mtype.h"
 #include "mutation.h"
+#include "nav_history.h"
 #include "npc.h"
 #include "npc_class.h"
 #include "options.h"
@@ -1077,6 +1078,8 @@ bool game::start_game()
     seed = rng_bits();
     new_game = true;
     saving_blocked_by_failed_load = false;
+    // Forward returns to the previous run's screens only within the run that opened them.
+    nav_history::clear();
     next_activity_fixed_window_check_ = calendar::turn_zero;
     activity_fixed_window_force_normal_turn_ = false;
     start_calendar();
@@ -3957,6 +3960,7 @@ input_context get_default_mode_input_context()
     ctxt.register_action( "scores" );
     ctxt.register_action( "morale" );
     ctxt.register_action( "messages" );
+    ctxt.register_action( "nav_forward", to_translation( "Reopen the screen you left" ) );
     ctxt.register_action( "help" );
     ctxt.register_action( "HELP_KEYBINDINGS" );
     ctxt.register_action( "open_options" );
@@ -4369,6 +4373,9 @@ bool game::load( const std::string &world )
 
 bool game::load( const save_t &name )
 {
+    // A loaded character has no screen history from whoever played this session before,
+    // including when the load fails.
+    nav_history::clear();
     auto background = std::unique_ptr<background_pane>();
     auto popup = std::unique_ptr<static_popup>();
     if( !test_mode ) {
@@ -4655,6 +4662,11 @@ stats_tracker &game::stats()
 kill_tracker &game::get_kill_tracker()
 {
     return *kill_tracker_ptr;
+}
+
+achievements_tracker &game::get_achievements_tracker()
+{
+    return *achievements_tracker_ptr;
 }
 
 memorial_logger &game::memorial()
@@ -10513,7 +10525,7 @@ void game::zones_manager()
                         mouse_row.reset();
                     }
                 }
-            } else {
+            } else if( action != "QUIT" ) {
                 action.clear();
             }
         } else {

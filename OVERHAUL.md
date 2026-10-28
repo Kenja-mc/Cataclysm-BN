@@ -164,6 +164,23 @@ same sleep confirmation and alarm prompts as the sleep action. Classic keeps its
 
 **Mouse tile selection**, inspired by Sword of the Stars: The Pit, works in the terminal too.
 
+- **Side buttons:** the back button (X1) does what Escape does where Escape cancels: it leaves
+  the current screen, closes a list, answers No to a Yes/No prompt, answers No to the
+  cancel-activity prompt and cancels a text prompt. It does nothing on the map, which is the
+  root, and nothing on the title screen, so a stray press cannot open the quit prompt. The
+  forward button (X2) reopens the screen the map last opened, rebuilt from the current world:
+  bionics, mutations, perks, armor, the character sheet, body status, overmap, weather, the
+  World page with its missions, factions, zones and scores tabs, diary, morale, the message log,
+  the item list, crafting, recrafting, long crafting, disassembly, salvage, construction, help,
+  options, sound, autopickup, auto-notes, safe mode, the distraction manager, colors and active
+  mods. Forward keeps the screen it reopened, so back leaves it again. A panel opened inside a
+  screen, such as a World tab or an item action list, keeps that screen's own cancel and is not
+  a separate forward entry. Only the Modern scheme binds the buttons by default; Classic keeps
+  upstream's keys and clicks. Both are ordinary bindings — the Controls screen shows the back
+  button under Cancel/No and the forward button under "Reopen the screen you left". The terminal
+  build only sees them when ncurses was compiled with the extended mouse protocol
+  (`BUTTON8_PRESSED`/`BUTTON9_PRESSED`); the tiles build always does, and its
+  `tests/e2e/tiles.py side_buttons` check is run by hand because CI's suite is curses-only.
 - **Hover:** previews a tile in the Mouse View box without changing a locked target or its marker.
 - **Right click:** locks a hostile without attacking. On an object or door it opens the action list
   without running an action; closing the list keeps the tile selected.

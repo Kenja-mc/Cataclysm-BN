@@ -738,8 +738,10 @@ bool query_yn( const std::string &text )
     // TODO: Queries are often opened in test_mode, shouldn't it be an error?
     const bool force_uc = get_option<bool>( "FORCE_CAPITAL_YN" );
     // Without Y/N hotkeys, y and n only move the highlight; Enter confirms and Esc still cancels.
+    // The mouse back button is bound to No, so it cancels the same way.
     static const input_context::input_event_filter select_only = []( const input_event & evt ) {
-        return evt.get_first_input() == KEY_ESCAPE;
+        return evt.get_first_input() == KEY_ESCAPE ||
+               ( evt.type == input_event_t::mouse && evt.get_first_input() == MOUSE_BUTTON_BACK );
     };
     const auto &allow_key = !get_option<bool>( "YN_HOTKEYS" ) ? select_only
                             : force_uc ? input_context::disallow_lower_case : input_context::allow_all_keys;

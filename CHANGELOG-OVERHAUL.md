@@ -4,6 +4,28 @@ Changes this fork makes on top of [Cataclysm: Bright Nights](https://github.com/
 `OVERHAUL.md` explains each feature in detail; `docs/fork/visual-changes.md` shows them.
 Upstream's own changes are in `docs/en/game/changelog`.
 
+## 2026-10-26
+
+### Added
+
+- A mouse's back side button (X1) does what Escape does where Escape cancels: it leaves a
+  screen, closes a list, answers No to a Yes/No prompt, declines to cancel an activity and
+  cancels a text prompt. It is inert on the map and on the title screen, so a stray press cannot
+  open the quit prompt. The forward button (X2) reopens the screen the map last opened, built
+  from the current world: bionics, mutations, perks, armor, the character sheet, body status,
+  overmap, weather, the World page (whose tabs hold missions, factions, zones and scores),
+  diary, morale, messages, the item list, crafting, disassembly, salvage, construction, help,
+  options, sound, autopickup, auto-notes, safe mode, the distraction manager, colors and active
+  mods. Forward keeps the reopened screen available, so back leaves it again; panels inside a
+  screen are reached through that screen.
+- `MOUSE_BACK` and `MOUSE_FORWARD` are ordinary keybindings, shown as "Mouse back" and
+  "Mouse forward" in the controls screen. The Modern scheme binds them to Cancel, No/Abort and
+  text-input cancel, and to the new "Reopen the screen you left" action; Classic leaves both
+  unbound.
+- The side buttons reach terminal builds only when ncurses was built with the extended mouse
+  protocol (`BUTTON8/9`); the tiles build always receives them. The tiles regression is
+  `tests/e2e/tiles.py side_buttons`, a manual check because CI runs the curses suite.
+
 ## 2026-10-25
 
 ### Added

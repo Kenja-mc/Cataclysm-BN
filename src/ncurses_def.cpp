@@ -502,6 +502,14 @@ void catacurses::init_interface()
 #if defined(BUTTON5_PRESSED)
     mouse_events |= BUTTON5_PRESSED;
 #endif
+    // ncurses only defines buttons beyond 5 with the extended mouse protocol; terminals report
+    // the browser-style back and forward buttons as 8 and 9.
+#if defined(BUTTON8_PRESSED)
+    mouse_events |= BUTTON8_PRESSED;
+#endif
+#if defined(BUTTON9_PRESSED)
+    mouse_events |= BUTTON9_PRESSED;
+#endif
     mousemask( mouse_events, nullptr );
     // Ask the terminal for motion events too, so hovering the map works (any-event tracking).
     std::fputs( "\033[?1003h", stdout );
@@ -640,6 +648,14 @@ input_event input_manager::get_input_event()
                 } else if( ( event.bstate & BUTTON5_PRESSED ) &&
                            get_option<std::string>( "CONTROL_SCHEME" ) == "modern" ) {
                     rval.add_input( SCROLLWHEEL_DOWN );
+#endif
+#if defined(BUTTON8_PRESSED)
+                } else if( event.bstate & BUTTON8_PRESSED ) {
+                    rval.add_input( MOUSE_BUTTON_BACK );
+#endif
+#if defined(BUTTON9_PRESSED)
+                } else if( event.bstate & BUTTON9_PRESSED ) {
+                    rval.add_input( MOUSE_BUTTON_FORWARD );
 #endif
                 } else if( event.bstate & REPORT_MOUSE_POSITION ) {
                     rval.add_input( MOUSE_MOVE );

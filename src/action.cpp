@@ -239,6 +239,7 @@ std::string io::enum_to_string<action_id>( action_id data )
             PAIR( ACTION_DISPLAY_TILES_NO_VFX )
             PAIR( ACTION_TOGGLE_HOUR_TIMER )
             PAIR( ACTION_SWAP_TO_NPC )
+            PAIR( ACTION_NAV_FORWARD )
         case NUM_ACTIONS:
             break;
     }
@@ -603,6 +604,8 @@ std::string action_ident( action_id act )
             return "null";
         case ACTION_SWAP_TO_NPC:
             return "SWAPTONPC";
+        case ACTION_NAV_FORWARD:
+            return "nav_forward";
         default:
             return "unknown";
     }
@@ -682,6 +685,7 @@ bool can_action_change_worldstate( const action_id act )
         case ACTION_TOGGLE_AUTO_PULP_BUTCHER:
         case ACTION_TOGGLE_AUTO_MINING:
         case ACTION_TOGGLE_AUTO_FORAGING:
+        case ACTION_NAV_FORWARD:
             return false;
         default:
             return true;
@@ -1030,7 +1034,8 @@ auto handle_action_search() -> action_id
     auto found = std::vector<action_id>();
     for( auto i = 0; i < static_cast<int>( NUM_ACTIONS ); ++i ) {
         const auto id = static_cast<action_id>( i );
-        if( id == ACTION_NULL || id == ACTION_SEARCH_ACTION ) {
+        // The side buttons' forward half is a binding, not an action-menu entry.
+        if( id == ACTION_NULL || id == ACTION_SEARCH_ACTION || id == ACTION_NAV_FORWARD ) {
             continue;
         }
         const auto ident = action_ident( id );

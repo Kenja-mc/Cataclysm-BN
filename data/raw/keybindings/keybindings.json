@@ -1111,6 +1111,12 @@
   },
   {
     "type": "keybinding",
+    "id": "nav_forward",
+    "name": "Reopen the screen you left",
+    "bindings": []
+  },
+  {
+    "type": "keybinding",
     "id": "CHOOSE_DESTINATION",
     "name": "Choose destination",
     "bindings": [ { "input_method": "keyboard", "key": "W" } ]

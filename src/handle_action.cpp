@@ -66,6 +66,7 @@
 #include "mtype.h"
 #include "mutation.h"
 #include "mutation_ui.h"
+#include "nav_history.h"
 #include "npc.h"
 #include "options.h"
 #include "output.h"
@@ -2920,11 +2921,15 @@ bool game::handle_action()
                 break;
 
             case ACTION_LIST_ITEMS:
-                list_items_monsters();
+                nav_history::run_screen( []() {
+                    g->list_items_monsters();
+                } );
                 break;
 
             case ACTION_ZONES:
-                zones_manager();
+                nav_history::run_screen( []() {
+                    g->zones_manager();
+                } );
                 break;
 
             case ACTION_LOOT:
@@ -3150,16 +3155,24 @@ bool game::handle_action()
                 }
                 break;
             case ACTION_BIONICS:
-                show_bionics_ui( u );
+                nav_history::run_screen( []() {
+                    show_bionics_ui( g->u );
+                } );
                 break;
             case ACTION_MUTATIONS:
-                show_mutations_ui( u );
+                nav_history::run_screen( []() {
+                    show_mutations_ui( g->u );
+                } );
                 break;
             case ACTION_PERKS:
-                draw_perk_menu( u );
+                nav_history::run_screen( []() {
+                    draw_perk_menu( g->u );
+                } );
                 break;
             case ACTION_SORT_ARMOR:
-                show_armor_layers_ui( u );
+                nav_history::run_screen( []() {
+                    show_armor_layers_ui( g->u );
+                } );
                 break;
 
             case ACTION_WAIT:
@@ -3172,7 +3185,9 @@ bool game::handle_action()
                 } else if( u.is_mounted() ) {
                     add_msg( m_info, _( "You can't craft while you're riding." ) );
                 } else {
-                    u.craft();
+                    nav_history::run_screen( []() {
+                        g->u.craft();
+                    } );
                 }
                 break;
 
@@ -3182,7 +3197,9 @@ bool game::handle_action()
                 } else if( u.is_mounted() ) {
                     add_msg( m_info, _( "You can't craft while you're riding." ) );
                 } else {
-                    u.recraft();
+                    nav_history::run_screen( []() {
+                        g->u.recraft();
+                    } );
                 }
                 break;
 
@@ -3192,7 +3209,9 @@ bool game::handle_action()
                 } else if( u.is_mounted() ) {
                     add_msg( m_info, _( "You can't craft while you're riding." ) );
                 } else {
-                    u.long_craft();
+                    nav_history::run_screen( []() {
+                        g->u.long_craft();
+                    } );
                 }
                 break;
 
@@ -3202,7 +3221,9 @@ bool game::handle_action()
                 } else if( u.is_mounted() ) {
                     add_msg( m_info, _( "You can't disassemble items while you're riding." ) );
                 } else {
-                    crafting::disassemble( u );
+                    nav_history::run_screen( []() {
+                        crafting::disassemble( g->u );
+                    } );
                 }
                 break;
 
@@ -3212,7 +3233,9 @@ bool game::handle_action()
                 } else if( u.is_mounted() ) {
                     add_msg( m_info, _( "You can't salvage items while you're riding." ) );
                 } else {
-                    salvage::menu_salvage_single( u );
+                    nav_history::run_screen( []() {
+                        salvage::menu_salvage_single( g->u );
+                    } );
                 }
                 break;
 
@@ -3224,7 +3247,9 @@ bool game::handle_action()
                 } else if( u.is_mounted() ) {
                     add_msg( m_info, _( "You can't construct while you're riding." ) );
                 } else {
-                    construction_menu( false );
+                    nav_history::run_screen( []() {
+                        construction_menu( false );
+                    } );
                 }
                 break;
 
@@ -3337,75 +3362,111 @@ bool game::handle_action()
                 return false;
 
             case ACTION_PL_INFO:
-                character_display::disp_info( u );
+                nav_history::run_screen( []() {
+                    character_display::disp_info( g->u );
+                } );
                 break;
 
             case ACTION_BODY_STATUS:
-                body_panel::show_details( u );
+                nav_history::run_screen( []() {
+                    body_panel::show_details( g->u );
+                } );
                 break;
 
             case ACTION_MAP:
-                ui::omap::display();
+                nav_history::run_screen( []() {
+                    ui::omap::display();
+                } );
                 break;
 
             case ACTION_SKY:
                 if( m.is_outside( u.bub_pos() ) ) {
-                    ui::omap::display_visible_weather();
+                    nav_history::run_screen( []() {
+                        ui::omap::display_visible_weather();
+                    } );
                 } else {
                     add_msg( m_info, _( "You can't see the sky from here." ) );
                 }
                 break;
 
             case ACTION_WORLD_HUB: {
-                // One key for the screens a run reads: missions, factions, zones and scores.
-                auto hub = uilist();
-                hub.title = _( "World" );
-                hub.addentry( 0, true, 'z', _( "Missions" ) );
-                hub.addentry( 1, true, 'x', _( "Factions" ) );
-                hub.addentry( 2, true, 'c', _( "Zones" ) );
-                hub.addentry( 3, true, 'v', _( "Scores" ) );
-                hub.query();
-                switch( hub.ret ) {
-                    case 0:
-                        list_missions();
-                        break;
-                    case 1:
-                        faction_manager_ptr->display();
-                        break;
-                    case 2:
-                        zones_manager();
-                        break;
-                    case 3:
-                        show_scores_ui( *achievements_tracker_ptr, stats(), get_kill_tracker() );
-                        break;
-                    default:
-                        break;
-                }
+                // Merge note: when the World page replaces this uilist, keep the wrapper and put
+                // world_hub::show( fresh panels ) in the lambda, reaching g->stats(),
+                // g->get_kill_tracker() and g->get_achievements_tracker() so it stays captureless.
+                // Forward reopens the page, not one panel, which is what the docs promise.
+                nav_history::run_screen( []() {
+                    // One key for the screens a run reads: missions, factions, zones and scores.
+                    auto hub = uilist();
+                    hub.title = _( "World" );
+                    hub.addentry( 0, true, 'z', _( "Missions" ) );
+                    hub.addentry( 1, true, 'x', _( "Factions" ) );
+                    hub.addentry( 2, true, 'c', _( "Zones" ) );
+                    hub.addentry( 3, true, 'v', _( "Scores" ) );
+                    hub.query();
+                    switch( hub.ret ) {
+                        case 0:
+                            g->list_missions();
+                            break;
+                        case 1:
+                            g->faction_manager_ptr->display();
+                            break;
+                        case 2:
+                            g->zones_manager();
+                            break;
+                        case 3:
+                            show_scores_ui( g->get_achievements_tracker(), g->stats(),
+                                            g->get_kill_tracker() );
+                            break;
+                        default:
+                            break;
+                    }
+                } );
                 break;
             }
 
             case ACTION_MISSIONS:
-                list_missions();
+                nav_history::run_screen( []() {
+                    g->list_missions();
+                } );
                 break;
 
             case ACTION_SCORES:
-                show_scores_ui( *achievements_tracker_ptr, stats(), get_kill_tracker() );
+                nav_history::run_screen( []() {
+                    show_scores_ui( g->get_achievements_tracker(), g->stats(),
+                                    g->get_kill_tracker() );
+                } );
                 break;
 
             case ACTION_DIARY:
-                diary::show_diary_ui( u.get_avatar_diary() );
+                nav_history::run_screen( []() {
+                    diary::show_diary_ui( g->u.get_avatar_diary() );
+                } );
                 break;
 
             case ACTION_FACTIONS:
-                faction_manager_ptr->display();
+                nav_history::run_screen( []() {
+                    g->faction_manager_ptr->display();
+                } );
                 break;
 
             case ACTION_MORALE:
-                u.disp_morale();
+                nav_history::run_screen( []() {
+                    g->u.disp_morale();
+                } );
                 break;
 
             case ACTION_MESSAGES:
-                Messages::display_messages();
+                nav_history::run_screen( []() {
+                    Messages::display_messages();
+                } );
+                break;
+
+            case ACTION_NAV_FORWARD:
+                // The forward half of the side buttons. Like any screen, the reopened one accounts
+                // for its own elapsed time, so the press itself changes nothing.
+                if( !nav_history::go_forward() ) {
+                    sfx::play_variant_sound( "menu_error", "default", 100 );
+                }
                 break;
 
             case ACTION_OPEN_WIKI:
@@ -3428,39 +3489,58 @@ bool game::handle_action()
                 break;
 
             case ACTION_HELP:
-                get_help().display_help();
+                nav_history::run_screen( []() {
+                    get_help().display_help();
+                } );
                 break;
 
             case ACTION_OPTIONS:
-                get_options().show( true );
+                nav_history::run_screen( []() {
+                    get_options().show( true );
+                } );
                 break;
 
             case ACTION_SOUND_MENU:
-                show_sound_menu();
+                nav_history::run_screen( []() {
+                    show_sound_menu();
+                } );
                 break;
 
             case ACTION_AUTOPICKUP:
-                get_auto_pickup().show();
+                nav_history::run_screen( []() {
+                    get_auto_pickup().show();
+                } );
                 break;
 
             case ACTION_AUTONOTES:
-                get_auto_notes_settings().show_gui();
+                nav_history::run_screen( []() {
+                    get_auto_notes_settings().show_gui();
+                } );
                 break;
 
             case ACTION_SAFEMODE:
-                get_safemode().show();
+                nav_history::run_screen( []() {
+                    get_safemode().show();
+                } );
                 break;
 
             case ACTION_DISTRACTION_MANAGER:
-                get_distraction_manager().show();
+                nav_history::run_screen( []() {
+                    get_distraction_manager().show();
+                } );
                 break;
 
             case ACTION_COLOR:
-                all_colors.show_gui();
+                nav_history::run_screen( []() {
+                    all_colors.show_gui();
+                } );
                 break;
 
             case ACTION_WORLD_MODS:
-                world_generator->show_active_world_mods( world_generator->active_world->info->active_mod_order );
+                nav_history::run_screen( []() {
+                    world_generator->show_active_world_mods(
+                        world_generator->active_world->info->active_mod_order );
+                } );
                 break;
 
             case ACTION_DEBUG:
