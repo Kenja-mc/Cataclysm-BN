@@ -215,6 +215,14 @@ On the overmap: `=`/`-` zoom, `R` toggles weather, `x` sets a waypoint. In the t
 main view the mouse wheel zooms. Pixel minimap controls remain available through Enter rather
 than a separate primary map key.
 
+In the tiles build, right-drag pans the overmap, with either a tile or a text overmap, including
+while the mouse cursor is hidden. The map follows the pointer exactly one overmap tile per tile of
+travel at 1x and 2x display scaling and at every overmap zoom step; it used to move twice or four
+times as fast on scaled displays. A left click still centres the clicked tile, a right click
+without movement changes nothing, and a drag that starts on, or wanders onto, the legend does not
+move the map. Holding the right button suspends edge scrolling, so the pan is never faster than the
+pointer, and the partial tile strip at the map's right and bottom edges still accepts the drag.
+
 In the vehicle screen, WASD and Q E Z C move the cursor like everywhere else. The actions those
 letters used to start moved to Shift: `W` crew, `A` label, `S` siphon, `D` unload, `E` rename,
 `C` change tire, and `Z`/`X` zoom in and out.

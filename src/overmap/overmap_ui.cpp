@@ -1990,6 +1990,36 @@ static auto get_overmap_path_to(const tripoint_abs_omt dest, bool driving)
     }
 }
 
+#if defined(TILES)
+// Pointer geometry of the overmap window, in the same window pixels SDL reports. The overmap
+// text font and the tileset have different pitches, and SCALING_FACTOR applies to both, so this
+// is the only correct divisor for pointer motion; dividing render pixels directly pans the map
+// SCALING_FACTOR times too fast.
+struct overmap_drag_geometry {
+    point origin;
+    point pitch;
+    point size;
+
+    bool contains( const point &p ) const {
+        return p.x >= origin.x && p.y >= origin.y &&
+               p.x < origin.x + size.x && p.y < origin.y + size.y;
+    }
+};
+
+static std::optional<overmap_drag_geometry> current_overmap_drag_geometry()
+{
+    const std::optional<window_dimensions> dim = get_overmap_draw_dimensions();
+    if (!dim) {
+        return std::nullopt;
+    }
+    return overmap_drag_geometry{
+        dim->window_pos_pixel,
+        point(std::max(1, dim->scaled_font_size.x), std::max(1, dim->scaled_font_size.y)),
+        dim->window_size_pixel
+    };
+}
+#endif
+
 static auto display(const tripoint_abs_omt& orig, const draw_data_t& data = draw_data_t())
     -> tripoint_abs_omt {
     // the overmap context may be shared with the main view's; each view re-asserts zoom on takeover
@@ -2075,9 +2105,16 @@ static auto display(const tripoint_abs_omt& orig, const draw_data_t& data = draw
     int fast_scroll_offset = get_option<int>("FAST_SCROLL_OFFSET");
     std::optional<tripoint_bub_ms> mouse_pos;
 #if defined(TILES)
-    // Right-drag pans: the map follows the pointer, one overmap tile per tile of travel.
+    // Right-drag pans: the map follows the pointer, one overmap tile per tile of travel. A stroke
+    // starts at the press (woken by set_pointer_press_wake) and pans only while it stays on the
+    // map; leaving or releasing ends it and clears the sub-tile remainder.
     std::optional<point> drag_anchor;
     point drag_remainder{};
+    bool drag_held = false;
+    bool drag_panning = false;
+    // With the cursor hidden no MOUSE_MOVE events arrive, so a drag polls the pointer on short
+    // timeout ticks instead.
+    const bool drag_needs_polling = get_option<std::string>("HIDE_CURSOR") == "hide";
 #endif
     std::chrono::time_point<std::chrono::steady_clock> last_blink =
         std::chrono::steady_clock::now();
@@ -2097,7 +2134,23 @@ static auto display(const tripoint_abs_omt& orig, const draw_data_t& data = draw
         // If EDGE_SCROLL is disabled, it will have a value of -1.
         // blinking won't work if handle_input() is passed a negative integer.
         if (scroll_timeout < 0) { scroll_timeout = get_option<int>("BLINK_SPEED"); }
+#if defined(TILES)
+        if (drag_needs_polling && drag_held) {
+            // Poll fast enough to follow the pointer and to see the release.
+            scroll_timeout = std::min(scroll_timeout, 16);
+        }
+        {
+            // Right-button transitions map to no action, so wake this wait for them. Scope the
+            // wake to the wait so popups opened by the action handlers handle the buttons normally.
+            on_out_of_scope stop_pointer_press_wake([]() {
+                set_pointer_press_wake(false);
+            });
+            set_pointer_press_wake(true);
+            action = ictxt.handle_input(scroll_timeout);
+        }
+#else
         action = ictxt.handle_input(scroll_timeout);
+#endif
 #else
         action = ictxt.handle_input(get_option<int>("BLINK_SPEED"));
 #endif
@@ -2105,34 +2158,65 @@ static auto display(const tripoint_abs_omt& orig, const draw_data_t& data = draw
             int scroll_d = fast_scroll ? fast_scroll_offset : 1;
             curs += vec->xy().raw() * scroll_d;
         } else if (action == "MOUSE_MOVE" || action == "TIMEOUT") {
-            auto edge_scroll = g->mouse_edge_scrolling_overmap(ictxt);
-            if (edge_scroll != tripoint_rel_omt::zero()) {
-                if (action == "MOUSE_MOVE") { edge_scroll += edge_scroll; }
-                curs += edge_scroll;
-            }
+            bool pointer_drag = false;
 #if defined(TILES)
-            if (action == "MOUSE_MOVE" && use_tiles_overmap && overmap_tilecontext) {
-                const auto raw = ictxt.get_raw_input();
-                const bool right_held = raw.type == input_event_t::mouse &&
-                                        (SDL_GetMouseState(nullptr, nullptr) & SDL_BUTTON_RMASK) != 0;
-                if (right_held) {
-                    if (drag_anchor) {
-                        drag_remainder += raw.mouse_pos - *drag_anchor;
-                        const int tile_w = std::max(1, overmap_tilecontext->get_tile_width());
-                        const int tile_h = std::max(1, overmap_tilecontext->get_tile_height());
-                        const point steps(drag_remainder.x / tile_w, drag_remainder.y / tile_h);
-                        if (steps != point_zero) {
-                            curs -= steps;
-                            drag_remainder -= point(steps.x * tile_w, steps.y * tile_h);
-                        }
+            const std::optional<game_mouse_state> mouse = get_game_mouse_state();
+            const std::optional<overmap_drag_geometry> geom = current_overmap_drag_geometry();
+            const bool right_held = mouse && mouse->right_down;
+            const bool drag_started = right_held && !drag_held;
+            // A held right button always owns the pointer, so edge scrolling cannot stack on top
+            // and pan faster than the pointer.
+            pointer_drag = right_held;
+
+            const auto apply_pan = [&]( const overmap_drag_geometry & g, const point & p ) {
+                drag_remainder += p - *drag_anchor;
+                const point steps( drag_remainder.x / g.pitch.x, drag_remainder.y / g.pitch.y );
+                if( steps != point_zero ) {
+                    curs -= steps;
+                    drag_remainder -= point( steps.x * g.pitch.x, steps.y * g.pitch.y );
+                }
+                drag_anchor = p;
+            };
+            const bool pointer_in_map = mouse && geom && geom->contains( mouse->position );
+
+            if( right_held ) {
+                if( drag_started ) {
+                    // The press anchors the stroke exactly; motion from before it is ignored.
+                    drag_panning = pointer_in_map;
+                    if( pointer_in_map ) {
+                        drag_anchor = mouse->position;
+                    } else {
+                        drag_anchor.reset();
                     }
-                    drag_anchor = raw.mouse_pos;
-                } else {
-                    drag_anchor.reset();
                     drag_remainder = point_zero;
+                } else if( drag_panning && drag_anchor ) {
+                    if( pointer_in_map ) {
+                        apply_pan( *geom, mouse->position );
+                    } else {
+                        // The pointer left the map mid-stroke; stop instead of jumping back in.
+                        drag_panning = false;
+                        drag_anchor.reset();
+                        drag_remainder = point_zero;
+                    }
+                }
+            } else {
+                if( drag_held && drag_panning && drag_anchor && pointer_in_map ) {
+                    // Release: apply the motion since the last sample before dropping the stroke.
+                    apply_pan( *geom, mouse->position );
+                }
+                drag_panning = false;
+                drag_anchor.reset();
+                drag_remainder = point_zero;
+            }
+            drag_held = right_held;
+#endif
+            if (!pointer_drag) {
+                auto edge_scroll = g->mouse_edge_scrolling_overmap(ictxt);
+                if (edge_scroll != tripoint_rel_omt::zero()) {
+                    if (action == "MOUSE_MOVE") { edge_scroll += edge_scroll; }
+                    curs += edge_scroll;
                 }
             }
-#endif
         } else if (action == "SELECT" && (mouse_pos = ictxt.get_coordinates(g->w_overmap))) {
             curs += mouse_pos->xy().raw();
         } else if (action == "CENTER") {
@@ -2143,9 +2227,16 @@ static auto display(const tripoint_abs_omt& orig, const draw_data_t& data = draw
             curs.z() += 1;
         } else if (action == "ZOOM_OUT") {
             g->zoom_out_overmap();
+#if defined(TILES)
+            // The pitch changed; a remainder measured in the old pitch would jump the next stroke.
+            drag_remainder = point_zero;
+#endif
             ui.mark_resize();
         } else if (action == "ZOOM_IN") {
             g->zoom_in_overmap();
+#if defined(TILES)
+            drag_remainder = point_zero;
+#endif
             ui.mark_resize();
         } else if (action == "CONFIRM") {
             ret = curs;

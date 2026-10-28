@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <optional>
 #if defined(TILES)
 
 #include <string>
@@ -52,6 +53,22 @@ window_dimensions get_window_dimensions( const catacurses::window &win );
 // Get dimensional info of an imaginary normal catacurses::window with the given
 // position and size. Unlike real catacurses::window, size can be zero.
 window_dimensions get_window_dimensions( point pos, point size );
+
+/// Pointer position and right-button state in window pixels.
+struct game_mouse_state {
+    point position;
+    bool right_down;
+};
+/// Current pointer state, or nullopt when there is no usable position (the window lacks mouse
+/// focus and SDL reports the meaningless origin).
+auto get_game_mouse_state() -> std::optional<game_mouse_state>;
+/// Pixel pitch and drawable size of the overmap window, including the partial edge tiles that its
+/// curses window rounds away. nullopt when an overmap tileset is selected but not loaded.
+auto get_overmap_draw_dimensions() -> std::optional<window_dimensions>;
+/// Pointer-drag screens call this while waiting for input: right-button presses and releases then
+/// wake the wait as timeouts, because they map to no action and a blocking wait would not see them.
+void set_pointer_press_wake( bool enable );
+
 auto get_sdl_display_buffer_size() -> point;
 auto get_sdl_window_size() -> point;
 auto get_sdl_font_size() -> point;

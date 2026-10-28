@@ -47,6 +47,17 @@ Tile hit-testing follows the display scaling factor and the sidebar position, so
 sidebar left or choosing 2x scaling does not shift the tile under the pointer. Menu clicks use
 the text grid, even when the terrain tileset is isometric.
 
+## Overmap panning
+
+In the tiles build, right-drag pans the overmap, whether it draws with tiles or with the text
+overmap font, and works with the cursor hidden. The map follows the pointer exactly one overmap
+tile per tile of travel. This holds at 1x and 2x display scaling and at each overmap zoom step
+(2x, 4x and 0.25x): before the fix, a scaled display moved the map two or four times as
+fast as the pointer. A left click still centres the clicked tile, a right click without movement
+changes nothing, and a drag that starts on, or wanders onto, the legend does not move the map.
+Holding the right button also suspends edge scrolling, so the pan speed never doubles up, and the
+partial tile strip at the map's right and bottom edges still accepts the drag.
+
 ## Body panel and details
 
 ![Body panel listing a bleeding left arm and a bandaged right leg](images/body_panel.png)

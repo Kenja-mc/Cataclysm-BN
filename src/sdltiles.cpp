@@ -133,6 +133,10 @@ static int WindowHeight;       //Height of the actual window, not the curses win
 // the actual input value (key pressed, mouse button clicked, ...)
 // This value is finally returned by input_manager::get_input_event.
 static input_event last_input;
+// Set by pointer-drag screens: right-button transitions then wake the input wait as timeouts.
+static bool pointer_press_wake = false;
+// A wake seen while another input event is already pending; delivered on the next poll.
+static bool pointer_press_pending = false;
 
 static constexpr int ERR = -1;
 static int inputdelay;         //How long getch will wait for a character to be typed
@@ -3005,6 +3009,7 @@ static void CheckMessages()
     bool quit = false;
     bool text_refresh = false;
     bool is_repeat = false;
+    bool stop_polling = false;
     if( HandleDPad() ) {
         return;
     }
@@ -3314,6 +3319,16 @@ static void CheckMessages()
 #endif
 
     last_input = input_event();
+    if( pointer_press_pending ) {
+        // Deliver the wake seen alongside an earlier event now that the earlier one was consumed.
+        // Drop it if no drag screen is waiting any more.
+        const bool waiting = pointer_press_wake;
+        pointer_press_pending = false;
+        if( waiting ) {
+            last_input.type = input_event_t::timeout;
+            return;
+        }
+    }
 
     std::optional<point> resize_dims;
     bool render_target_reset = false;
@@ -3511,13 +3526,40 @@ static void CheckMessages()
                 }
                 break;
 
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                // Clicks act on release, so a press maps to no action. Pointer-drag screens poll
+                // the button state and need the wait to end so they can anchor at the press.
+                if( pointer_press_wake && ev.button.button == SDL_BUTTON_RIGHT ) {
+                    if( last_input.type == input_event_t::error ) {
+                        last_input = input_event();
+                        last_input.type = input_event_t::timeout;
+                    } else {
+                        // Do not drop the event already collected; wake on the next poll.
+                        pointer_press_pending = true;
+                    }
+                    stop_polling = true;
+                }
+                break;
+
             case SDL_EVENT_MOUSE_BUTTON_UP:
                 switch( ev.button.button ) {
                     case SDL_BUTTON_LEFT:
                         last_input = input_event( MOUSE_BUTTON_LEFT, input_event_t::mouse );
                         break;
                     case SDL_BUTTON_RIGHT:
-                        last_input = input_event( MOUSE_BUTTON_RIGHT, input_event_t::mouse );
+                        if( pointer_press_wake ) {
+                            // The drag ends on release; wake so its last motion is applied before
+                            // the state is cleared. The overmap binds no right-release action.
+                            if( last_input.type == input_event_t::error ) {
+                                last_input = input_event();
+                                last_input.type = input_event_t::timeout;
+                            } else {
+                                pointer_press_pending = true;
+                            }
+                            stop_polling = true;
+                        } else {
+                            last_input = input_event( MOUSE_BUTTON_RIGHT, input_event_t::mouse );
+                        }
                         break;
                 }
                 break;
@@ -3697,6 +3739,9 @@ static void CheckMessages()
                 break;
         }
         if( text_refresh && !is_repeat ) {
+            break;
+        }
+        if( stop_polling ) {
             break;
         }
     }
@@ -4181,6 +4226,50 @@ window_dimensions get_window_dimensions( const catacurses::window &win )
 window_dimensions get_window_dimensions( point pos, point size )
 {
     return get_window_dimensions( {}, pos, size );
+}
+
+auto get_game_mouse_state() -> std::optional<game_mouse_state>
+{
+    if( !window ) {
+        return std::nullopt;
+    }
+    float x = 0.0f;
+    float y = 0.0f;
+    const auto buttons = SDL_GetMouseState( &x, &y );
+    // Without mouse focus SDL reports (0, 0). An overmap window starts at that corner, so an
+    // unfocused pointer would otherwise anchor a drag there and jump on the next motion.
+    if( SDL_GetMouseFocus() != window.get() && x == 0.0f && y == 0.0f ) {
+        return std::nullopt;
+    }
+    const bool right_down = ( buttons & SDL_BUTTON_RMASK ) != 0;
+    return game_mouse_state{ point( static_cast<int>( x ), static_cast<int>( y ) ), right_down };
+}
+
+auto get_overmap_draw_dimensions() -> std::optional<window_dimensions>
+{
+    if( !g || !g->w_overmap ) {
+        return std::nullopt;
+    }
+    if( use_tiles && use_tiles_overmap &&
+        ( !overmap_tilecontext || !overmap_tilecontext->current_tileset() ) ) {
+        return std::nullopt;
+    }
+    window_dimensions dim = get_window_dimensions( g->w_overmap );
+    // The overmap draws partial edge tiles that its curses window rounds away, so mirror
+    // get_coordinates and spell the area in standard-font pixels scaled to the window.
+    const point pixels( OVERMAP_WINDOW_TERM_WIDTH * font->width,
+                        OVERMAP_WINDOW_TERM_HEIGHT * font->height );
+    if( use_tiles && use_tiles_overmap ) {
+        overmap_tilecontext->get_window_tile_counts( pixels.x, pixels.y,
+                dim.window_size_cell.x, dim.window_size_cell.y );
+    }
+    dim.window_size_pixel = pixels * get_scaling_factor();
+    return dim;
+}
+
+void set_pointer_press_wake( bool enable )
+{
+    pointer_press_wake = enable;
 }
 
 auto get_sdl_display_buffer_size() -> point

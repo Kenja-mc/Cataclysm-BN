@@ -346,6 +346,92 @@ def frame_rgb(png):
     return w, h, data
 
 
+def overmap_center(pitch, map_width, height):
+    """Window-pixel centre of the overmap cell the view is centred on."""
+    return (((map_width + pitch[0] - 1) // pitch[0] // 2) * pitch[0] + pitch[0] // 2,
+            ((height + pitch[1] - 1) // pitch[1] // 2) * pitch[1] + pitch[1] // 2)
+
+
+def overmap_bands(pitch, map_width, height):
+    """Map bands for shift matching, skipping the screen-fixed centre cursor cell.
+
+    The tile overmap draws a cursor sprite at the view centre, which does not move with the map,
+    so its cell would otherwise count as mismatch for every correct shift.
+    """
+    left, right = pitch[0], map_width - pitch[0]
+    top, bottom = pitch[1], height - pitch[1]
+    _, center_y = overmap_center(pitch, map_width, height)
+    cell_top = center_y - pitch[1] // 2 - 2
+    cell_bottom = center_y + pitch[1] // 2 + 2
+    bands = [(left, top, right, min(bottom, cell_top)),
+             (left, max(top, cell_bottom), right, bottom)]
+    return [band for band in bands if band[2] > band[0] and band[3] > band[1]]
+
+
+def tile_shift_rows(before, after, bands, pitch, shift):
+    """Yield (old_row, new_row) pairs in `bands` for a whole-tile translation.
+
+    pitch is the window-pixel step of one overmap tile per axis; shift is in tiles.
+    """
+    width, _, old = before
+    _, _, new = after
+    dx, dy = shift[0] * pitch[0], shift[1] * pitch[1]
+    for left, top, right, bottom in bands:
+        for y in range(max(top, top + dy), min(bottom, bottom + dy)):
+            x0 = max(left, left + dx)
+            x1 = min(right, right + dx)
+            if x1 <= x0:
+                continue
+            yield (old[3 * ((y - dy) * width + x0 - dx):3 * ((y - dy) * width + x1 - dx)],
+                   new[3 * (y * width + x0):3 * (y * width + x1)])
+
+
+def tile_shift_row_match(before, after, bands, pitch, shift):
+    """Fraction of rows that `after` reproduces by translating `before` by whole tiles.
+
+    Tiles are drawn on exact integer multiples of the pitch, so a correct pan shows identical
+    pixels. Rows are compared rather than bytes so screen-space chrome costs one row instead of
+    dominating the score. shift is (dx, dy) in tiles; positive means the map content moved
+    right/down.
+    """
+    rows = matched = 0
+    for old_row, new_row in tile_shift_rows(before, after, bands, pitch, shift):
+        rows += 1
+        matched += old_row == new_row
+    # A shift that leaves the compared window cannot be the one that maps the frames; score it 0
+    # instead of aborting, because large pitches make far candidates fall outside the map.
+    return matched / rows if rows else 0.0
+
+
+def tile_shift_byte_difference(before, after, bands, pitch, shift):
+    """Number of differing bytes for a whole-tile translation, at C speed."""
+    total = 0
+    for old_row, new_row in tile_shift_rows(before, after, bands, pitch, shift):
+        if old_row != new_row:
+            mixture = int.from_bytes(old_row, "big") ^ int.from_bytes(new_row, "big")
+            total += len(mixture.to_bytes(len(old_row), "big").replace(b"\x00", b""))
+    return total
+
+
+def best_whole_tile_shift(before, after, bands, pitch, limit=3):
+    """Best whole-tile translation of `before` onto `after`, and its row match.
+
+    Returns (None, match) when two shifts are indistinguishable, which the caller reports.
+    """
+    candidates = [((x, y), tile_shift_row_match(before, after, bands, pitch, (x, y)))
+                  for x in range(-limit, limit + 1) for y in range(-limit, limit + 1)]
+    match = max(score for _, score in candidates)
+    best = [shift for shift, score in candidates if score == match]
+    if len(best) > 1:
+        # Repeated forest rows can make several shifts score the same; break the tie by bytes.
+        ranked = sorted((tile_shift_byte_difference(before, after, bands, pitch, shift), shift)
+                        for shift in best)
+        if ranked[0][0] < ranked[1][0]:
+            return ranked[0][1], match
+        return None, match
+    return best[0], match
+
+
 def gold_mask(rgb):
     """1 for each pixel within GOLD_TOLERANCE of the marker gold, else 0."""
     r, g, b = rgb[0::3], rgb[1::3], rgb[2::3]
@@ -873,21 +959,34 @@ def tile_pitch(png, terrain_width, center_y):
 
 
 def case_overmap(session):
-    """Click the drawn cursor on partial-tile viewports without shifting the map."""
+    """Click-to-centre stays; right-drag pans one tile per pointer tile across cursor, scale and zoom."""
     state_path = session.curses_userdir / "save" / session.world / "uistate.json"
     state = json.loads(state_path.read_text())
     state["overmap_blinking"] = False
     state["overmap_show_overlays"] = True
     state_path.write_text(json.dumps(state))
     checks, observations = [], {}
-    for scale, columns, rows in ((1, 166, 60), (2, 90, 30)):
-        label = f"overmap-{scale}x"
+    for scale, columns, rows, cursor, overmap, drag_tiles in (
+            (1, 166, 60, "show", "tiles", (2, 1)),
+            (2, 90, 30, "show", "tiles", (2, 1)),
+            (2, 90, 30, "hide", "tiles", (2, 1)),
+            (1, 166, 60, "show", "text", (2, 1))):
+        label = f"overmap-{scale}x-{overmap}-{cursor}"
+        if overmap == "tiles":
+            pitch = (32 * scale, 32 * scale)
+            overmap_options = {"USE_TILES_OVERMAP": "true",
+                               "OVERMAP_TILES": "UNDEAD_PEOPLE_BASE"}
+        else:
+            # One text cell is one overmap tile; pin the overmap font so the pitch is known.
+            pitch = (8 * scale, 16 * scale)
+            overmap_options = {"USE_TILES_OVERMAP": "false",
+                               "OVERMAP_FONT_WIDTH": "8", "OVERMAP_FONT_HEIGHT": "16"}
         options = {
             "CONTROL_SCHEME": "modern", "SCALING_FACTOR": str(scale),
             "FONT_WIDTH": "8", "FONT_HEIGHT": "16", "FONT_SIZE": "16",
             "TERMINAL_X": str(columns * scale), "TERMINAL_Y": str(rows * scale),
-            "USE_TILES_OVERMAP": "true", "OVERMAP_TILES": "UNDEAD_PEOPLE_BASE",
-            "EDGE_SCROLL": "-1", "CURSOR_PANNING": "false",
+            "HIDE_CURSOR": cursor, "EDGE_SCROLL": "-1", "CURSOR_PANNING": "false",
+            **overmap_options,
         }
         with session.running_game(label, options) as live:
             x11 = X11(session.display)
@@ -917,9 +1016,7 @@ def case_overmap(session):
                 before = settled("before", reference=world)
                 legend = min(55, max(28, columns // 5))
                 map_width = (columns - legend) * 8 * scale
-                tile = 32 * scale
-                center_x = ((map_width + tile - 1) // tile // 2) * tile + tile // 2
-                center_y = ((height + tile - 1) // tile // 2) * tile + tile // 2
+                center_x, center_y = overmap_center(pitch, map_width, height)
                 x11.focus_local(window, center_x, center_y)
                 x11.click(1)
                 clicked = settled("clicked")
@@ -930,20 +1027,90 @@ def case_overmap(session):
                 after = settled("after")
                 changed = sum(before[2][i:i + 3] != after[2][i:i + 3]
                               for i in range(0, len(before[2]), 3))
-                checks.append(Check(f"{scale}x cursor click does not pan",
+                checks.append(Check(f"{label} cursor click does not pan",
                                     changed == 0, f"{changed} pixels changed"))
-                # Right-drag pans the map with the pointer.
-                x11.drag(window, (center_x, center_y), (center_x + 2 * tile, center_y + tile))
-                dragged = settled("dragged", reference=after)
-                panned = sum(before[2][i:i + 3] != dragged[2][i:i + 3]
-                             for i in range(0, len(before[2]), 3))
-                checks.append(Check(f"{scale}x right-drag pans the overmap",
-                                    panned > 0, f"{panned} pixels changed"))
+                # A right click is not a drag. Probe off-centre so a click that wrongly acts like
+                # the left button would move the view and fail the check.
+                probe_x = center_x + drag_tiles[0] * pitch[0]
+                probe_y = center_y + drag_tiles[1] * pitch[1]
+                x11.focus_local(window, probe_x, probe_y)
+                x11.click(3)
+                right_clicked = settled("right-clicked")
+                jerk = sum(after[2][i:i + 3] != right_clicked[2][i:i + 3]
+                           for i in range(0, len(after[2]), 3))
+                checks.append(Check(f"{label} right click does not pan",
+                                    jerk == 0, f"{jerk} pixels changed"))
+                # The map moves exactly one overmap tile per tile of pointer travel at any
+                # SCALING_FACTOR and cursor setting; the whole-frame shift proves the ratio.
+                bands = overmap_bands(pitch, map_width, height)
+                x11.drag(window, (center_x, center_y),
+                         (center_x + drag_tiles[0] * pitch[0],
+                          center_y + drag_tiles[1] * pitch[1]))
+                dragged = settled("dragged", reference=right_clicked)
+                shift, match = best_whole_tile_shift(right_clicked, dragged, bands, pitch)
+                checks.append(Check(f"{label} right-drag pans with the pointer",
+                                    shift == drag_tiles and match >= 0.8,
+                                    f"best whole-tile shift {shift}, row match {match:.2f}"))
+                # A stroke that leaves the map stops there: returning to the map before release
+                # must not continue the pan.
+                x11.focus_local(window, center_x, center_y)
+                x11.press(3)
+                x11.focus_local(window, map_width - 1, center_y)
+                wander_inside = settled("wander-inside", reference=dragged)
+                x11.focus_local(window, map_width + 32, center_y)
+                time.sleep(0.15)  # let the game see the pointer leave the map
+                x11.focus_local(window, center_x, center_y)
+                x11.release(3)
+                wander_after = settled("wander-after")
+                wander_changed = sum(wander_inside[2][i:i + 3] != wander_after[2][i:i + 3]
+                                     for i in range(0, len(wander_inside[2]), 3))
+                checks.append(Check(f"{label} leaving the map ends the drag",
+                                    wander_changed == 0, f"{wander_changed} pixels changed"))
+                dragged = wander_after
+                # Zoom changes the pitch (16 -> 32 -> 64 -> 4 in draw scale, i.e. 2x, 4x and
+                # 0.25x). A drag of one new tile still moves the map one tile. The text overmap
+                # has no zoom actions. In the modern scheme "z" is Move southwest; zoom in is "=".
+                if overmap == "tiles":
+                    zoom_dragged = dragged
+                    zoom_results = {}
+                    for zstep, factor in enumerate((2, 4, 0.25), start=1):
+                        x11.key("equal")
+                        zoomed = settled(f"zoomed-{zstep}", reference=zoom_dragged)
+                        zoom_pitch = (int(factor * pitch[0]), int(factor * pitch[1]))
+                        x11.drag(window, (center_x, center_y),
+                                 (center_x + zoom_pitch[0], center_y))
+                        zoom_dragged = settled(f"zoom-dragged-{zstep}", reference=zoomed)
+                        zoom_shift, zoom_match = best_whole_tile_shift(
+                            zoomed, zoom_dragged,
+                            overmap_bands(zoom_pitch, map_width, height), zoom_pitch)
+                        zoom_results[zstep] = (zoom_shift, zoom_match)
+                        checks.append(Check(f"{label} right-drag follows zoom step {zstep}",
+                                            zoom_shift == (1, 0) and zoom_match >= 0.8,
+                                            f"pitch {zoom_pitch}, best shift {zoom_shift}, "
+                                            f"row match {zoom_match:.2f}"))
+                else:
+                    zoom_dragged = dragged
+                # The legend sits outside the map, so dragging there must not move the view.
+                legend_x = map_width + 16
+                x11.drag(window, (legend_x, height // 2),
+                         (legend_x + 64, height // 2 + pitch[1]))
+                legend_drag = settled("legend-drag")
+                legend_changed = sum(zoom_dragged[2][i:i + 3] != legend_drag[2][i:i + 3]
+                                     for i in range(0, len(zoom_dragged[2]), 3))
+                checks.append(Check(f"{label} drag outside the map does not pan",
+                                    legend_changed == 0, f"{legend_changed} pixels changed"))
                 x11.key("m")
                 returned = wait_for_frame(session, live.proc, live.run, session.timeout)
-                checks.append(Check(f"{scale}x m closes the overmap",
+                checks.append(Check(f"{label} m closes the overmap",
                                     frame_shows_world(frame_rgb(returned)), str(returned)))
-                observations[label] = {"cursor": [center_x, center_y], "changed_pixels": changed}
+                observations[label] = {
+                    "cursor": [center_x, center_y], "changed_pixels": changed,
+                    "drag_shift": shift, "drag_row_match": round(match, 3),
+                }
+                if overmap == "tiles":
+                    observations[label]["zoom"] = {
+                        str(step): {"shift": shift_step, "row_match": round(match_step, 3)}
+                        for step, (shift_step, match_step) in zoom_results.items()}
             finally:
                 x11.close()
     return [check.detail for check in checks if not check.ok], {
