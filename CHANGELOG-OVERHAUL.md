@@ -4,6 +4,30 @@ Changes this fork makes on top of [Cataclysm: Bright Nights](https://github.com/
 `OVERHAUL.md` explains each feature in detail; `docs/fork/visual-changes.md` shows them.
 Upstream's own changes are in `docs/en/game/changelog`.
 
+## 2026-10-26
+
+### Added
+
+- Ambience beds for weather, time of day, shelter, caves, wind, distant city noise and horde
+  presence, with a master switch (on by default) and per-bed switches under **Sound & volume**.
+  The horde bed is driven by existing monster sound events; the vehicle engine drone remains the
+  existing engine loop on its own channel.
+- Ambience ducks under audible alarm and order cues by scaling each bed's own gain, then restores it.
+- Transition logging (`AMBIENT start/stop/skip`) for the bed that actually reached the mixer.
+- A tiles end-to-end case (`tests/e2e/tiles.py ambience`) installs a temp soundpack built from the
+  committed CC0 audition sample and proves a bed reaches the real mixer, plus silence with the
+  master or every per-bed switch off.
+
+### Fixed
+
+- Ambient loops now stop when their condition ends, including leaving shelter or changing weather.
+- The ambience slider only affects the ambience beds; vehicle engines, danger themes and other
+  effects use the sound-effect slider.
+- Ambient beds no longer share one global slot, so several layers can play and a volume change
+  no longer restarts or silences the last bed.
+- Weather and time-of-day decisions are gated to once per in-game minute unless world state
+  changes, and city distance is queried only when that gate opens.
+
 ## 2026-10-25
 
 ### Added

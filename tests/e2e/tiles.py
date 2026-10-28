@@ -15,6 +15,7 @@ Usage:
   python3 tests/e2e/tiles.py minimap [--root DIR] [--binary PATH] [--out DIR] [--timeout SEC]
   python3 tests/e2e/tiles.py mouse [--root DIR] [--binary PATH] [--out DIR] [--timeout SEC]
   python3 tests/e2e/tiles.py sound_menu [--root DIR] [--binary PATH] [--out DIR] [--timeout SEC]
+  python3 tests/e2e/tiles.py ambience [--root DIR] [--binary PATH] [--out DIR] [--timeout SEC]
   python3 tests/e2e/tiles.py zoom [--root DIR] [--binary PATH] [--out DIR] [--timeout SEC]
   python3 tests/e2e/tiles.py overmap [--root DIR] [--binary PATH] [--out DIR] [--timeout SEC]
   python3 tests/e2e/tiles.py known_locks [--root DIR] [--binary PATH] [--out DIR] [--timeout SEC]
@@ -520,6 +521,55 @@ def patch_launch_options(userdir, xdg, values):
     patch_options(Path(xdg) / "cataclysm-bn" / "options.json", values)
 
 
+AMBIENCE_SAMPLE = Path("docs/fork/sound-audition/samples/ship_menu_move.ogg")
+AMBIENCE_VARIANTS = (
+    "daytime", "nighttime", "underground", "indoors", "indoors_rain",
+    "wind", "city", "horde",
+    "WEATHER_DRIZZLE", "WEATHER_RAINY", "WEATHER_THUNDER",
+    "WEATHER_FLURRIES", "WEATHER_SNOWSTORM", "WEATHER_SNOW",
+)
+
+
+def install_ambience_soundpack(userdir, root):
+    """Install a temp soundpack built from the committed CC0 audition sample.
+
+    This reuses a licensed file; it does not add a recording or claim that these
+    loops are the shipping beds.  Every environment variant maps to the same
+    short CC0 tone so any bed the engine starts can actually reach the mixer.
+    """
+    sample = Path(root) / AMBIENCE_SAMPLE
+    require(sample.exists(), f"missing CC0 test sample: {sample}")
+    pack = Path(userdir) / "sound" / "e2e_ambience"
+    pack.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(sample, pack / "loop.ogg")
+    (pack / "soundpack.txt").write_text("NAME: e2e_ambience\nVIEW: E2E Ambience\n")
+    effects = [{
+        "type": "sound_effect", "id": "environment", "variant": variant,
+        "volume": 100, "files": ["loop.ogg"],
+    } for variant in AMBIENCE_VARIANTS]
+    (pack / "soundset.json").write_text(json.dumps(effects))
+
+
+def debug_log(run):
+    paths = [path for path in (Path(run) / "userdir" / "config" / "debug.log",
+                               Path(run) / "xdg" / "cataclysm-bn" / "debug.log")
+             if path.exists()]
+    if not paths:
+        return ""
+    return "\n".join(path.read_text(errors="replace") for path in paths)
+
+
+def wait_for_debug(run, needle, timeout=30):
+    deadline = time.time() + timeout
+    last = ""
+    while time.time() < deadline:
+        last = debug_log(run)
+        if needle in last:
+            return last
+        time.sleep(0.2)
+    raise Failure(f"timed out waiting for {needle!r} in debug.log; log tail:\n{last[-2000:]}")
+
+
 def wait_for_frame(session, proc, run, timeout):
     """Waits for two identical decoded captures of the loaded world.
 
@@ -618,6 +668,9 @@ class Session:
                 shutil.rmtree(run)
             shutil.copytree(self.curses_userdir / "config", userdir / "config")
             shutil.copytree(self.curses_userdir / "save", userdir / "save")
+            sound = self.curses_userdir / "sound"
+            if sound.exists():
+                shutil.copytree(sound, userdir / "sound")
             shutil.copytree(self.curses_userdir / "config", xdg / "cataclysm-bn")
             patch_launch_options(userdir, xdg, {**DETERMINISTIC_OPTIONS, **tiles_options})
         for sub in ("home", "cache", "data", "state"):
@@ -1247,7 +1300,125 @@ def case_sound_menu(session):
     return [], observations
 
 
+def bind_sound_menu(session):
+    bindings = session.curses_userdir / "config" / "keybindings.json"
+    rows = json.loads(bindings.read_text()) if bindings.exists() else []
+    rows = [row for row in rows if not (row.get("category") == "DEFAULTMODE"
+                                        and row.get("id") == "sound_menu")]
+    rows.append({"type": "keybinding", "id": "sound_menu", "category": "DEFAULTMODE",
+                 "bindings": [{"input_method": "keyboard", "key": "F7"}]})
+    bindings.write_text(json.dumps(rows))
+
+
+def case_ambience(session):
+    """Starts a real tiles mixer and proves the bed reached it, then proves silence.
+
+    The log line is emitted only after MIX_PlayTrack succeeds, so a passing run
+    is actual mixer playback under the dummy audio driver, not only policy.
+    """
+    install_ambience_soundpack(session.curses_userdir, session.root)
+    bind_sound_menu(session)
+    base = {
+        "CONTROL_SCHEME": "classic",
+        "SOUND_ENABLED": "true",
+        "SOUNDPACKS": "e2e_ambience",
+        "MUSIC_ENABLED": "false",
+        "AMBIENCE_ENABLED": "true",
+        "AMBIENT_SOUND_VOLUME": "100",
+        "AMBIENCE_WEATHER": "true",
+        "AMBIENCE_TIME_OF_DAY": "true",
+        "AMBIENCE_INDOORS": "true",
+        "AMBIENCE_UNDERGROUND": "true",
+        "AMBIENCE_WIND": "true",
+        "AMBIENCE_CITY": "false",
+        "AMBIENCE_HORDE": "false",
+    }
+    beds_off = {name: "false" for name in (
+        "AMBIENCE_WEATHER", "AMBIENCE_TIME_OF_DAY", "AMBIENCE_INDOORS",
+        "AMBIENCE_UNDERGROUND", "AMBIENCE_WIND", "AMBIENCE_CITY", "AMBIENCE_HORDE")}
+    failures = []
+    observations = {}
+
+    def launch_and_move(label, overrides, expect_start=False, stop_after_start=False):
+        with session.running_game(label, {**base, **overrides}) as live:
+            x11 = X11(session.display)
+            try:
+                window = x11.find_window(WINDOW_TITLE_PREFIX)
+                require(window is not None, f"{label}: game window disappeared")
+                x11.focus_local(window, 0, 0)
+                wait_for_debug(live.run, "Active audio driver", timeout=15)
+                before_shot = None
+                if not expect_start:
+                    before_shot = capture(session.display, window, live.run / f"{label}-before.png")
+                # Walk east into the open courtyard; on_move_effects runs the ambience decision.
+                x11.key("l")
+                if expect_start:
+                    log = wait_for_debug(live.run, "AMBIENT start bed=", timeout=15)
+                else:
+                    time.sleep(3.0)
+                    after_shot = capture(session.display, window, live.run / f"{label}-after.png")
+                    require(frame_rgb(before_shot) != frame_rgb(after_shot),
+                            f"{label}: the move did not change the frame, so silence is unproven")
+                    log = debug_log(live.run)
+                require("Active audio driver" in log,
+                        f"{label}: mixer did not initialize; debug log tail:\n{log[-2000:]}")
+                if stop_after_start:
+                    # Volume change: rows 0-3 are toggles/volumes, row 4 is the
+                    # ambience slider.  A gain update must not restart the loop.
+                    x11.key("F7")
+                    time.sleep(0.7)
+                    for _ in range(4):
+                        x11.key("Down")
+                    x11.key("Right")
+                    time.sleep(0.5)
+                    x11.key("Escape")
+                    time.sleep(0.5)
+                    x11.key("l")
+                    time.sleep(1.0)
+                    log = debug_log(live.run)
+                    # Row 0 is Sound; five Down presses reach Ambience, Return turns it off.
+                    x11.key("F7")
+                    time.sleep(0.7)
+                    for _ in range(5):
+                        x11.key("Down")
+                    x11.key("Return")
+                    time.sleep(0.5)
+                    x11.key("Escape")
+                    log = wait_for_debug(live.run, "AMBIENT stop bed=", timeout=15)
+                return log
+            finally:
+                x11.close()
+
+    on_log = launch_and_move("ambience-on", {}, expect_start=True, stop_after_start=True)
+    observations["ambience_on"] = on_log[-4000:]
+    started_beds = [line.split("AMBIENT start bed=", 1)[1].split()[0]
+                    for line in on_log.splitlines() if "AMBIENT start bed=" in line]
+    if not started_beds:
+        failures.append("ambience-on did not start a bed after a move")
+    if "AMBIENT stop bed=" not in on_log:
+        failures.append("turning the master switch off did not stop the playing bed")
+    if len(started_beds) != len(set(started_beds)):
+        failures.append("a bed restarted after the volume change")
+    if on_log.count("AMBIENT start bed=") != on_log.count("AMBIENT stop bed="):
+        failures.append("the master stop did not stop every bed the start phase began")
+    if "AMBIENT skip" in on_log:
+        failures.append("ambience-on reported a missing asset even though the test pack supplies every bed")
+
+    master_off_log = launch_and_move("ambience-master-off", {"AMBIENCE_ENABLED": "false"})
+    observations["ambience_master_off"] = master_off_log[-4000:]
+    if "AMBIENT start bed=" in master_off_log:
+        failures.append("master off still started an ambience bed")
+
+    beds_off_log = launch_and_move("ambience-beds-off", beds_off)
+    observations["ambience_beds_off"] = beds_off_log[-4000:]
+    if "AMBIENT start bed=" in beds_off_log:
+        failures.append("per-bed switches off still started an ambience bed")
+
+    return failures, observations
+
+
 CASES = {"minimap": case_minimap, "mouse": case_mouse, "sound_menu": case_sound_menu,
+         "ambience": case_ambience,
          "zoom": case_zoom, "overmap": case_overmap, "known_locks": case_known_locks}
 
 

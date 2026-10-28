@@ -84,6 +84,12 @@ While playing the sound-enabled graphical version, open **Enter → Misc → Sou
 The three volume rows control music, sound effects and ambience from 0 to 100%. Select a row
 with Up/Down and change it with Left/Right; Enter toggles a switch or raises a volume.
 Changes take effect at once. Press **Escape** to close the menu and save them.
+**Ambience** is on by default; it adds weather, time of day, indoor and cave beds beneath the
+effects. **Ambience beds...** switches weather, time of day, indoors, underground, wind, city and
+horde beds separately, and turning **Ambience** off keeps today's silence. The horde bed follows
+the monster sounds you already hear, and the vehicle engine drone stays on its own engine channel.
+The bundled packs still have no `environment` sounds, so the beds stay quiet until a soundpack
+supplies them.
 The terminal version has no audio and shows “Sound is unavailable in this build.” instead.
 
 ## Linux: download a release

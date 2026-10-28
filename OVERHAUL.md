@@ -443,6 +443,17 @@ it needs a soundpack with music. Up/Down selects a row, Left/Right changes it, a
 switch or raises a volume. Changes apply immediately; **Escape** closes the menu and saves them.
 The terminal build instead shows “Sound is unavailable in this build.”; Escape closes that notice.
 
+**Ambience** is on by default and adds weather, time of day, indoor and cave beds beneath the
+effects. Select **Ambience** to toggle the whole layer, keeping the old silence, or **Ambience
+beds...** to switch weather, time of day, indoors, underground, wind, city and horde beds one at a
+time. The horde bed reads the existing monster sound events, so distance and walls still come from
+the normal sound system; the vehicle engine drone remains the existing interior-engine loop on its
+own channel. Beds crossfade, stop when their condition ends, duck under alarm and order cues, and
+decide at most once per in-game minute unless the world state changes. The ambient slider no
+longer changes vehicle engines, danger themes or other effects. The bundled packs do not contain
+`environment` sounds yet, so ambience is silent until a pack supplies them; this is an asset gap,
+not a hidden default.
+
 ## Items and storage
 
 Upstream expects you to set up loot zones and run a sorting activity to keep a base usable. Here

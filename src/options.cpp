@@ -1976,12 +1976,60 @@ void options_manager::add_options_general()
 
     get_option( "SOUND_EFFECT_VOLUME" ).setPrerequisite( "SOUND_ENABLED" );
 
+    add( "AMBIENCE_ENABLED", general, translate_marker( "Ambience" ),
+         translate_marker(
+             "Play background ambience for weather, time of day, shelter and caves.  "
+             "On by default; turn it off for the previous silence.  Music and sound "
+             "effects are unaffected." ),
+         true, COPT_NO_SOUND_HIDE
+       );
+
+    get_option( "AMBIENCE_ENABLED" ).setPrerequisite( "SOUND_ENABLED" );
+
     add( "AMBIENT_SOUND_VOLUME", general, translate_marker( "Ambient sound volume" ),
          translate_marker( "Adjust the volume of ambient sounds being played by the game." ),
          0, 128, 100, COPT_NO_SOUND_HIDE
        );
 
-    get_option( "AMBIENT_SOUND_VOLUME" ).setPrerequisite( "SOUND_ENABLED" );
+    get_option( "AMBIENT_SOUND_VOLUME" ).setPrerequisite( "AMBIENCE_ENABLED" );
+
+    add( "AMBIENCE_WEATHER", general, translate_marker( "Ambience: weather" ),
+         translate_marker( "Play rain, snow, drizzle and thunder beds when outdoors." ),
+         true, COPT_NO_SOUND_HIDE
+       );
+    add( "AMBIENCE_TIME_OF_DAY", general, translate_marker( "Ambience: time of day" ),
+         translate_marker( "Play daytime birds and night insects when outdoors." ),
+         true, COPT_NO_SOUND_HIDE
+       );
+    add( "AMBIENCE_INDOORS", general, translate_marker( "Ambience: indoors" ),
+         translate_marker( "Play the indoor room tone and indoor rain beds under shelter." ),
+         true, COPT_NO_SOUND_HIDE
+       );
+    add( "AMBIENCE_UNDERGROUND", general, translate_marker( "Ambience: underground" ),
+         translate_marker( "Play the cave bed below ground." ),
+         true, COPT_NO_SOUND_HIDE
+       );
+    add( "AMBIENCE_WIND", general, translate_marker( "Ambience: wind" ),
+         translate_marker( "Play a wind bed outdoors when the wind is strong enough." ),
+         true, COPT_NO_SOUND_HIDE
+       );
+    add( "AMBIENCE_CITY", general, translate_marker( "Ambience: city" ),
+         translate_marker( "Play distant city noise while near a town." ),
+         true, COPT_NO_SOUND_HIDE
+       );
+    add( "AMBIENCE_HORDE", general, translate_marker( "Ambience: horde" ),
+         translate_marker(
+             "Play a low rumble when monster sounds are heard nearby.  The existing "
+             "sound events still carry distance and walls; this only underlines them." ),
+         true, COPT_NO_SOUND_HIDE
+       );
+
+    for( const std::string &option : {
+             "AMBIENCE_WEATHER", "AMBIENCE_TIME_OF_DAY", "AMBIENCE_INDOORS",
+             "AMBIENCE_UNDERGROUND", "AMBIENCE_WIND", "AMBIENCE_CITY", "AMBIENCE_HORDE"
+         } ) {
+        get_option( option ).setPrerequisite( "AMBIENCE_ENABLED" );
+    }
 }
 
 void options_manager::add_options_interface()

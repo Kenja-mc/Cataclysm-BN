@@ -77,7 +77,16 @@
 #   define dbg(x) DebugLogFL((x),DC::SDL)
 #endif
 
-weather_type_id previous_weather;
+#if defined(SDL_SOUND)
+namespace
+{
+sfx::ambient_snapshot last_ambient_snapshot;
+bool have_ambient_snapshot = false;
+bool ambient_decision_forced = true;
+time_point next_ambient_decision = calendar::before_time_starts;
+} // namespace
+#endif
+
 int prev_hostiles = 0;
 int previous_speed = 0;
 int previous_gear = 0;
@@ -1845,6 +1854,9 @@ std::string enum_to_string<sfx::channel>( sfx::channel chan )
     case sfx::channel::exterior_engine_sound: return "exterior_engine_sound";
     case sfx::channel::interior_engine_sound: return "interior_engine_sound";
     case sfx::channel::radio: return "radio";
+    case sfx::channel::ambient_wind: return "ambient_wind";
+    case sfx::channel::ambient_city: return "ambient_city";
+    case sfx::channel::ambient_horde: return "ambient_horde";
     case sfx::channel::MAX_CHANNEL: break;
     }
     debugmsg( "Invalid sound channel" );
@@ -2716,6 +2728,14 @@ void sounds::process_sound_markers( Character *who )
         }
         // If the sound is loud enough, inform the player of it.
         if( tile_vol > vol_threshold ) {
+#if defined(SDL_SOUND)
+            // The sound actually reached the player; only now lower the beds.
+            sfx::update_ambient_ducking();
+            if( element.sound.category == sound_t::alarm ||
+                element.sound.category == sound_t::order ) {
+                sfx::duck_ambience( 750 );
+            }
+#endif
 
             // Deafening is based on the felt volume, as a player may be too deaf to
             // hear the deafening sound but still suffer additional hearing loss.
@@ -2908,6 +2928,13 @@ void sounds::reset_sounds()
     sound_markers.clear();
     map.m_sound_cache.sound_list_filtered.clear();
     sound_batch_floodfill_que.clear();
+#if defined(SDL_SOUND)
+    // A new game or load must not keep the previous world's ambience.
+    sfx::reset_ambient_beds();
+    have_ambient_snapshot = false;
+    ambient_decision_forced = true;
+    next_ambient_decision = calendar::before_time_starts;
+#endif
 }
 
 auto sounds::shift_sound_positions( const point_rel_ms &offset ) -> void
@@ -3031,6 +3058,23 @@ std::pair< std::vector<tripoint_bub_ms>, std::vector<tripoint_bub_ms>> sounds::g
         }
     }
     return { allsounds, monster_sounds };
+}
+
+std::vector<tripoint_bub_ms> sounds::get_heard_monster_sounds( const int max_age_turns )
+{
+    std::vector<tripoint_bub_ms> result;
+    result.reserve( sound_markers.size() );
+    for( const auto &entry : sound_markers ) {
+        const sound_event &event = entry.second;
+        if( !event.from_monster ) {
+            continue;
+        }
+        if( calendar::turn - event.created_at > time_duration::from_turns( max_age_turns ) ) {
+            continue;
+        }
+        result.push_back( event.origin );
+    }
+    return result;
 }
 
 std::string sounds::sound_at( const tripoint_bub_ms &location )
@@ -3275,117 +3319,68 @@ void sfx::do_vehicle_exterior_engine_sfx()
     }
 }
 
+void sfx::ambient_options_changed()
+{
+    // Only arm the next decision.  Saving options from the title screen must
+    // not query an unloaded map; in-game callers run do_ambient() themselves.
+    refresh_ambient_options();
+    ambient_decision_forced = true;
+}
+
 void sfx::do_ambient()
 {
     if( test_mode ) {
         return;
     }
 
+    update_ambient_ducking();
+
     Character &player_character = get_player_character();
-    if( player_character.in_sleep_state() && !audio_muted ) {
-        fade_audio_channel( channel::any, 300 );
-        audio_muted = true;
-        return;
-    } else if( player_character.in_sleep_state() && audio_muted ) {
+    if( player_character.in_sleep_state() ) {
+        if( !audio_muted ) {
+            fade_audio_channel( channel::any, 300 );
+            audio_muted = true;
+        }
+        // channel::any faded the bed tracks, but their bookkeeping still says
+        // they are active.  Force a fresh decision (and replay) on waking.
+        ambient_decision_forced = true;
+        have_ambient_snapshot = false;
         return;
     }
     audio_muted = false;
-    const bool is_deaf = player_character.is_deaf();
-    // If the source is the player avatar, our ambient volume is returned as 100 * g_sfx_volume_multiplier anyways.
-    // const int heard_volume = get_heard_volume( player_character.bub_pos(), 100 );
-    const int heard_volume = std::ceil( 100 * g_sfx_volume_multiplier );
-    const bool is_underground = player_character.bub_pos().z() < 0;
-    const bool is_sheltered = g->is_sheltered( player_character.bub_pos() );
-    const bool weather_changed = get_weather().weather_id != previous_weather;
-    // Step in at night time / we are not indoors
-    if( is_night( calendar::turn ) && !is_sheltered &&
-        !is_channel_playing( channel::nighttime_outdoors_env ) && !is_deaf ) {
-        fade_audio_group( group::time_of_day, 1000 );
-        play_ambient_variant_sound( "environment", "nighttime", heard_volume,
-                                    channel::nighttime_outdoors_env, 1000 );
-        // Step in at day time / we are not indoors
-    } else if( !is_night( calendar::turn ) && !is_channel_playing( channel::daytime_outdoors_env ) &&
-               !is_sheltered && !is_deaf ) {
-        fade_audio_group( group::time_of_day, 1000 );
-        play_ambient_variant_sound( "environment", "daytime", heard_volume, channel::daytime_outdoors_env,
-                                    1000 );
-    }
-    // We are underground
-    if( ( is_underground && !is_channel_playing( channel::underground_env ) &&
-          !is_deaf ) || ( is_underground &&
-                          weather_changed && !is_deaf ) ) {
-        fade_audio_group( group::weather, 1000 );
-        fade_audio_group( group::time_of_day, 1000 );
-        play_ambient_variant_sound( "environment", "underground", heard_volume, channel::underground_env,
-                                    1000 );
-        // We are indoors
-    } else if( ( is_sheltered && !is_underground &&
-                 !is_channel_playing( channel::indoors_env ) && !is_deaf ) ||
-               ( is_sheltered && !is_underground &&
-                 weather_changed && !is_deaf ) ) {
-        fade_audio_group( group::weather, 1000 );
-        fade_audio_group( group::time_of_day, 1000 );
-        play_ambient_variant_sound( "environment", "indoors", heard_volume, channel::indoors_env, 1000 );
+
+    sfx::ambient_snapshot snapshot = sfx::make_ambient_snapshot();
+    // Unchanged snapshots decide at most once per in-game minute.  A change
+    // (shelter, z-level, weather, deafness, options) applies immediately.
+    const bool snapshot_changed = !have_ambient_snapshot || !( snapshot == last_ambient_snapshot );
+    if( !sfx::ambient_decision_due( snapshot_changed, calendar::turn, next_ambient_decision,
+                                    ambient_decision_forced ) ) {
+        return;
     }
 
-    // We are indoors and it is also raining
-    if( get_weather().weather_id->rains &&
-        get_weather().weather_id->precip != precip_class::very_light &&
-        !is_underground && is_sheltered && !is_channel_playing( channel::indoors_rain_env ) ) {
-        play_ambient_variant_sound( "environment", "indoors_rain", heard_volume, channel::indoors_rain_env,
-                                    1000 );
+    // The overmap search is the only expensive part of the snapshot, so defer
+    // it until a decision is actually due.
+    if( snapshot.master_enabled && !snapshot.underground &&
+        snapshot.enabled_beds[static_cast<int>( ambient_bed::city )] ) {
+        snapshot.city_distance = sfx::ambient_city_distance();
     }
-    if( ( !is_sheltered &&
-          get_weather().weather_id->sound_category != weather_sound_category::silent && !is_deaf &&
-          !is_channel_playing( channel::outdoors_snow_env ) &&
-          !is_channel_playing( channel::outdoors_flurry_env ) &&
-          !is_channel_playing( channel::outdoors_thunderstorm_env ) &&
-          !is_channel_playing( channel::outdoors_rain_env ) &&
-          !is_channel_playing( channel::outdoors_drizzle_env ) &&
-          !is_channel_playing( channel::outdoor_blizzard ) )
-        || ( !is_sheltered &&
-             weather_changed  && !is_deaf ) ) {
-        fade_audio_group( group::weather, 1000 );
-        // We are outside and there is precipitation
-        switch( get_weather().weather_id->sound_category ) {
-            case weather_sound_category::drizzle:
-                play_ambient_variant_sound( "environment", "WEATHER_DRIZZLE", heard_volume,
-                                            channel::outdoors_drizzle_env,
-                                            1000 );
-                break;
-            case weather_sound_category::rainy:
-                play_ambient_variant_sound( "environment", "WEATHER_RAINY", heard_volume,
-                                            channel::outdoors_rain_env,
-                                            1000 );
-                break;
-            case weather_sound_category::thunder:
-                play_ambient_variant_sound( "environment", "WEATHER_THUNDER", heard_volume,
-                                            channel::outdoors_thunderstorm_env,
-                                            1000 );
-                break;
-            case weather_sound_category::flurries:
-                play_ambient_variant_sound( "environment", "WEATHER_FLURRIES", heard_volume,
-                                            channel::outdoors_flurry_env,
-                                            1000 );
-                break;
-            case weather_sound_category::snowstorm:
-                play_ambient_variant_sound( "environment", "WEATHER_SNOWSTORM", heard_volume,
-                                            channel::outdoor_blizzard,
-                                            1000 );
-                break;
-            case weather_sound_category::snow:
-                play_ambient_variant_sound( "environment", "WEATHER_SNOW", heard_volume, channel::outdoors_snow_env,
-                                            1000 );
-                break;
-            case weather_sound_category::silent:
-                break;
-            case weather_sound_category::last:
-                debugmsg( "Invalid weather sound category." );
-                break;
-        }
+    if( snapshot.master_enabled && !snapshot.underground &&
+        snapshot.enabled_beds[static_cast<int>( ambient_bed::horde )] ) {
+        const std::pair<int, int> horde = sfx::ambient_horde_presence();
+        snapshot.horde_distance = horde.first;
+        snapshot.horde_count = horde.second;
     }
-    // Keep track of weather to compare for next iteration
-    previous_weather = get_weather().weather_id;
+
+    sfx::apply_ambient_decision( sfx::evaluate_ambient( snapshot ) );
+
+    // Store the cheap snapshot; distance probes are refreshed at the minute gate.
+    snapshot.city_distance = -1;
+    snapshot.horde_distance = -1;
+    snapshot.horde_count = 0;
+    last_ambient_snapshot = snapshot;
+    have_ambient_snapshot = true;
+    ambient_decision_forced = false;
+    next_ambient_decision = calendar::turn + 1_minutes;
 }
 
 // firing is the item that is fired. It may be the wielded gun, but it can also be an attached
@@ -3669,9 +3664,13 @@ void sfx::do_hearing_loss( int turns )
         return;
     }
 
-    g_sfx_volume_multiplier = .1;
-    fade_audio_group( group::weather, 50 );
-    fade_audio_group( group::time_of_day, 50 );
+    // Called every deaf turn; only the transition may force a decision.
+    if( g_sfx_volume_multiplier != .1f ) {
+        g_sfx_volume_multiplier = .1f;
+        ambient_decision_forced = true;
+        do_ambient();
+    }
+    // A deaf player gets no beds, so there is no muffled bed gain to apply.
     // Negative duration is just insuring we stay in sync with player condition,
     // don't play any of the sound effects for going deaf.
     if( turns == -1 ) {
@@ -3695,8 +3694,12 @@ void sfx::remove_hearing_loss()
         return;
     }
     stop_sound_effect_fade( channel::deafness_tone, 300 );
-    g_sfx_volume_multiplier = 1;
-    do_ambient();
+    // Called every non-deaf turn; only the transition may force a decision.
+    if( g_sfx_volume_multiplier != 1.0f ) {
+        g_sfx_volume_multiplier = 1.0f;
+        ambient_decision_forced = true;
+        do_ambient();
+    }
 }
 
 void sfx::do_footstep()

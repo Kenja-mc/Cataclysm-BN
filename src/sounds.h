@@ -16,6 +16,7 @@
 #include "coordinates.h"
 #include "calendar.h"
 #include "enum_traits.h"
+#include "sound_ambience.h"
 #include "units_angle.h"
 
 class Character;
@@ -89,6 +90,9 @@ struct footstep_marker {
 auto get_footstep_markers() -> std::vector<footstep_marker>;
 // Return a vector of all sound events not from monsters, and all sound events from monsters.
 std::pair< std::vector<tripoint_bub_ms>, std::vector<tripoint_bub_ms>> get_monster_sounds();
+// Monster-origin sounds the player actually heard in the last max_age_turns.
+// Uses the aged marker cache, so walls, distance and visibility already applied.
+std::vector<tripoint_bub_ms> get_heard_monster_sounds( int max_age_turns = 2 );
 // retrieve the sound event(s?) at a location.
 std::string sound_at( const tripoint_bub_ms &location );
 /** Tells us if sound has been enabled in options */
@@ -435,6 +439,9 @@ enum class channel : int {
     exterior_engine_sound,
     interior_engine_sound,
     radio,
+    ambient_wind,
+    ambient_city,
+    ambient_horde,
     MAX_CHANNEL                 //the last reserved channel
 };
 
@@ -455,6 +462,19 @@ void play_variant_sound( const std::string &id, const std::string &variant, int 
                          const bool stacks = true );
 void play_ambient_variant_sound( const std::string &id, const std::string &variant, int volume,
                                  channel channel, int fade_in_duration, double pitch = -1.0, int loops = -1 );
+// Named ambience beds.  Unlike play_ambient_variant_sound, these use the
+// ambience slider, stream (do not predecode) the loop, skip the one-shot
+// repeat ban, and stop explicitly instead of relying on a group fade.
+auto play_ambient_bed( ambient_bed bed, const std::string &id, const std::string &variant,
+                       int volume, int fade_in_duration, int loops = -1 ) -> bool;
+void stop_ambient_bed( ambient_bed bed, int fade_out_duration );
+void apply_ambient_decision( const ambient_decision &decision );
+void reset_ambient_beds();
+// Rewrites the bed gains and forces the next do_ambient() decision.
+void ambient_options_changed();
+// Scale every playing bed under alarm/order cues, then restore their own gains.
+void duck_ambience( int duration_ms );
+void update_ambient_ducking();
 void play_activity_sound( const std::string &id, const std::string &variant, int volume );
 void end_activity_sounds();
 void generate_gun_sound( const tripoint_bub_ms &source, const item &firing,
@@ -491,6 +511,14 @@ template<>
 struct enum_traits<sfx::channel> {
     static constexpr auto last = sfx::channel::MAX_CHANNEL;
 };
+
+namespace io
+{
+// Defined in sounds.cpp; declared here so ambient transition logs in
+// sdlsound.cpp use the shared names instead of a second table.
+template<typename E> std::string enum_to_string( E );
+template<> std::string enum_to_string<sfx::channel>( sfx::channel data );
+} // namespace io
 /**
 * sound_event to pass to the sounds::sound() to flood fill out the sound or pass ambient noise to the player.
 * How loud a sound is at the source tile (or how loud an ambient sound is), in Decibels Sound Pressure Level (dB spl, or dB) at a reference distance of 1 meter from the sound source.

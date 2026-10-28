@@ -15,6 +15,7 @@
 
 #include "cached_options.h"
 #include "debug.h"
+#include "enum_conversions.h"
 #include "init.h"
 #include "json.h"
 #include "messages.h"
@@ -127,16 +128,27 @@ static std::array<MIX_Track *, MAX_CHANNEL_COUNT> channel_tracks{};
 static constexpr int TEMP_TRACK_POOL_SIZE = 64;
 static std::array<MIX_Track *, TEMP_TRACK_POOL_SIZE> temp_tracks{};
 
-struct ambient_parameters {
+// One slot per ambient bed.  `active` is bookkeeping, not proof of playback:
+// channel::any fades (sleep, deafness) can stop the track behind our back.
+struct ambient_bed_runtime {
+    bool active = false;
+    bool missing = false;
     std::string id;
     std::string variant;
-    int volume;
-    sfx::channel channel;
-    int fade_in_duration;
-    double pitch;
-    int loops;
+    int file_volume = 0; // sound_effect::volume from JSON
+    int bed_volume = 0;  // decision gain, 0..128
 };
-static ambient_parameters current_ambient;
+static std::array<ambient_bed_runtime, sfx::ambient_bed_count> ambient_bed_states;
+
+// Ambient loops are cached compressed and decoded on the fly.  Unlike the
+// one-shot cache they are not predecoded per play.
+static std::map<std::string, sound_effect_resource> ambient_audio_cache;
+
+// Ambience ducking under important cues.  Each bed's planned gain is scaled,
+// so no track restarts; the deadline is checked when the game next updates.
+static constexpr float ambience_duck_gain = 0.35f;
+static float ambience_duck_factor = 1.0f;
+static std::chrono::steady_clock::time_point ambience_duck_until{};
 
 static std::unordered_map<std::string, int> unique_paths;
 static sfx_resources_t sfx_resources;
@@ -230,6 +242,9 @@ for( auto *t : temp_tracks ) {
     MIX_TagTrack( channel_tracks[static_cast<int>( ch::outdoors_rain_env )],         TAG_WEATHER );
     MIX_TagTrack( channel_tracks[static_cast<int>( ch::outdoors_drizzle_env )],      TAG_WEATHER );
     MIX_TagTrack( channel_tracks[static_cast<int>( ch::outdoor_blizzard )],          TAG_WEATHER );
+    MIX_TagTrack( channel_tracks[static_cast<int>( ch::ambient_wind )],              TAG_WEATHER );
+    MIX_TagTrack( channel_tracks[static_cast<int>( ch::ambient_city )],              TAG_WEATHER );
+    MIX_TagTrack( channel_tracks[static_cast<int>( ch::ambient_horde )],             TAG_WEATHER );
 
     // Mirrors original: Mix_GroupChannels(danger_extreme_theme, danger_low_theme, context_themes)
     MIX_TagTrack( channel_tracks[static_cast<int>( ch::danger_extreme_theme )], TAG_CONTEXT );
@@ -251,6 +266,10 @@ auto shutdown_sound() -> void
 {
     sfx_resources.resource.clear();
     sfx_resources.sound_effects.clear();
+    ambient_audio_cache.clear();
+    ambient_bed_states.fill( ambient_bed_runtime{} );
+    ambience_duck_until = {};
+    ambience_duck_factor = 1.0f;
     playlists.clear();
 
     if( !sound_init_success ) {
@@ -418,6 +437,12 @@ if( music_track ) {
     absolute_playlist_at = 0;
 }
 
+namespace
+{
+void refresh_ambient_bed_gains();
+void stop_all_ambient_beds( int fade_out_duration );
+} // namespace
+
 auto update_volumes() -> void
 {
     if( test_mode ) {
@@ -426,8 +451,10 @@ auto update_volumes() -> void
 sounds::sound_enabled = get_option<bool>( "SOUND_ENABLED" );
 if( !sounds::sound_enabled ) {
     stop_music();
-        return;
-    }
+    stop_all_ambient_beds( 0 );
+    sfx::ambient_options_changed();
+    return;
+}
 
     if( !get_option<bool>( "MUSIC_ENABLED" ) ) {
         stop_music();
@@ -440,17 +467,15 @@ if( !sounds::sound_enabled ) {
         play_music( "title" );
     }
 
-    if( !current_ambient.id.empty() ) {
-        for( int i = 0; i < MAX_CHANNEL_COUNT; ++i ) {
-            if( channel_tracks[i] && MIX_TrackPlaying( channel_tracks[i] ) ) {
-                MIX_StopTrack( channel_tracks[i], 0 );
-            }
-        }
-        sfx::play_ambient_variant_sound( current_ambient.id, current_ambient.variant,
-                                         current_ambient.volume, current_ambient.channel,
-                                         current_ambient.fade_in_duration,
-                                         current_ambient.pitch, current_ambient.loops );
+    if( !sounds::sound_enabled || !get_option<bool>( "AMBIENCE_ENABLED" ) ) {
+        stop_all_ambient_beds( 0 );
+    } else {
+        // Volume changes must not restart the loops; only the gain changes.
+        refresh_ambient_bed_gains();
     }
+    // Bed toggles change the snapshot, so force the next decision now instead
+    // of waiting for the minute gate.
+    sfx::ambient_options_changed();
 }
 
 // ── SFX resource management ───────────────────────────────────────────────────
@@ -550,6 +575,13 @@ static auto find_random_effect( const std::string &id,
         return eff;
     }
     return find_random_effect( id_and_variant( id, "default" ) );
+}
+
+// Loops must not borrow environment/default: that makes every bed identical.
+static auto find_random_effect_exact( const std::string &id,
+                                      const std::string &variant ) -> const sound_effect *
+{
+    return find_random_effect( id_and_variant( id, variant ) );
 }
 
 auto sfx::has_variant_sound( const std::string &id, const std::string &variant ) -> bool
@@ -701,13 +733,16 @@ if( is_channel_playing( channel ) ) {
 
 const auto res_id = eff->resource_id;
 auto *audio = get_sfx_resource( res_id );
-if( !valid_last_time_played( audio, res_id, id + "_" + variant ) ) {
+if( !audio ) {
         return;
     }
 
     auto *track = channel_tracks[ch];
-    const int vol = eff->volume * get_option<int>( "AMBIENT_SOUND_VOLUME" ) * volume / ( 100 * 100 );
-    MIX_SetTrackGain( track, volume_to_gain( vol ) );
+    // Named loops are driven by game state, not by overplay suppression.  The
+    // ambient beds have their own slider; this path is effects (engines,
+    // danger themes, activities, deafness tones).
+    const int vol = eff->volume * get_option<int>( "SOUND_EFFECT_VOLUME" ) * volume / ( 100 * 100 );
+    MIX_SetTrackGain( track, volume_to_gain( std::clamp( vol, 0, 128 ) ) );
     MIX_SetTrackAudio( track, audio );
 
     const auto props = SDL_CreateProperties();
@@ -730,14 +765,342 @@ if( !valid_last_time_played( audio, res_id, id + "_" + variant ) ) {
     }
 
     SDL_DestroyProperties( props );
+}
 
-    current_ambient.id               = id;
-    current_ambient.variant          = variant;
-    current_ambient.volume           = volume;
-    current_ambient.channel          = channel;
-    current_ambient.fade_in_duration = fade_in_duration;
-    current_ambient.pitch            = -1.0; // pitch shift not supported with SDL3_mixer 3.x
-    current_ambient.loops            = loops;
+// ── Ambient beds ──────────────────────────────────────────────────────────────
+
+namespace
+{
+constexpr int ambient_fade_in_ms = 1000;
+constexpr int ambient_fade_out_ms = 1000;
+
+auto ambient_bed_gain( int file_volume, int bed_volume ) -> float;
+
+auto ambient_bed_channel( const sfx::ambient_bed selected_bed ) -> sfx::channel
+{
+    using bed = sfx::ambient_bed;
+    switch( selected_bed ) {
+        case bed::outdoors_day:
+            return sfx::channel::daytime_outdoors_env;
+        case bed::outdoors_night:
+            return sfx::channel::nighttime_outdoors_env;
+        case bed::underground:
+            return sfx::channel::underground_env;
+        case bed::indoors:
+            return sfx::channel::indoors_env;
+        case bed::indoors_rain:
+            return sfx::channel::indoors_rain_env;
+        case bed::weather_drizzle:
+            return sfx::channel::outdoors_drizzle_env;
+        case bed::weather_rain:
+            return sfx::channel::outdoors_rain_env;
+        case bed::weather_thunder:
+            return sfx::channel::outdoors_thunderstorm_env;
+        case bed::weather_flurries:
+            return sfx::channel::outdoors_flurry_env;
+        case bed::weather_snowstorm:
+            return sfx::channel::outdoor_blizzard;
+        case bed::weather_snow:
+            return sfx::channel::outdoors_snow_env;
+        case bed::wind:
+            return sfx::channel::ambient_wind;
+        case bed::city:
+            return sfx::channel::ambient_city;
+        case bed::horde:
+            return sfx::channel::ambient_horde;
+        case bed::_LAST:
+            break;
+    }
+    return sfx::channel::any;
+}
+
+auto ambient_bed_sound( const sfx::ambient_bed selected_bed ) -> id_and_variant
+{
+    using bed = sfx::ambient_bed;
+    switch( selected_bed ) {
+        case bed::outdoors_day:
+            return { "environment", "daytime" };
+        case bed::outdoors_night:
+            return { "environment", "nighttime" };
+        case bed::underground:
+            return { "environment", "underground" };
+        case bed::indoors:
+            return { "environment", "indoors" };
+        case bed::indoors_rain:
+            return { "environment", "indoors_rain" };
+        case bed::weather_drizzle:
+            return { "environment", "WEATHER_DRIZZLE" };
+        case bed::weather_rain:
+            return { "environment", "WEATHER_RAINY" };
+        case bed::weather_thunder:
+            return { "environment", "WEATHER_THUNDER" };
+        case bed::weather_flurries:
+            return { "environment", "WEATHER_FLURRIES" };
+        case bed::weather_snowstorm:
+            return { "environment", "WEATHER_SNOWSTORM" };
+        case bed::weather_snow:
+            return { "environment", "WEATHER_SNOW" };
+        case bed::wind:
+            return { "environment", "wind" };
+        case bed::city:
+            return { "environment", "city" };
+        case bed::horde:
+            return { "environment", "horde" };
+        case bed::_LAST:
+            break;
+    }
+    return {};
+}
+
+auto get_ambient_audio( const std::string &relative_path ) -> MIX_Audio *
+{
+    sound_effect_resource &resource = ambient_audio_cache[relative_path];
+    if( !resource.audio ) {
+        resource.path = relative_path;
+        const std::string path = current_soundpack_path + "/" + relative_path;
+        // Compressed in RAM, decoded on the fly for the loop.
+        resource.audio.reset( MIX_LoadAudio( g_mixer, path.c_str(), false ) );
+        if( !resource.audio ) {
+            dbg( DL::Error ) << "Failed to load ambient loop " << path << ": " << SDL_GetError();
+        }
+    }
+    return resource.audio.get();
+}
+
+auto apply_bed_gain( const sfx::ambient_bed bed ) -> void
+{
+    const ambient_bed_runtime &state = ambient_bed_states[static_cast<int>( bed )];
+    if( !state.active ) {
+        return;
+    }
+    MIX_Track *track = channel_tracks[static_cast<int>( ambient_bed_channel( bed ) )];
+    if( track ) {
+        MIX_SetTrackGain( track, ambient_bed_gain( state.file_volume, state.bed_volume ) );
+    }
+}
+
+auto refresh_ambient_bed_gains() -> void
+{
+    for( int i = 0; i < sfx::ambient_bed_count; ++i ) {
+        apply_bed_gain( static_cast<sfx::ambient_bed>( i ) );
+    }
+}
+
+auto stop_all_ambient_beds( const int fade_out_duration ) -> void
+{
+    for( int i = 0; i < sfx::ambient_bed_count; ++i ) {
+        const auto bed = static_cast<sfx::ambient_bed>( i );
+        if( ambient_bed_states[i].active ) {
+            sfx::stop_ambient_bed( bed, fade_out_duration );
+        }
+    }
+}
+auto ambient_bed_gain( const int file_volume, const int bed_volume ) -> float
+{
+    const int bed_gain = std::clamp( file_volume * bed_volume / 100, 0, 128 );
+    const int mixed = std::clamp( bed_gain * get_option<int>( "AMBIENT_SOUND_VOLUME" ) / 100,
+                                  0, 128 );
+    // Ducking scales each bed's planned track gain.  Setting a shared tag gain
+    // would instead assign an absolute value and could make a quiet bed louder.
+    return volume_to_gain( mixed ) * ambience_duck_factor;
+}
+} // namespace
+
+void sfx::duck_ambience( const int duration_ms )
+{
+    if( duration_ms <= 0 ) {
+        return;
+    }
+    ambience_duck_factor = ambience_duck_gain;
+    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds( duration_ms );
+    if( until > ambience_duck_until ) {
+        ambience_duck_until = until;
+    }
+    refresh_ambient_bed_gains();
+}
+
+void sfx::update_ambient_ducking()
+{
+    if( ambience_duck_until == std::chrono::steady_clock::time_point{} ) {
+        return;
+    }
+    if( std::chrono::steady_clock::now() >= ambience_duck_until ) {
+        ambience_duck_factor = 1.0f;
+        ambience_duck_until = {};
+        refresh_ambient_bed_gains();
+    }
+}
+
+auto sfx::play_ambient_bed( const ambient_bed bed, const std::string &id,
+                            const std::string &variant, const int volume,
+                            const int fade_in_duration, const int loops ) -> bool
+{
+    if( test_mode ) {
+        return false;
+    }
+    const int index = static_cast<int>( bed );
+    if( index < 0 || index >= ambient_bed_count ) {
+        return false;
+    }
+    if( !check_sound( volume ) ) {
+        return false;
+    }
+
+    ambient_bed_runtime &state = ambient_bed_states[index];
+    state.id = id;
+    state.variant = variant;
+
+    const sound_effect *effect = find_random_effect_exact( id, variant );
+    if( effect == nullptr ) {
+        state.missing = true;
+        DebugLog( DL::Info, DC::Main ) << "AMBIENT skip bed=" << ambient_bed_name( bed )
+                                       << " reason=no_asset id=" << id << " variant=" << variant;
+        flush_debug_log();
+        return false;
+    }
+
+    MIX_Audio *audio = get_ambient_audio( sfx_resources.resource[effect->resource_id].path );
+    if( audio == nullptr ) {
+        state.missing = true;
+        DebugLog( DL::Info, DC::Main ) << "AMBIENT skip bed=" << ambient_bed_name( bed )
+                                       << " reason=no_asset id=" << id << " variant=" << variant;
+        flush_debug_log();
+        return false;
+    }
+
+    MIX_Track *track = channel_tracks[static_cast<int>( ambient_bed_channel( bed ) )];
+    if( track == nullptr ) {
+        return false;
+    }
+
+    state.file_volume = effect->volume;
+    state.bed_volume = std::clamp( volume, 0, 128 );
+
+    MIX_SetTrackGain( track, ambient_bed_gain( state.file_volume, state.bed_volume ) );
+    MIX_SetTrackAudio( track, audio );
+
+    const auto props = SDL_CreateProperties();
+    if( !props ) {
+        dbg( DL::Error ) << "Failed to create ambient bed properties for " << id << ": "
+                         << SDL_GetError();
+        return false;
+    }
+    SDL_SetNumberProperty( props, MIX_PROP_PLAY_LOOPS_NUMBER, loops );
+    if( fade_in_duration > 0 ) {
+        SDL_SetNumberProperty( props, MIX_PROP_PLAY_FADE_IN_FRAMES_NUMBER,
+                               ms_to_frames( fade_in_duration ) );
+    }
+
+    const bool started = MIX_PlayTrack( track, props );
+    SDL_DestroyProperties( props );
+    if( !started ) {
+        state.missing = true;
+        DebugLog( DL::Info, DC::Main ) << "AMBIENT skip bed=" << ambient_bed_name( bed )
+                                       << " reason=mixer id=" << id << " variant=" << variant
+                                       << " error=" << SDL_GetError();
+        flush_debug_log();
+        return false;
+    }
+
+    state.active = true;
+    state.missing = false;
+    DebugLog( DL::Info, DC::Main ) << "AMBIENT start bed=" << ambient_bed_name( bed )
+                                   << " channel="
+                                   << io::enum_to_string( ambient_bed_channel( bed ) )
+                                   << " id=" << id << " variant=" << variant
+                                   << " gain=" << ambient_bed_gain( state.file_volume,
+                                           state.bed_volume );
+    flush_debug_log();
+    return true;
+}
+
+void sfx::stop_ambient_bed( const ambient_bed bed, const int fade_out_duration )
+{
+    if( test_mode ) {
+        return;
+    }
+    const int index = static_cast<int>( bed );
+    if( index < 0 || index >= ambient_bed_count ) {
+        return;
+    }
+
+    MIX_Track *track = channel_tracks[static_cast<int>( ambient_bed_channel( bed ) )];
+    if( track ) {
+        MIX_StopTrack( track, ms_to_frames( fade_out_duration ) );
+    }
+
+    ambient_bed_runtime &state = ambient_bed_states[index];
+    if( state.active ) {
+        DebugLog( DL::Info, DC::Main ) << "AMBIENT stop bed=" << ambient_bed_name( bed )
+                                       << " fade_ms=" << fade_out_duration;
+        flush_debug_log();
+    }
+    state.active = false;
+    state.missing = false;
+    state.id.clear();
+    state.variant.clear();
+}
+
+void sfx::apply_ambient_decision( const ambient_decision &decision )
+{
+    if( test_mode ) {
+        return;
+    }
+
+    std::array<id_and_variant, ambient_bed_count> sounds;
+    std::array<bool, ambient_bed_count> playing{};
+    for( int i = 0; i < ambient_bed_count; ++i ) {
+        const auto bed = static_cast<ambient_bed>( i );
+        sounds[i] = ambient_bed_sound( bed );
+        const ambient_bed_runtime &state = ambient_bed_states[i];
+        MIX_Track *track = channel_tracks[static_cast<int>( ambient_bed_channel( bed ) )];
+        const bool same_sound = state.id == sounds[i].first && state.variant == sounds[i].second;
+        // A track can be stopped behind our back by channel::any fades, so
+        // bookkeeping alone is not enough to decide "keep".
+        playing[i] = state.active && same_sound && track && MIX_TrackPlaying( track );
+    }
+
+    const auto transitions = diff_ambient( decision, playing );
+    for( int i = 0; i < ambient_bed_count; ++i ) {
+        const auto bed = static_cast<ambient_bed>( i );
+        ambient_bed_runtime &state = ambient_bed_states[i];
+
+        switch( transitions[i] ) {
+            case ambient_transition::keep:
+                if( decision.wanted[i] ) {
+                    state.bed_volume = decision.gain[i];
+                    apply_bed_gain( bed );
+                } else if( state.active ) {
+                    // No track left to fade, only stale bookkeeping.
+                    stop_ambient_bed( bed, 0 );
+                } else {
+                    state.missing = false;
+                }
+                break;
+            case ambient_transition::stop:
+                stop_ambient_bed( bed, ambient_fade_out_ms );
+                break;
+            case ambient_transition::start:
+                if( state.active ) {
+                    stop_ambient_bed( bed, 0 );
+                }
+                if( state.missing && state.id == sounds[i].first &&
+                    state.variant == sounds[i].second ) {
+                    break;
+                }
+                play_ambient_bed( bed, sounds[i].first, sounds[i].second, decision.gain[i],
+                                  ambient_fade_in_ms );
+                break;
+        }
+    }
+}
+
+void sfx::reset_ambient_beds()
+{
+    stop_all_ambient_beds( 0 );
+    for( auto &state : ambient_bed_states ) {
+        state = ambient_bed_runtime{};
+    }
 }
 
 // ── sfx:: channel management (moved from sounds.cpp to access channel_tracks) ──
@@ -864,6 +1227,10 @@ auto sfx::get_channel_volume( const channel channel ) -> int
 
 auto load_soundset() -> void
 {
+    // A pack change must not keep loops loaded from the previous pack.
+    sfx::reset_ambient_beds();
+    ambient_audio_cache.clear();
+
     const std::string default_path     = PATH_INFO::defaultsounddir();
     const std::string default_soundpack = "basic";
     std::string current_soundpack       = get_option<std::string>( "SOUNDPACKS" );

@@ -59,7 +59,11 @@ Pick what should replace or extend the defaults and note it in the ticket.</p>
 <h2>Still missing (no CC0 source chosen yet)</h2>
 <ul class="gaps">
  <li>Weather beds: rain, wind, thunder. Next: freesound CC0 filtered search, or OpenGameArt with the CC0 licence filter.</li>
- <li>Ambient world and horde layers (#31, #32): needs both licensing and an engine-side ambience layer.</li>
+ <li>Ambient world beds (#31): the engine layer, per-bed controls and streaming loops are implemented;
+ the remaining blocker is licensed recordings for the <code>environment</code> variants listed in
+ <a href="../asset-credits.md">asset-credits</a>.</li>
+ <li>Horde/creature cues (#32): the engine work is on <code>feat/sound-cues</code>; it still needs
+ licensed creature recordings and a merged play API.</li>
  <li>Music: <code>musicset.json</code> is intentionally empty; no licensed tracks.</li>
  <li>Fatigue breathing, radio static, smash failure, glass-shard traps.</li>
 </ul>

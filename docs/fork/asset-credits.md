@@ -139,6 +139,41 @@ pictograms; do not assume a newly chosen icon is available.
 The Overhaul notice records Ogg Vorbis conversion/downmixing and an exact sound-event-to-file
 mapping. Basic and Overhaul have empty music sets; neither supplies background music.
 
+## Missing ambience beds: engine ready, no licensed recordings
+
+The ambience layer is implemented and on by default, but **no bundled soundpack supplies an
+`environment` sound**, so every bed is silent rather than borrowing an unrelated effect. These are
+the exact ids and variants a pack must provide; none of them is licensed for this repository yet.
+
+| Bed | `id` | `variant` |
+| --- | --- | --- |
+| Day birds | `environment` | `daytime` |
+| Night insects | `environment` | `nighttime` |
+| Cave | `environment` | `underground` |
+| Indoor room tone | `environment` | `indoors` |
+| Indoor rain | `environment` | `indoors_rain` |
+| Drizzle / rain / thunder | `environment` | `WEATHER_DRIZZLE`, `WEATHER_RAINY`, `WEATHER_THUNDER` |
+| Flurries / snowstorm / snow | `environment` | `WEATHER_FLURRIES`, `WEATHER_SNOWSTORM`, `WEATHER_SNOW` |
+| Wind | `environment` | `wind` |
+| City | `environment` | `city` |
+| Horde | `environment` | `horde` |
+
+The preferred source list (CC0 freesound recordings with documented provenance) stays in
+`~/Projects/gaming/roguelike-research/audio-assets.md`; it is research, not a grant to import the
+files. Do not use Basic, Otopack, Rycon's mix or any recording without a written licence. An
+ambience pack should ship as an optional download with a manifest recording its URL and SHA-256
+and a pack-local `CREDITS.md`. The current `bin/install-bno.sh` path verifies no checksum and
+installs registry packs into `data/sound/`; do not describe that as satisfying this requirement
+until verification and release-archive exclusion are implemented.
+
+Beds use **exact** `id`/`variant` lookup. A third-party pack that only defines
+`environment`/`default` supplies no beds: the old implicit fallback is deliberately not used.
+
+The tiles ambience e2e installs a temporary soundpack from
+`docs/fork/sound-audition/samples/ship_menu_move.ogg`, a committed Kenney **Interface Sounds**
+file under **CC0 1.0** (provenance in [sound-audition/LICENSES.md](sound-audition/LICENSES.md)).
+It proves a bed reaches the real mixer and that the controls silence it, not the content of any bed.
+
 ## Optional downloaded Otopack: music, ambience and effects
 
 **Do not describe this entire pack as freely licensed.** The generated
@@ -146,6 +181,11 @@ mapping. Basic and Overhaul have empty music sets; neither supplies background m
 (`otopack_bn_mk_2`) **ALL-RIGHTS-RESERVED**. Source:
 [NarandBD/Otopack-BN-Mk-2](https://github.com/NarandBD/Otopack-BN-Mk-2).
 The pack has mixed per-file notices, not one blanket CC0 or CC BY-SA grant.
+
+The optional Otopack download is selected by default when installed. If it defines any
+`environment` variants, the on-by-default ambience layer will play them; the bundled Basic and
+Overhaul packs define none. Verify Otopack's actual variant list and rights before treating the
+ambience layer as silent on an Otopack install or shipping that combination.
 
 Paths in this section are relative to
 [`data/sound/Otopack+ModsUpdates BN/`](../../data/sound/Otopack+ModsUpdates%20BN/).

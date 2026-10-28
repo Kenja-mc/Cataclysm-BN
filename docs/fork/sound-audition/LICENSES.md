@@ -14,3 +14,6 @@ All audio in `samples/` is CC0 1.0 (public domain dedication).
 
 `ship_*.ogg` files are copied from this fork's shipped pack (`data/sound/Overhaul`); the rest are
 candidate files taken from the pack archives listed above.
+
+`tests/e2e/tiles.py ambience` copies `samples/ship_menu_move.ogg` into a temporary test soundpack;
+the CC0 dedication above covers that use, and the test does not copy the file elsewhere.
