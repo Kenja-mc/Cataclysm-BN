@@ -592,6 +592,9 @@ point_rel_ms get_delta_from_movement_action( action_id act, iso_rotate rot );
  * @returns action_id ID of action requested by user at menu.
  */
 action_id handle_action_menu();
+/// The same action list, opened straight inside `start_category` ("look", "combat", …)
+/// without re-entering the mockup prototypes; an empty category opens the category list.
+action_id handle_action_menu_category( const std::string &start_category );
 /// Free-text search over every action, showing how each one is reached.
 action_id handle_action_search();
 

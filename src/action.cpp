@@ -1061,12 +1061,10 @@ auto handle_action_search() -> action_id
     return ACTION_NULL;
 }
 
-action_id handle_action_menu()
+auto handle_action_menu_category( const std::string &start_category ) -> action_id
 {
-    if( ui_mockup::menu_active() ) {
-        return ui_mockup::run_action_menu();
-    }
-    const input_context ctxt = get_default_mode_input_context();
+    input_context ctxt = get_default_mode_input_context();
+    ctxt.set_iso( false );
 
     // Calculate weightings for the various actions to give the player suggestions
     // Weight >= 200: Special action only available right now
@@ -1142,8 +1140,8 @@ action_id handle_action_menu()
                        std::back_inserter<std::vector<std::pair<action_id, int> > >( sorted_pairs ) );
     std::ranges::reverse( sorted_pairs );
 
-    // Default category is called "back"
-    auto category_id = std::string{ "back" };
+    // "back" is the category list; a named category starts straight inside it.
+    auto category_id = start_category.empty() ? std::string{ "back" } : start_category;
     const auto &lua_entries = cata::lua_action_menu::get_entries();
 
     while( true ) {
@@ -1307,7 +1305,7 @@ action_id handle_action_menu()
         }
 
         if( category_id != "back" ) {
-            std::string msg = _( "Back" );
+            std::string msg = start_category.empty() ? _( "Back" ) : _( "Action menu" );
             entries.emplace_back( 2 * NUM_ACTIONS, true,
                                   hotkey_for_action( ACTION_ACTIONMENU ), msg + "…" );
         }
@@ -1328,11 +1326,10 @@ action_id handle_action_menu()
         if( selection < 0 || selection == NUM_ACTIONS ) {
             return ACTION_NULL;
         } else if( selection == 2 * NUM_ACTIONS ) {
-            if( category_id != "back" ) {
-                category_id = "back";
-            } else {
+            if( category_id == "back" || !start_category.empty() ) {
                 return ACTION_NULL;
             }
+            category_id = "back";
         } else if( const auto lua_entry = lua_entries_by_int.find( selection );
                    lua_entry != lua_entries_by_int.end() ) {
             cata::lua_action_menu::run_entry( lua_entry->second );
@@ -1343,6 +1340,14 @@ action_id handle_action_menu()
             return static_cast<action_id>( selection );
         }
     }
+}
+
+action_id handle_action_menu()
+{
+    if( ui_mockup::menu_active() ) {
+        return ui_mockup::run_action_menu();
+    }
+    return handle_action_menu_category( std::string{} );
 }
 
 action_id handle_main_menu()
