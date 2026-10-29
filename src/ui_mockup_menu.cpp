@@ -144,6 +144,7 @@ auto run_opus_a() -> action_id
 
     auto col_sel = 0;
     auto row_sel = 0;
+    auto cur_entry = 0;
 
     input_context ictxt( "ACTION_MENU" );
     ictxt.register_action( "UP" );
@@ -182,15 +183,22 @@ auto run_opus_a() -> action_id
                 for( auto i = 0; i < static_cast<int>( g.entries.size() ); ++i ) {
                     const auto &e = g.entries[i];
                     const auto ey = gy + 1 + i;
-                    const auto nc = is_cur ? c_light_green : c_green;
-                    kit::text( win, point( gx, ey ), nc, string_format( "%d", i + 1 ) );
-                    kit::text( win, point( gx + 2, ey ), pal::text(), e.label );
+                    // The group under the cursor keeps a moved marker on its first entry.
+                    const auto here = is_cur && i == cur_entry;
+                    if( here ) {
+                        kit::fill( win, { .at = point( gx - 1, ey ), .width = gw - 1, .height = 1 },
+                                   c_black_cyan );
+                    }
+                    const auto ec = here ? c_black_cyan : pal::text();
+                    kit::text( win, point( gx, ey ), here ? c_black_cyan : c_light_green,
+                               string_format( "%d", i + 1 ) );
+                    kit::text( win, point( gx + 2, ey ), ec, e.label );
                 }
             }
         }
         const auto fy = ph - 3;
-        kit::fill( win, { .at = point( 1, fy ), .width = pw - 2, .height = 1 }, c_dark_gray );
-        kit::text( win, point( 2, fy ), pal::muted(),
+        kit::fill( win, { .at = point( 1, fy ), .width = pw - 2, .height = 1 }, c_white_cyan );
+        kit::text( win, point( 2, fy ), c_white_cyan,
                    _( "Type a number in the group under the cursor, or use arrow keys and Enter." ) );
         wnoutrefresh( win );
     } );
@@ -202,16 +210,33 @@ auto run_opus_a() -> action_id
             return ACTION_NULL;
         }
         if( action == "UP" ) {
-            row_sel = std::max( 0, row_sel - 1 );
+            const auto gi = row_sel * cols + col_sel;
+            if( gi < static_cast<int>( groups.size() ) && cur_entry > 0 ) {
+                cur_entry--;
+            } else {
+                row_sel = std::max( 0, row_sel - 1 );
+                cur_entry = 0;
+            }
         } else if( action == "DOWN" ) {
-            row_sel = std::min( rows - 1, row_sel + 1 );
+            const auto gi = row_sel * cols + col_sel;
+            if( gi < static_cast<int>( groups.size() ) && cur_entry < static_cast<int>( groups[gi].entries.size() ) - 1 ) {
+                cur_entry++;
+            } else {
+                row_sel = std::min( rows - 1, row_sel + 1 );
+                cur_entry = 0;
+            }
         } else if( action == "LEFT" ) {
             col_sel = std::max( 0, col_sel - 1 );
+            cur_entry = 0;
         } else if( action == "RIGHT" ) {
             col_sel = std::min( cols - 1, col_sel + 1 );
+            cur_entry = 0;
         } else if( action == "CONFIRM" ) {
             const auto gi = row_sel * cols + col_sel;
             if( gi < static_cast<int>( groups.size() ) && !groups[gi].entries.empty() ) {
+                if( cur_entry < static_cast<int>( groups[gi].entries.size() ) ) {
+                    return groups[gi].entries[cur_entry].act;
+                }
                 return groups[gi].entries[0].act;
             }
         } else if( action == "ANY_INPUT" ) {
@@ -266,8 +291,8 @@ auto run_opus_b() -> action_id
         for( auto i = 0; i < static_cast<int>( groups.size() ); ++i ) {
             const auto y = 2 + i;
             if( i == cat_sel ) {
-                kit::fill( win, { .at = point( 1, y ), .width = left_w, .height = 1 }, c_cyan );
-                kit::text( win, point( 2, y ), c_black, groups[i].title );
+                kit::fill( win, { .at = point( 1, y ), .width = left_w, .height = 1 }, c_black_cyan );
+                kit::text( win, point( 2, y ), c_black_cyan, groups[i].title );
             } else {
                 kit::text( win, point( 2, y ), pal::text(), groups[i].title );
             }
@@ -282,9 +307,9 @@ auto run_opus_b() -> action_id
             const auto &e = cur_g.entries[i];
             const auto y = 2 + i;
             if( i == act_sel ) {
-                kit::fill( win, { .at = point( right_x - 1, y ), .width = pw - right_x - 1, .height = 1 }, c_cyan );
-                kit::text( win, point( right_x, y ), c_black, e.label );
-                kit::text_right( win, y, pw - 2, c_black, e.key );
+                kit::fill( win, { .at = point( right_x - 1, y ), .width = pw - right_x - 1, .height = 1 }, c_black_cyan );
+                kit::text( win, point( right_x, y ), c_black_cyan, e.label );
+                kit::text_right( win, y, pw - 2, c_black_cyan, e.key );
             } else {
                 kit::text( win, point( right_x, y ), pal::text(), e.label );
                 kit::text_right( win, y, pw - 2, pal::muted(), e.key );
@@ -396,7 +421,9 @@ auto run_m11a_a() -> action_id
                 y++;
             }
         }
-        kit::hline( win, point( 1, ph - 4 ), pw - 2, pal::border(), "\u255f" );
+        kit::text( win, point( 0, ph - 4 ), pal::border(), "\u255f" );
+        kit::hline( win, point( 1, ph - 4 ), pw - 2, pal::border(), "\u2500" );
+        kit::text( win, point( pw - 1, ph - 4 ), pal::border(), "\u2562" );
         const auto bound = static_cast<int>( std::count_if( cats.begin(), cats.end(),
         []( const menu_entry & e ) {
             return !e.key.empty();
@@ -484,12 +511,12 @@ auto run_m11a_b() -> action_id
                 const auto num_ch = ( idx < 9 ) ? string_format( "%d", idx + 1 ) : "0";
                 const auto cost = ( idx < 3 ) ? _( "1 turn" ) : ( idx == 6 ) ? _( "varies" ) : _( "0 turns" );
                 if( is_sel ) {
-                    kit::fill( win, { .at = point( 1, y ), .width = left_w, .height = 1 }, c_cyan );
+                    kit::fill( win, { .at = point( 1, y ), .width = left_w, .height = 1 }, c_black_cyan );
                 }
-                kit::text( win, point( 2, y ), is_sel ? c_black : pal::text(), prefix );
-                kit::text( win, point( 4, y ), is_sel ? c_black : c_light_green, num_ch );
-                kit::text( win, point( 6, y ), is_sel ? c_black : pal::text(), c.label );
-                kit::text( win, point( 24, y ), is_sel ? c_black : pal::muted(), cost );
+                kit::text( win, point( 2, y ), is_sel ? c_black_cyan : pal::text(), prefix );
+                kit::text( win, point( 4, y ), is_sel ? c_black_cyan : c_light_green, num_ch );
+                kit::text( win, point( 6, y ), is_sel ? c_black_cyan : pal::text(), c.label );
+                kit::text( win, point( 24, y ), is_sel ? c_black_cyan : pal::muted(), cost );
                 y++;
             }
         }
