@@ -171,8 +171,6 @@ auto draw_m11a_a( const canvas &area, const hud_snapshot::snapshot &s ) -> void
 auto draw_m11a_b( const canvas &area, const hud_snapshot::snapshot &s ) -> void
 {
     const auto band_h = 4;
-    const auto map_y = band_h;
-    const auto map_h = area.height - band_h * 2;
 
     const auto twin_frame = kit::frame_options{
         .style = kit::border::twin, .color = pal::border(),
@@ -219,8 +217,6 @@ auto draw_m11a_b( const canvas &area, const hud_snapshot::snapshot &s ) -> void
     x = kit::text( top, point( x, 2 ), pal::muted(), glyph::dot );
     kit::text( top, point( x + 1, 2 ), s.volume_color, string_format( "%.1f L", s.volume_l ) );
 
-    const auto map = kit::panel( area, { .at = point( 0, map_y ), .width = area.width, .height = map_h } );
-    kit::frame( map, sharp_frame );
 
     const auto bot = kit::panel( area, { .at = point( 0, area.height - band_h ), .width = area.width, .height = band_h } );
     kit::frame( bot, twin_frame );
@@ -253,8 +249,6 @@ auto draw_m11a_c( const canvas &area, const hud_snapshot::snapshot &s ) -> void
 {
     const auto top_h = 3;
     const auto bot_h = 4;
-    const auto map_y = top_h;
-    const auto map_h = area.height - top_h - bot_h;
 
     const auto twin_frame = kit::frame_options{
         .style = kit::border::twin, .color = pal::border(),
@@ -274,7 +268,7 @@ auto draw_m11a_c( const canvas &area, const hud_snapshot::snapshot &s ) -> void
     x = kit::text( top, point( x, 1 ), s.hp_color, string_format( "%s%d", glyph::hp, s.hp_percent ) );
     x = kit::text( top, point( x + 1, 1 ), pal::stamina(), glyph::stamina );
     kit::bar( top, { .at = point( x, 1 ), .width = 2, .value = stamina, .max = 100,
-                     .fill = pal::stamina(), .empty = pal::border(), .ascii = true
+                     .fill = pal::stamina(), .empty = pal::border()
                    } );
     x += 2;
     x = kit::text( top, point( x + 1, 1 ), pal::focus(), string_format( "%s%d", glyph::focus, s.focus ) );
@@ -296,8 +290,6 @@ auto draw_m11a_c( const canvas &area, const hud_snapshot::snapshot &s ) -> void
         kit::text_right( top, 1, area.width - 2, s.safe_color, safe_s );
     }
 
-    const auto map = kit::panel( area, { .at = point( 0, map_y ), .width = area.width, .height = map_h } );
-    kit::frame( map, sharp_frame );
 
     const auto bot = kit::panel( area, { .at = point( 0, area.height - bot_h ), .width = area.width, .height = bot_h } );
 
