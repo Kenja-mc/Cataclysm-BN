@@ -197,9 +197,10 @@ auto run_opus_a() -> action_id
             }
         }
         const auto fy = ph - 3;
-        kit::fill( win, { .at = point( 1, fy ), .width = pw - 2, .height = 1 }, c_white_cyan );
-        kit::text( win, point( 2, fy ), c_white_cyan,
+        kit::hline( win, point( 1, fy - 1 ), pw - 2, pal::accent() );
+        kit::text( win, point( 2, fy ), pal::accent(),
                    _( "Type a number in the group under the cursor, or use arrow keys and Enter." ) );
+        kit::hline( win, point( 1, fy + 1 ), pw - 2, pal::accent() );
         wnoutrefresh( win );
     } );
 

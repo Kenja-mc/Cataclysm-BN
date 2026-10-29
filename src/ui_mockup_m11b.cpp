@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "catacharset.h"
 #include "output.h"
 #include "string_formatter.h"
 #include "translations.h"
@@ -27,8 +28,7 @@ auto print_groups( const catacurses::window &w, point at,
     auto x = at.x;
     for( auto g = size_t{ 0 }; g < groups.size(); ++g ) {
         if( g > 0 ) {
-            x = kit::text( w, point( x, at.y ), pal::muted(),
-                           std::string( "  " ) + glyph::dot + "  " );
+            x = kit::text( w, point( x, at.y ), pal::muted(), std::string( " " ) + glyph::dot + " " );
         }
         for( auto i = size_t{ 0 }; i < groups[g].size(); ++i ) {
             if( i > 0 ) {
@@ -40,300 +40,247 @@ auto print_groups( const catacurses::window &w, point at,
     return x;
 }
 
-/// Time · place · weather · light · safe — one group list, used by every variant.
+auto groups_width( const std::vector<std::vector<segment>> &groups ) -> int
+{
+    auto total = 0;
+    for( const auto &g : groups ) {
+        for( const auto &part : g ) {
+            total += kit::width( part.text ) + 1;
+        }
+        total += 2;
+    }
+    return total;
+}
+
+/// Date · place · weather · light · safe, as the deck's corner line reads.
 auto corner_groups( const hud_snapshot::snapshot &s ) -> std::vector<std::vector<segment>>
 {
     auto out = std::vector<std::vector<segment>> {
-        { { .text = s.date + " " + s.time } },
-        { { .text = glyph::place }, { .text = s.place, .color = pal::title() } },
+        { { .text = s.date + " " + s.time, .color = pal::title() } },
+        { { .text = glyph::place }, { .text = s.place } },
         { { .text = s.weather, .color = s.weather_color } },
         { { .text = s.light, .color = s.light_color } },
     };
     if( s.safe_mode ) {
-        out.push_back( { { .text = std::string( glyph::safe ) + " " + _( "safe" ),
-                           .color = s.safe_color } } );
+        out.push_back( { { .text = string_format( "[%s %s]", glyph::safe, _( "safe" ) ), .color = s.safe_color } } );
     }
     return out;
 }
 
-auto need_group( const char *icon, const nc_color icon_color,
-                 const hud_snapshot::need &n ) -> std::vector<segment>
+auto need_groups( const hud_snapshot::snapshot &s ) -> std::vector<std::vector<segment>>
 {
+    const auto one = []( const char *icon, const nc_color color, const hud_snapshot::need & n ) {
+        return std::vector<segment> {
+            { .text = icon, .color = color },
+            { .text = n.fine ? std::string( _( "ok" ) ) : n.text, .color = n.fine ? pal::text() : n.color }
+        };
+    };
     return {
-        { .text = icon, .color = icon_color },
-        { .text = n.fine ? std::string( _( "ok" ) ) : n.text, .color = n.fine ? pal::text() : n.color }
+        one( glyph::thirst, pal::thirst(), s.thirst ), one( glyph::hunger, pal::hunger(), s.hunger ),
+        one( glyph::rest, pal::rest(), s.rest ), one( glyph::heat_up, pal::heat(), s.heat )
     };
 }
 
-/// A gauge with its glyph drawn to the left, e.g. `○▓▓░`.
-auto glyph_bar( const catacurses::window &w, point at, const char *icon, const nc_color icon_color,
-                int value, int max, const nc_color fill ) -> int
+struct box_options {
+    rect at;
+    nc_color color = c_dark_gray;
+    std::string title = {};
+    nc_color title_color = c_brown;
+};
+
+/// A rounded card drawn inside a panel, for cards nested in a deck or rail.
+auto box( const catacurses::window &w, const box_options &opts ) -> void
 {
-    auto x = kit::text( w, at, icon_color, icon );
-    for( auto i = 0; i < 3; ++i ) {
-        const auto frac = value * 3 / std::max( 1, max );
-        const auto color = i < frac ? fill : pal::muted();
-        x = kit::text( w, point( x, at.y ), color, i < frac ? glyph::full : glyph::empty );
+    const auto &r = opts.at;
+    if( r.width < 2 || r.height < 2 ) {
+        return;
     }
-    return x;
+    kit::hline( w, r.at + point( 1, 0 ), r.width - 2, opts.color );
+    kit::hline( w, r.at + point( 1, r.height - 1 ), r.width - 2, opts.color );
+    kit::vline( w, r.at + point( 0, 1 ), r.height - 2, opts.color );
+    kit::vline( w, r.at + point( r.width - 1, 1 ), r.height - 2, opts.color );
+    kit::text( w, r.at, opts.color, "╭" );
+    kit::text( w, r.at + point( r.width - 1, 0 ), opts.color, "╮" );
+    kit::text( w, r.at + point( 0, r.height - 1 ), opts.color, "╰" );
+    kit::text( w, r.at + point( r.width - 1, r.height - 1 ), opts.color, "╯" );
+    if( !opts.title.empty() ) {
+        kit::text( w, r.at + point( 2, 0 ), opts.title_color, " " + opts.title + " " );
+    }
 }
 
-/// The deck's card title, e.g. "wielded" and "ammo".
-auto card( const catacurses::window &w, const std::string &title ) -> void
+/// The deck shows item art here; a text cell can only offer the item's map symbol.
+auto thumbnail( const catacurses::window &w, const point at, const hud_snapshot::carried &item ) -> void
 {
-    kit::frame( w, { .style = kit::border::rounded, .color = pal::border(), .title = title,
-                     .title_color = pal::warm(), .right_title = "", .right_color = pal::muted() } );
+    box( w, { .at = { .at = at, .width = 7, .height = 3 }, .color = pal::border() } );
+    kit::text( w, at + point( 3, 1 ), item.color, item.symbol );
 }
 
-/// The weapon's coloured symbol in brackets, standing in for a sprite.
-auto symbol_box( const catacurses::window &w, point at, const nc_color color,
-                 const std::string &symbol ) -> void
+auto slot_row( const catacurses::window &w, const point at, const int count, const int lit,
+               const hud_snapshot::snapshot &s ) -> int
 {
-    kit::text( w, at, pal::muted(), "[" );
-    kit::text( w, point( at.x + 1, at.y ), color, symbol.empty() ? "?" : symbol );
-    kit::text( w, point( at.x + 2, at.y ), pal::muted(), "]" );
+    for( auto i = 0; i < count; ++i ) {
+        const auto x = at.x + i * 6;
+        const auto hot = i + 1 == lit;
+        box( w, { .at = { .at = point( x, at.y ), .width = 5, .height = 3 }, .color = hot ? pal::accent() : pal::border() } );
+        kit::text( w, point( x + 1, at.y + 1 ), hot ? pal::accent() : pal::text(), std::to_string( i + 1 ) );
+        if( static_cast<size_t>( i ) < s.loadout.size() ) {
+            kit::text( w, point( x + 3, at.y + 1 ), s.loadout[static_cast<size_t>( i )].color,
+                       s.loadout[static_cast<size_t>( i )].symbol );
+        }
+    }
+    return at.x + count * 6;
+}
+
+auto worst_limb( const hud_snapshot::snapshot &s ) -> const hud_snapshot::limb * // *NOPAD*
+{
+    const auto found = std::ranges::min_element( s.limbs, {}, []( const auto & l ) {
+        return l.hp_max > 0 ? l.hp * 100 / l.hp_max : 100;
+    } );
+    return found == s.limbs.end() ? nullptr : &*found;
+}
+
+auto strip( const canvas &area, const point at, const std::vector<std::vector<segment>> &groups ) -> void
+{
+    const auto w = kit::panel( area, { .at = at, .width = groups_width( groups ) + 2, .height = 1 } );
+    print_groups( w, point( 1, 0 ), groups );
 }
 
 } // namespace
 
 auto draw_m11b_a( const canvas &area, const hud_snapshot::snapshot &s ) -> void
 {
-    if( area.height < 10 ) {
-        return;
-    }
-    const auto deck_top = area.height - 7;
+    strip( area, point( 1, 0 ), corner_groups( s ) );
 
-    // The tiles build paints its tile-name tooltip over the map's top rows, so the corner line
-    // lives on the deck's top border instead of the free map area.
-    auto corner_title = std::string();
-    for( const auto &g : corner_groups( s ) ) {
-        for( const auto &seg : g ) {
-            if( !corner_title.empty() ) {
-                corner_title += std::string( " " ) + glyph::dot + " ";
-            }
-            corner_title += seg.text;
-        }
-    }
-
-    // Deck: twin frame over six rows, with a light divider above the vitals row.
-    const auto deck = kit::panel( area, { .at = point( 0, deck_top ), .width = area.width,
-                                          .height = 7 } );
-    kit::frame( deck, { .style = kit::border::twin, .color = pal::border(),
-                        .title = _( "bottom deck" ), .title_color = pal::warm(),
-                        .right_title = corner_title, .right_color = pal::muted() } );
-    kit::hline( deck, point( 1, 4 ), area.width - 2, pal::border(), glyph::full );
-
-    // Card row inside the deck: wielded card, six quick slots, ammo card.
-    const auto slot_count = 6;
-    constexpr auto slot_width = 4;
-    constexpr auto slot_gap = 0;
-    const auto slots_total = slot_count * slot_width + ( slot_count - 1 ) * slot_gap;
-    const auto wielded_width = std::clamp( ( area.width - slots_total ) * 30 / 100, 16, 22 );
-    const auto ammo_width = std::clamp( ( area.width - slots_total ) * 30 / 100, 14, 20 );
-    const auto slots_x = ( area.width - slots_total ) / 2;
-
-    const auto wielded = kit::panel( area, { .at = point( 2, deck_top + 1 ),
-                                             .width = wielded_width, .height = 3 } );
-    card( wielded, _( "wielded" ) );
-    symbol_box( wielded, point( 2, 1 ), s.weapon_color, s.weapon_symbol );
-    kit::text( wielded, point( 2, 2 ), pal::title(), s.weapon );
-
-    const auto ammo = kit::panel( area, { .at = point( area.width - 2 - ammo_width, deck_top + 1 ),
-                                          .width = ammo_width, .height = 3 } );
-    card( ammo, _( "ammo" ) );
-    if( s.gun && !s.ammo.empty() ) {
-        kit::text( ammo, point( 2, 1 ), pal::text(), s.ammo );
-    } else if( !s.style.empty() ) {
-        kit::text( ammo, point( 2, 1 ), pal::muted(), s.style );
-    }
-
-    for( auto i = 0; i < slot_count; ++i ) {
-        const auto box = kit::panel( area, { .at = point( slots_x + i * ( slot_width + slot_gap ),
-                                                          deck_top + 1 ),
-                                             .width = slot_width, .height = 3 } );
-        kit::frame( box, { .style = kit::border::sharp, .color = pal::border(), .title = "",
-                           .title_color = pal::muted(), .right_title = "",
-                           .right_color = pal::muted() } );
-        kit::text( box, point( 1, 0 ), i == 0 ? pal::accent() : pal::muted(),
-                   std::to_string( i + 1 ) );
-        if( i < static_cast<int>( s.loadout.size() ) && i > 0 ) {
-            const auto &item = s.loadout[static_cast<size_t>( i )];
-            kit::text( box, point( 1, 1 ), item.color, item.symbol.empty() ? "?" : item.symbol );
-        }
-    }
-
-    // Vitals row along the deck's bottom line (window-relative; the frame owns row 0).
-    constexpr auto y = 5;
-    auto x = kit::text( deck, point( 2, y ), pal::hp(), glyph::hp );
-    x = kit::text( deck, point( x, y ), pal::hp(), glyph::hp );
-    kit::bar( deck, { .at = point( x, y ), .width = 6, .value = s.hp_percent, .max = 100,
-                      .fill = s.hp_color, .empty = pal::muted() } );
-    x += 7;
-    const auto wound = std::ranges::find_if( s.limbs, []( const hud_snapshot::limb & l ) {
-        return !l.wound.empty();
+    constexpr auto deck_height = 10;
+    const auto deck = kit::panel( area, {
+        .at = point( 0, area.height - deck_height ), .width = area.width, .height = deck_height
     } );
-    if( wound == s.limbs.end() ) {
-        x = kit::text( deck, point( x, y ), pal::muted(), _( "healthy" ) );
-    } else {
-        x = kit::text( deck, point( x, y ), wound->color, wound->name );
-        kit::bar( deck, { .at = point( x + 1, y ), .width = 3, .value = wound->hp,
-                          .max = std::max( 1, wound->hp_max ), .fill = wound->wound_color,
-                          .empty = pal::muted() } );
-        x += 5;
-    }
-
-    x = print_groups( deck, point( x + 2, y ), {
-        { { .text = s.weight + " " + glyph::dot + " " + s.volume } }
+    kit::frame( deck, {
+        .style = kit::border::rounded, .color = pal::border(), .title = _( "BOTTOM DECK" ),
+        .title_color = pal::warm()
     } );
-    x = kit::text( deck, point( x, y ), pal::muted(), std::string( "  " ) + glyph::dot + "  " );
-    x = kit::text( deck, point( x, y ), pal::heat(), std::to_string( s.pain_level ) );
-    for( const auto &g : { need_group( glyph::thirst, pal::thirst(), s.thirst ),
-                           need_group( glyph::hunger, pal::hunger(), s.hunger ),
-                           need_group( glyph::rest, pal::rest(), s.rest ),
-                           need_group( glyph::heat_up, pal::heat(), s.heat ) } ) {
-        x = print_groups( deck, point( x + 2, y ), { g } );
+
+    box( deck, { .at = { .at = point( 2, 1 ), .width = 42, .height = 5 }, .color = pal::border() } );
+    if( !s.loadout.empty() && s.armed ) {
+        thumbnail( deck, point( 4, 2 ), s.loadout.front() );
     }
+    kit::text( deck, point( 13, 2 ), pal::title(), s.weapon );
+    auto x = kit::text( deck, point( 13, 3 ), pal::accent(), s.gun ? s.ammo : s.style );
+    kit::text( deck, point( x + ( x > 13 ? 1 : 0 ), 3 ), pal::text(),
+               std::string( x > 13 ? std::string( glyph::dot ) + " " : "" ) + glyph::weapon + " " + _( "wielded" ) );
+
+    x = slot_row( deck, point( 47, 2 ), 6, 1, s );
+
+    box( deck, { .at = { .at = point( x + 3, 1 ), .width = 26, .height = 5 }, .color = pal::border(),
+                 .title = _( "AMMO" ), .title_color = pal::warm() } );
+    kit::text( deck, point( x + 5, 2 ), s.gun ? pal::accent() : pal::muted(), s.gun ? s.ammo : _( "no gun" ) );
+
+    x = kit::text( deck, point( 2, 7 ), s.hp_color, glyph::hp );
+    kit::bar( deck, { .at = point( x + 1, 7 ), .width = 8, .value = s.hp_percent, .max = 100, .fill = s.hp_color } );
+    x += 11;
+    if( const auto *limb = worst_limb( s ); limb != nullptr && limb->hp < limb->hp_max ) {
+        x = kit::text( deck, point( x, 7 ), limb->wound.empty() ? limb->color : limb->wound_color, limb->name );
+        kit::bar( deck, { .at = point( x + 1, 7 ), .width = 4, .value = limb->hp, .max = limb->hp_max, .fill = limb->color } );
+        x += 7;
+    }
+    x = kit::text( deck, point( x + 2, 7 ), s.weight_color, string_format( "%.1f kg", s.weight_kg ) );
+    x = kit::text( deck, point( x, 7 ), pal::muted(), std::string( " " ) + glyph::dot + " " );
+    kit::text( deck, point( x, 7 ), s.volume_color, string_format( "%.1f L", s.volume_l ) );
+    const auto needs = need_groups( s );
+    print_groups( deck, point( area.width - groups_width( needs ) - 3, 7 ), needs );
 }
 
 auto draw_m11b_b( const canvas &area, const hud_snapshot::snapshot &s ) -> void
 {
-    const auto rail_width = std::clamp( area.width * 17 / 100, 25, 30 );
-    const auto rail = kit::panel( area, { .at = point( area.width - rail_width, 0 ),
-                                          .width = rail_width, .height = area.height } );
-    kit::frame( rail, { .style = kit::border::twin, .color = pal::border(), .title = _( "LOADOUT" ),
-                        .title_color = pal::warm(), .right_title = "", .right_color = pal::muted() } );
-
-    // Chunky loadout cards: three rows each, a light rule between.
-    const auto cards = std::min( 4, std::max( 0, static_cast<int>( s.loadout.size() ) ) );
-    auto y = 1;
+    constexpr auto rail_width = 38;
+    const auto rail = kit::panel( area, {
+        .at = point( area.width - rail_width, 0 ), .width = rail_width, .height = area.height
+    } );
+    kit::frame( rail, {
+        .style = kit::border::rounded, .color = pal::border(), .title = _( "LOADOUT" ), .title_color = pal::warm()
+    } );
+    const auto cards = std::min<int>( 4, static_cast<int>( s.loadout.size() ) );
     for( auto i = 0; i < cards; ++i ) {
         const auto &item = s.loadout[static_cast<size_t>( i )];
-        const auto sym = item.symbol.empty() ? std::string( glyph::full ) : item.symbol;
-        symbol_box( rail, point( 2, y ), item.color, sym );
-        kit::text( rail, point( 6, y ), pal::title(), item.name );
-        kit::text_right( rail, y, rail_width - 2, pal::muted(), std::to_string( i + 1 ) );
-        kit::text( rail, point( 6, y + 1 ), pal::muted(), item.detail );
-        y += 2;
-        if( i + 1 < cards ) {
-            kit::hline( rail, point( 1, y ), rail_width - 2, pal::border() );
-            y++;
-        }
+        const auto y = 2 + i * 6;
+        const auto lit = i == 0;
+        box( rail, { .at = { .at = point( 1, y ), .width = rail_width - 2, .height = 5 },
+                     .color = lit ? pal::accent() : pal::border() } );
+        thumbnail( rail, point( 3, y + 1 ), item );
+        kit::text( rail, point( 11, y + 1 ), pal::accent(), std::to_string( i + 1 ) );
+        kit::text( rail, point( 13, y + 1 ), pal::title(), utf8_truncate( item.name, rail_width - 16 ) );
+        const auto detail = lit && s.armed ? std::string( glyph::weapon ) + " " + _( "wielded" ) +
+                            ( item.detail.empty() ? std::string() : " " + std::string( glyph::dot ) + " " + item.detail ) :
+                            item.detail;
+        kit::text( rail, point( 11, y + 2 ), pal::text(), detail );
     }
+    auto y = 2 + cards * 6 + 1;
+    kit::text( rail, point( 2, y ), s.hp_color, string_format( "%s %d%%", glyph::hp, s.hp_percent ) );
+    const auto needs = need_groups( s );
+    print_groups( rail, point( 2, y + 2 ), { needs[0], needs[1] } );
+    print_groups( rail, point( 2, y + 3 ), { needs[2], needs[3] } );
+    auto x = kit::text( rail, point( 2, y + 5 ), s.pain_level > 0 ? pal::danger() : pal::text(),
+                        string_format( "%s%d", glyph::pain, s.pain_level ) );
+    x = kit::text( rail, point( x + 4, y + 5 ), s.weight_color, string_format( "%.1f kg", s.weight_kg ) );
+    x = kit::text( rail, point( x, y + 5 ), pal::muted(), std::string( " " ) + glyph::dot + " " );
+    kit::text( rail, point( x, y + 5 ), s.volume_color, string_format( "%.1f L", s.volume_l ) );
 
-    // HP, needs, weight — pinned to the bottom of the rail.
-    auto by = area.height - 5;
-    auto x = kit::text( rail, point( 2, by ), pal::hp(), glyph::hp );
-    x = kit::text( rail, point( x, by ), pal::hp(), glyph::hp );
-    x = kit::text( rail, point( x, by ), pal::text(), string_format( "%d%%", s.hp_percent ) );
-    ( void )x;
-
-    by++;
-    x = kit::text( rail, point( 2, by ), pal::heat(), std::to_string( s.pain_level ) );
-    x = glyph_bar( rail, point( x + 2, by ), glyph::thirst, pal::thirst(), s.thirst.fine ? 3 : 1, 3,
-                   pal::thirst() );
-    x = glyph_bar( rail, point( x + 2, by ), glyph::hunger, pal::hunger(), s.hunger.fine ? 3 : 1, 3,
-                   pal::hunger() );
-    by++;
-    x = glyph_bar( rail, point( 2, by ), glyph::rest, pal::rest(), s.rest.fine ? 3 : 1, 3,
-                   pal::rest() );
-    x = kit::text( rail, point( x + 2, by ), pal::heat(), glyph::heat_up );
-    x = kit::text( rail, point( x, by ), pal::text(),
-                   s.heat.fine ? std::string( _( "ok" ) ) : s.heat.text );
-    ( void )x;
-    by++;
-
-    kit::text( rail, point( 2, by ), pal::text(), s.weight + " " + glyph::dot + " " + s.volume );
-
-    // Time and place line in the map's bottom-left corner, clear of the rail.
-    const auto lines = corner_groups( s );
-    const auto map_width = area.width - rail_width;
-    const auto corner = kit::panel( area, { .at = point( 0, area.height - 5 ),
-                                            .width = map_width, .height = 2 } );
-    print_groups( corner, point( 2, 0 ), { lines[0], lines[1], lines[2] } );
-    auto rest = std::vector<std::vector<segment>> { lines[3] };
-    if( lines.size() > 4 ) {
-        rest.push_back( lines[4] );
-    }
-    print_groups( corner, point( 2, 1 ), rest );
+    strip( area, point( 1, area.height - 2 ), corner_groups( s ) );
 }
 
 auto draw_m11b_c( const canvas &area, const hud_snapshot::snapshot &s ) -> void
 {
-    if( area.height < 12 ) {
-        return;
-    }
-    // Cockpit strip: five ring gauges, then the corner line.
-    const auto top = kit::panel( area, { .at = point_zero, .width = area.width, .height = 3 } );
-    kit::frame( top, { .style = kit::border::twin, .color = pal::border(), .title = _( "gauges" ),
-                       .title_color = pal::warm(), .right_title = "", .right_color = pal::muted() } );
-
-    // Each ring gauge is a ring glyph, a vital glyph and its value or word.
-    const auto gauges = std::vector<std::pair<const char *, segment>> {
-        { glyph::hp, { .text = string_format( "%d", s.hp_percent ), .color = pal::hp() } },
-        { glyph::thirst, { .text = s.thirst.fine ? std::string( _( "ok" ) ) : s.thirst.text,
-                           .color = s.thirst.fine ? pal::text() : pal::thirst() } },
-        { glyph::hunger, { .text = s.hunger.fine ? std::string( _( "ok" ) ) : s.hunger.text,
-                           .color = s.hunger.fine ? pal::text() : pal::hunger() } },
-        { glyph::rest, { .text = s.rest.fine ? std::string( _( "ok" ) ) : s.rest.text,
-                         .color = s.rest.fine ? pal::text() : pal::rest() } },
-        { glyph::pain, { .text = std::to_string( s.pain_level ),
-                         .color = s.pain_level == 0 ? pal::text() : pal::heat() } },
+    const auto gauges = kit::panel( area, { .at = point_zero, .width = area.width, .height = 3 } );
+    kit::frame( gauges, { .style = kit::border::rounded, .color = pal::border() } );
+    const auto gauge = [&]( const int x, const char *icon, const nc_color color, const std::string & value,
+    const nc_color value_color ) {
+        auto end = kit::text( gauges, point( x, 1 ), pal::muted(), glyph::ring );
+        end = kit::text( gauges, point( end + 1, 1 ), color, icon );
+        return kit::text( gauges, point( end + 1, 1 ), value_color, value ) + 4;
     };
-    auto x = 2;
-    for( const auto &[icon, value] : gauges ) {
-        x = kit::text( top, point( x, 1 ), pal::muted(), glyph::ring );
-        x = kit::text( top, point( x, 1 ), value.color, icon );
-        x = kit::text( top, point( x, 1 ), value.color, value.text ) + 2;
-    }
-    x = print_groups( top, point( x, 1 ), { { { .text = s.date + " " + s.time } },
-                                            { { .text = glyph::place },
-                                              { .text = s.place, .color = pal::title() } },
-                                            { { .text = s.weather, .color = s.weather_color } },
-                                            { { .text = s.light, .color = s.light_color } } } );
+    const auto need_value = []( const hud_snapshot::need & n ) {
+        return n.fine ? std::string( _( "ok" ) ) : n.text;
+    };
+    auto x = gauge( 2, glyph::hp, s.hp_color, std::to_string( s.hp_percent ), pal::text() );
+    x = gauge( x, glyph::thirst, pal::thirst(), need_value( s.thirst ), s.thirst.fine ? pal::text() : s.thirst.color );
+    x = gauge( x, glyph::hunger, pal::hunger(), need_value( s.hunger ), s.hunger.fine ? pal::text() : s.hunger.color );
+    x = gauge( x, glyph::rest, pal::rest(), need_value( s.rest ), s.rest.fine ? pal::text() : s.rest.color );
+    x = gauge( x, glyph::pain, pal::danger(), std::to_string( s.pain_level ), pal::text() );
+    x = kit::text( gauges, point( x + 4, 1 ), pal::title(), s.date + " " + s.time );
     if( s.safe_mode ) {
-        kit::text( top, point( x + 2, 1 ), s.safe_color,
-                   std::string( "[" ) + glyph::safe + "]" );
+        x = kit::text( gauges, point( x, 1 ), pal::muted(), std::string( " " ) + glyph::dot + " " );
+        kit::text( gauges, point( x, 1 ), s.safe_color, string_format( "[%s %s]", glyph::safe, _( "safe" ) ) );
     }
 
-    // The message log floats over the map's upper-left.
-    const auto log_width = std::clamp( area.width * 14 / 100, 20, 30 );
-    const auto log = kit::panel( area, { .at = point( 3, 6 ), .width = log_width, .height = 5 } );
-    card( log, _( "log" ) );
-    const auto rows = 3;
-    const auto first = std::max( 0, static_cast<int>( s.log.size() ) - rows );
-    for( auto i = first; i < static_cast<int>( s.log.size() ); ++i ) {
-        kit::text( log, point( 2, 1 + i - first ), pal::text(),
-                   std::string( glyph::log ) + " " + s.log[static_cast<size_t>( i )] );
+    strip( area, point( 1, 3 ), {
+        { { .text = glyph::place }, { .text = s.place } },
+        { { .text = s.weather, .color = s.weather_color } },
+        { { .text = s.light, .color = s.light_color } },
+    } );
+
+    constexpr auto log_width = 48;
+    constexpr auto log_rows = 4;
+    const auto log = kit::panel( area, { .at = point( 4, 6 ), .width = log_width, .height = log_rows + 3 } );
+    kit::frame( log, { .style = kit::border::rounded, .color = pal::border(), .title = _( "LOG" ), .title_color = pal::warm() } );
+    auto lines = std::vector<std::string>();
+    for( const auto &msg : s.log ) {
+        for( const auto &line : foldstring( msg, log_width - 6 ) ) {
+            lines.push_back( line );
+        }
+    }
+    const auto first = std::max( 0, static_cast<int>( lines.size() ) - log_rows );
+    for( auto i = first; i < static_cast<int>( lines.size() ); ++i ) {
+        kit::text( log, point( 2, 2 + i - first ), pal::text(),
+                   std::string( glyph::log ) + " " + lines[static_cast<size_t>( i )] );
     }
 
-    // Slots strip at the bottom: avatar button and nine numbered slots, load at the right.
-    const auto slots = kit::panel( area, { .at = point( 0, area.height - 3 ), .width = area.width,
-                                           .height = 3 } );
-    kit::frame( slots, { .style = kit::border::twin, .color = pal::border(), .title = _( "slots" ),
-                         .title_color = pal::warm(), .right_title = "", .right_color = pal::muted() } );
-    constexpr auto box_width = 4;
-    constexpr auto box_gap = 1;
-    auto sx = 2;
-    const auto avatar = kit::panel( area, { .at = point( sx, area.height - 2 ),
-                                            .width = box_width, .height = 1 } );
-    kit::text( avatar, point_zero, pal::muted(), "[" );
-    kit::text( avatar, point( 1, 0 ), pal::title(), glyph::avatar );
-    kit::text( avatar, point( 2, 0 ), pal::muted(), "]" );
-    sx += box_width + box_gap;
-    for( auto i = 0; i < 9; ++i ) {
-        const auto box = kit::panel( area, { .at = point( sx, area.height - 2 ),
-                                             .width = box_width, .height = 1 } );
-        kit::text( box, point_zero, pal::muted(), "[" );
-        kit::text( box, point( 1, 0 ), i == 1 ? pal::accent() : pal::muted(),
-                   std::to_string( i + 1 ) );
-        kit::text( box, point( 2, 0 ), pal::text(),
-                   i < static_cast<int>( s.loadout.size() ) &&
-                   !s.loadout[static_cast<size_t>( i )].symbol.empty()
-                   ? s.loadout[static_cast<size_t>( i )].symbol : glyph::full );
-        kit::text( box, point( 3, 0 ), pal::muted(), "]" );
-        sx += box_width + box_gap;
-    }
-    kit::text_right( slots, 1, area.width - 2, pal::text(), s.weight + " " + glyph::dot + " " + s.volume );
+    const auto bar = kit::panel( area, { .at = point( 0, area.height - 5 ), .width = area.width, .height = 5 } );
+    kit::frame( bar, { .style = kit::border::rounded, .color = pal::border() } );
+    kit::text( bar, point( 3, 1 ), pal::title(), glyph::avatar );
+    slot_row( bar, point( 8, 1 ), 9, 2, s );
+    x = kit::text( bar, point( 70, 2 ), s.weight_color, string_format( "%.1f kg", s.weight_kg ) );
+    x = kit::text( bar, point( x, 2 ), pal::muted(), std::string( " " ) + glyph::dot + " " );
+    kit::text( bar, point( x, 2 ), s.volume_color, string_format( "%.1f L", s.volume_l ) );
 }
 
 } // namespace ui_mockup

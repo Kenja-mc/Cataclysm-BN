@@ -2233,7 +2233,7 @@ auto read( const avatar &you ) -> snapshot
         } else if( it.count_by_charges() && it.charges > 1 ) {
             detail = string_format( "x%d", it.charges );
         }
-        return carried{ .name = it.tname(), .symbol = it.symbol(), .color = it.color(),
+        return carried{ .name = it.type_name(), .symbol = it.symbol(), .color = it.color(),
                         .detail = detail };
     };
     if( out.armed ) {

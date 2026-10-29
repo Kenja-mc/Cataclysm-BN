@@ -63,6 +63,9 @@ STATE_LUA = (
     "a:add_effect(EffectTypeId.new('bleed'),TimeDuration.from_minutes(30),BodyPartTypeId.new('arm_l'),1) "
     "a:add_effect(EffectTypeId.new('bandaged'),TimeDuration.from_hours(2),BodyPartTypeId.new('leg_r'),1) "
     "a:set_thirst(260) a:set_fatigue(220) a:set_pain(12) "
+    "local arm=BodyPartTypeId.new('arm_l'):int_id() local leg=BodyPartTypeId.new('leg_r'):int_id() "
+    "a:set_part_hp_cur(arm,math.floor(a:get_part_hp_max(arm)*0.35)) "
+    "a:set_part_hp_cur(leg,math.floor(a:get_part_hp_max(leg)*0.7)) "
     "a:set_stamina(math.floor(a:get_stamina_max()*0.78)) "
     "gapi.place_monster_at(MonsterTypeId.new('mon_zombie_dog'),here(9,-5)) "
     "gapi.place_monster_at(MonsterTypeId.new('mon_zombie'),here(-10,4)) "
@@ -119,7 +122,7 @@ def main():
     parser.add_argument("--vk-icd", help="software Vulkan ICD manifest")
     parser.add_argument("--timeout", type=int, default=180)
     parser.add_argument("--out", default=str(Path.home() / "Projects/gaming/ui-mockup-slides/renders/ingame"))
-    parser.add_argument("--fixture", default="/tmp/hud-mockups/fixture-v2", help="cached fixture save")
+    parser.add_argument("--fixture", default="/tmp/hud-mockups/fixture-v3", help="cached fixture save")
     parser.add_argument("--rebuild-fixture", action="store_true")
     parser.add_argument("--only", nargs="*", help="shot ids, e.g. hud-opus_a menu-m11a_b")
     args = parser.parse_args()
@@ -145,6 +148,8 @@ def main():
             try:
                 proc, x11, window, run = feature_shots.launch(session, shot["id"], {**SCREEN, **shot["options"]},
                                                               work, (fixture, world))
+                # Off the window: a pointer over the map opens the hover look popup.
+                x11.focus(window, 1915, 1195)
                 for keys in FIRST_KEYS + shot["keys"]:
                     x11.key(*keys, delay=0.6)
                 time.sleep(1.5)
