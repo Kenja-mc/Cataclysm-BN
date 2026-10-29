@@ -19,7 +19,7 @@ struct canvas {
 
 /// A rectangle relative to the canvas.
 struct rect {
-    point at;
+    point at = point_zero;
     int width = 0;
     int height = 0;
 };
@@ -87,10 +87,10 @@ struct frame_options {
     border style = border::sharp;
     nc_color color = c_dark_gray;
     /// Printed into the top edge at column 2, e.g. "─ LOG ─".
-    std::string title;
+    std::string title = {};
     nc_color title_color = c_light_gray;
     /// Printed into the top edge, right-aligned two cells from the corner.
-    std::string right_title;
+    std::string right_title = {};
     nc_color right_color = c_dark_gray;
 };
 
@@ -98,7 +98,7 @@ struct frame_options {
 auto frame( const catacurses::window &w, const frame_options &opts ) -> void;
 
 struct bar_options {
-    point at;
+    point at = point_zero;
     int width = 10;
     int value = 0;
     int max = 1;
