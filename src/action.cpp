@@ -33,6 +33,8 @@
 #include "string_input_popup.h"
 #include "action_route.h"
 #include "ui_manager.h"
+#include "ui_mockup.h"
+#include "ui_mockup_menu.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -1061,6 +1063,9 @@ auto handle_action_search() -> action_id
 
 action_id handle_action_menu()
 {
+    if( ui_mockup::menu_active() ) {
+        return ui_mockup::run_action_menu();
+    }
     const input_context ctxt = get_default_mode_input_context();
 
     // Calculate weightings for the various actions to give the player suggestions

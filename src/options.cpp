@@ -2230,6 +2230,34 @@ void options_manager::add_options_interface()
     { { "unicode", translate_marker( "Unicode" ) }, { "nerd", translate_marker( "Icon font" ) }, { "ascii", translate_marker( "Text only" ) } },
     icon_font::bundled ? "nerd" : "unicode" );
 
+    add( "HUD_MOCKUP", interface, translate_marker( "HUD prototype" ),
+         translate_marker( "Draws one HUD layout from the UI mockup deck instead of the sidebar and the floating HUD windows, so the designs can be compared in play.  Requires restart." ),
+    {
+        { "off", translate_marker( "Off" ) },
+        { "opus_a", translate_marker( "Opus A: status ribbon" ) },
+        { "opus_b", translate_marker( "Opus B: numbered cards" ) },
+        { "opus_c", translate_marker( "Opus C: thumbnail first" ) },
+        { "m11a_a", translate_marker( "m11a A: dual rail" ) },
+        { "m11a_b", translate_marker( "m11a B: edge bands" ) },
+        { "m11a_c", translate_marker( "m11a C: lean 80x25" ) },
+        { "m11b_a", translate_marker( "m11b A: pit deck" ) },
+        { "m11b_b", translate_marker( "m11b B: loadout rail" ) },
+        { "m11b_c", translate_marker( "m11b C: cockpit" ) }
+    },
+    "off" );
+
+    add( "ENTER_MENU_MOCKUP", interface, translate_marker( "Enter menu prototype" ),
+         translate_marker( "Opens one Enter menu design from the UI mockup deck instead of the normal action menu." ),
+    {
+        { "off", translate_marker( "Off" ) },
+        { "opus_a", translate_marker( "Opus A: numbered grid" ) },
+        { "opus_b", translate_marker( "Opus B: two-pane menu" ) },
+        { "m11a_a", translate_marker( "m11a A: command sheet" ) },
+        { "m11a_b", translate_marker( "m11a B: palette and detail" ) },
+        { "m11a_c", translate_marker( "m11a C: keymap grid" ) }
+    },
+    "off" );
+
     add( "SHOW_TIPS", interface, translate_marker( "Show first-time tips" ),
          translate_marker( "If true, a one-line tip appears in the message log the first time your character gets hungry, hurt, sees a hostile and so on." ),
          true

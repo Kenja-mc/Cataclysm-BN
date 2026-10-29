@@ -179,6 +179,7 @@
 #include "type_id.h"
 #include "ui.h"
 #include "ui_manager.h"
+#include "ui_mockup.h"
 #include "uistate.h"
 #include "units.h"
 #include "units_utility.h"
@@ -5222,14 +5223,17 @@ void game::draw( ui_adaptor &ui )
     }
     // Terminal boxes go into the map window; tiles boxes are their own windows on top of the
     // map, so they must come after the map refresh that paints the tiles.
-    if( !is_draw_tiles_mode() ) {
+    const auto mockup = ui_mockup::hud_active();
+    if( !is_draw_tiles_mode() && !mockup ) {
         hud_boxes::draw( u, w_terrain );
     }
     {
         ZoneScopedN( "game_draw_wrefresh" );
         wnoutrefresh( w_terrain );
     }
-    if( is_draw_tiles_mode() ) {
+    if( mockup ) {
+        ui_mockup::draw_hud( u, w_terrain );
+    } else if( is_draw_tiles_mode() ) {
         hud_boxes::draw( u, w_terrain );
     }
 
@@ -5244,6 +5248,9 @@ void game::draw( ui_adaptor &ui )
 
 void game::draw_panels( bool force_draw )
 {
+    if( ui_mockup::hud_active() ) {
+        return;
+    }
     ZoneScopedN( "draw_panels" );
     static int previous_turn = -1;
     const int current_turn = to_turns<int>( calendar::turn - calendar::turn_zero );

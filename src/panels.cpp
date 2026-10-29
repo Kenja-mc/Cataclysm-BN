@@ -55,6 +55,7 @@
 #include "translations.h"
 #include "type_id.h"
 #include "ui_manager.h"
+#include "ui_mockup.h"
 #include "units.h"
 #include "units_utility.h"
 #include "vehicle/vehicle.h"
@@ -2963,7 +2964,8 @@ auto panel_manager::sync_lua_panels() -> void
 
 void panel_manager::update_offsets( int x )
 {
-    width_right = x;
+    // A HUD prototype draws its own panels over a full-width map.
+    width_right = ui_mockup::hud_active() ? 0 : x;
     width_left = 0;
 }
 
