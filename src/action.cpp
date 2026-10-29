@@ -1063,8 +1063,7 @@ auto handle_action_search() -> action_id
 
 auto handle_action_menu_category( const std::string &start_category ) -> action_id
 {
-    input_context ctxt = get_default_mode_input_context();
-    ctxt.set_iso( false );
+    const input_context ctxt = get_default_mode_input_context();
 
     // Calculate weightings for the various actions to give the player suggestions
     // Weight >= 200: Special action only available right now
