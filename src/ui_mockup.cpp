@@ -33,6 +33,9 @@ auto variants() -> const std::map<std::string, draw_fn> & // *NOPAD*
         { "opus_a", &draw_opus_a }, { "opus_b", &draw_opus_b }, { "opus_c", &draw_opus_c },
         { "m11a_a", &draw_m11a_a }, { "m11a_b", &draw_m11a_b }, { "m11a_c", &draw_m11a_c },
         { "m11b_a", &draw_m11b_a }, { "m11b_b", &draw_m11b_b }, { "m11b_c", &draw_m11b_c },
+        { "fusion", &draw_fusion },
+        // A bare map, as the background for laying out panels by hand.
+        { "map_only", []( const canvas & /*area*/, const hud_snapshot::snapshot & /*s*/ ) {} },
     };
     return table;
 }

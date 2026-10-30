@@ -35,6 +35,8 @@ HUDS = [
     ("m11b_a", "m11b A - pit deck"),
     ("m11b_b", "m11b B - loadout rail"),
     ("m11b_c", "m11b C - cockpit"),
+    ("fusion", "Fusion - cards, ribbon and deck"),
+    ("map_only", "Map only"),
 ]
 MENUS = [
     ("off", "Current Enter menu"),

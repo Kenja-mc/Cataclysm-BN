@@ -140,5 +140,7 @@ auto draw_m11a_c( const canvas &area, const hud_snapshot::snapshot &s ) -> void;
 auto draw_m11b_a( const canvas &area, const hud_snapshot::snapshot &s ) -> void;
 auto draw_m11b_b( const canvas &area, const hud_snapshot::snapshot &s ) -> void;
 auto draw_m11b_c( const canvas &area, const hud_snapshot::snapshot &s ) -> void;
+/// Fuses the current fork HUD, Opus B and m11b A.
+auto draw_fusion( const canvas &area, const hud_snapshot::snapshot &s ) -> void;
 
 } // namespace ui_mockup

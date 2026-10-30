@@ -2242,7 +2242,9 @@ void options_manager::add_options_interface()
         { "m11a_c", translate_marker( "m11a C: lean 80x25" ) },
         { "m11b_a", translate_marker( "m11b A: pit deck" ) },
         { "m11b_b", translate_marker( "m11b B: loadout rail" ) },
-        { "m11b_c", translate_marker( "m11b C: cockpit" ) }
+        { "m11b_c", translate_marker( "m11b C: cockpit" ) },
+        { "fusion", translate_marker( "Fusion: cards, ribbon and deck" ) },
+        { "map_only", translate_marker( "Map only" ) }
     },
     "off" );
 
