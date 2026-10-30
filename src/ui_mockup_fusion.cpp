@@ -20,6 +20,7 @@ namespace
 
 constexpr auto column_width = 38;
 constexpr auto deck_height = 7;
+constexpr auto sidebar_width = 46;
 
 struct card_options {
     rect at;
@@ -115,7 +116,7 @@ auto need( const catacurses::window &w, const point at, const char *icon, const 
                n.fine ? std::string( _( "ok" ) ) : n.text );
 }
 
-auto draw_status( const canvas &area, const hud_snapshot::snapshot &s ) -> int
+auto draw_status( const canvas &area, const hud_snapshot::snapshot &s ) -> void
 {
     const auto w = card( area, {
         .at = { .at = point_zero, .width = column_width, .height = 9 },
@@ -135,29 +136,6 @@ auto draw_status( const canvas &area, const hud_snapshot::snapshot &s ) -> int
     auto x = kit::text( w, point( 2, 7 ), s.weight_color, string_format( "%.1f kg", s.weight_kg ) );
     x = dot( w, point( x, 7 ) );
     kit::text( w, point( x, 7 ), s.volume_color, string_format( "%.1f L", s.volume_l ) );
-    return 9;
-}
-
-auto draw_body( const canvas &area, const int y, const hud_snapshot::snapshot &s ) -> void
-{
-    const auto wounded = std::ranges::count_if( s.limbs, []( const auto & l ) { return !l.wound.empty(); } );
-    const auto rows = static_cast<int>( s.limbs.size() );
-    const auto w = card( area, {
-        .at = { .at = point( 0, y ), .width = column_width, .height = rows + 2 },
-        .name = _( "BODY" ),
-        .summary = wounded > 0 ? string_format( _( "%d wounded" ), wounded ) : std::string( _( "no wounds" ) ),
-        .summary_color = wounded > 0 ? pal::danger() : pal::muted(), .key = "B"
-    } );
-    for( auto i = 0; i < rows; ++i ) {
-        const auto &limb = s.limbs[static_cast<size_t>( i )];
-        const auto hurt = !limb.wound.empty() || limb.hp < limb.hp_max;
-        kit::text( w, point( 2, 1 + i ), hurt ? pal::title() : pal::muted(), limb.name );
-        kit::bar( w, {
-            .at = point( 9, 1 + i ), .width = 10, .value = limb.hp, .max = limb.hp_max,
-            .fill = limb.wound.empty() ? limb.color : limb.wound_color
-        } );
-        kit::text( w, point( 21, 1 + i ), limb.wound_color, limb.wound );
-    }
 }
 
 auto draw_ribbon( const canvas &area, const hud_snapshot::snapshot &s, const int right ) -> void
@@ -178,7 +156,44 @@ auto draw_ribbon( const canvas &area, const hud_snapshot::snapshot &s, const int
     }
 }
 
-auto draw_around( const canvas &area, const int width, const hud_snapshot::snapshot &s ) -> void
+struct section_options {
+    int y = 0;
+    std::string name;
+    std::string summary = {};
+    nc_color summary_color = c_light_gray;
+    std::string key = {};
+};
+
+/// A classic sidebar section rule: "├─ BODY 2 wounded ────── [B] ─".
+auto section( const catacurses::window &w, const section_options &opts ) -> void
+{
+    const auto width = getmaxx( w );
+    kit::hline( w, point( 1, opts.y ), width - 1, pal::border() );
+    kit::text( w, point( 0, opts.y ), pal::border(), opts.y == 0 ? "┬" : "├" );
+    const auto x = kit::text( w, point( 2, opts.y ), pal::focus(), " " + opts.name + " " );
+    if( !opts.summary.empty() ) {
+        kit::text( w, point( x, opts.y ), opts.summary_color, opts.summary + " " );
+    }
+    if( !opts.key.empty() ) {
+        kit::text_right( w, opts.y, width - 2, pal::muted(), " [" + opts.key + "] " );
+    }
+}
+
+auto body_rows( const catacurses::window &w, const int y, const hud_snapshot::snapshot &s ) -> void
+{
+    for( auto i = 0; i < static_cast<int>( s.limbs.size() ); ++i ) {
+        const auto &limb = s.limbs[static_cast<size_t>( i )];
+        const auto hurt = !limb.wound.empty() || limb.hp < limb.hp_max;
+        kit::text( w, point( 2, y + i ), hurt ? pal::title() : pal::muted(), limb.name );
+        kit::bar( w, {
+            .at = point( 9, y + i ), .width = 10, .value = limb.hp, .max = limb.hp_max,
+            .fill = limb.wound.empty() ? limb.color : limb.wound_color
+        } );
+        kit::text( w, point( 21, y + i ), limb.wound_color, limb.wound );
+    }
+}
+
+auto around_rows( const catacurses::window &w, const int y, const hud_snapshot::snapshot &s ) -> void
 {
     // Snapshot order is N, NE, E, SE, S, SW, W, NW, near; the grid reads row by row.
     struct cell {
@@ -190,20 +205,10 @@ auto draw_around( const canvas &area, const int width, const hud_snapshot::snaps
             { "SW", 5 }, { "S", 4 }, { "SE", 3 }
         }
     };
-    auto seen = 0;
-    for( const auto &c : s.compass ) {
-        seen += c.count;
-    }
-    const auto w = card( area, {
-        .at = { .at = point( area.width - width, 0 ), .width = width, .height = 5 },
-        .name = _( "AROUND" ),
-        .summary = seen > 0 ? string_format( _( "%d seen" ), seen ) : std::string( _( "clear" ) ),
-        .summary_color = seen > 0 ? pal::danger() : pal::muted()
-    } );
-    const auto column = ( width - 4 ) / 3;
+    const auto column = ( getmaxx( w ) - 4 ) / 3;
     for( auto i = size_t{ 0 }; i < grid.size(); ++i ) {
         const auto &c = s.compass[grid[i].index];
-        const auto at = point( 2 + static_cast<int>( i % 3 ) * column, 1 + static_cast<int>( i / 3 ) );
+        const auto at = point( 2 + static_cast<int>( i % 3 ) * column, y + static_cast<int>( i / 3 ) );
         const auto color = c.count == 0 ? pal::muted() : c.dangerous ? pal::danger() : pal::title();
         const auto x = kit::text( w, at, grid[i].index == 8 ? pal::title() : color, grid[i].label );
         if( c.count > 0 ) {
@@ -212,17 +217,12 @@ auto draw_around( const canvas &area, const int width, const hud_snapshot::snaps
     }
 }
 
-auto draw_log( const canvas &area, const hud_snapshot::snapshot &s ) -> void
+auto log_rows( const catacurses::window &w, const int y, const hud_snapshot::snapshot &s ) -> void
 {
-    constexpr auto width = 54;
-    constexpr auto rows = 8;
-    const auto w = card( area, {
-        .at = { .at = point( area.width - width, area.height - deck_height - rows - 2 ), .width = width, .height = rows + 2 },
-        .name = _( "LOG" ), .key = "L"
-    } );
+    const auto rows = getmaxy( w ) - y;
     auto lines = std::vector<std::string>();
     for( const auto &msg : s.log ) {
-        const auto folded = foldstring( msg, width - 6 );
+        const auto folded = foldstring( msg, getmaxx( w ) - 6 );
         for( auto i = size_t{ 0 }; i < folded.size(); ++i ) {
             lines.push_back( ( i == 0 ? std::string( glyph::log ) + " " : std::string( "  " ) ) + folded[i] );
         }
@@ -231,15 +231,47 @@ auto draw_log( const canvas &area, const hud_snapshot::snapshot &s ) -> void
     for( auto i = first; i < static_cast<int>( lines.size() ); ++i ) {
         // Older lines fade so the newest reads first.
         const auto newest = i >= static_cast<int>( lines.size() ) - 2;
-        kit::text( w, point( 2, 1 + i - first ), newest ? pal::title() : pal::text(), lines[static_cast<size_t>( i )] );
+        kit::text( w, point( 2, y + i - first ), newest ? pal::title() : pal::text(),
+                   lines[static_cast<size_t>( i )] );
     }
+}
+
+/// Body, surroundings and log stacked in one full-height column, as the classic sidebar does.
+auto draw_sidebar( const canvas &area, const hud_snapshot::snapshot &s ) -> void
+{
+    const auto w = kit::panel( area, {
+        .at = point( area.width - sidebar_width, 0 ), .width = sidebar_width, .height = area.height
+    } );
+    kit::vline( w, point_zero, area.height, pal::border() );
+    const auto wounded = std::ranges::count_if( s.limbs, []( const auto & l ) { return !l.wound.empty(); } );
+    section( w, {
+        .y = 0, .name = _( "BODY" ),
+        .summary = wounded > 0 ? string_format( _( "%d wounded" ), wounded ) : std::string( _( "no wounds" ) ),
+        .summary_color = wounded > 0 ? pal::danger() : pal::muted(), .key = "B"
+    } );
+    body_rows( w, 1, s );
+    auto y = 1 + static_cast<int>( s.limbs.size() );
+    auto seen = 0;
+    for( const auto &c : s.compass ) {
+        seen += c.count;
+    }
+    section( w, {
+        .y = y, .name = _( "AROUND" ),
+        .summary = seen > 0 ? string_format( _( "%d seen" ), seen ) : std::string( _( "clear" ) ),
+        .summary_color = seen > 0 ? pal::danger() : pal::muted()
+    } );
+    around_rows( w, y + 1, s );
+    y += 4;
+    section( w, { .y = y, .name = _( "LOG" ), .key = "L" } );
+    log_rows( w, y + 1, s );
 }
 
 auto draw_deck( const canvas &area, const hud_snapshot::snapshot &s ) -> void
 {
     const auto top = area.height - deck_height;
+    const auto width = area.width - sidebar_width;
     const auto deck = card( area, {
-        .at = { .at = point( 0, top ), .width = area.width, .height = deck_height },
+        .at = { .at = point( 0, top ), .width = width, .height = deck_height },
         .name = _( "LOADOUT" ),
         .summary = string_format( "%s kg  %s L", s.weight, s.volume ), .summary_color = pal::muted(), .key = "I"
     } );
@@ -295,20 +327,17 @@ auto draw_deck( const canvas &area, const hud_snapshot::snapshot &s ) -> void
     ix = kit::text( deck, point( ix + 2, 3 ), pal::muted(), _( "Mood " ) );
     kit::text( deck, point( ix, 3 ), pal::title(), std::to_string( s.morale ) );
 
-    kit::hline( deck, point( 2, 4 ), area.width - 4, pal::border() );
-    draw_hints( deck, point( 2, 5 ), area.width - 4 );
+    kit::hline( deck, point( 2, 4 ), width - 4, pal::border() );
+    draw_hints( deck, point( 2, 5 ), width - 4 );
 }
 
 } // namespace
 
 auto draw_fusion( const canvas &area, const hud_snapshot::snapshot &s ) -> void
 {
-    constexpr auto around_width = 34;
-    const auto status_rows = draw_status( area, s );
-    draw_body( area, status_rows, s );
-    draw_ribbon( area, s, area.width - around_width );
-    draw_around( area, around_width, s );
-    draw_log( area, s );
+    draw_status( area, s );
+    draw_ribbon( area, s, area.width - sidebar_width );
+    draw_sidebar( area, s );
     draw_deck( area, s );
 }
 
