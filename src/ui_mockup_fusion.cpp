@@ -122,7 +122,7 @@ auto draw_status( const canvas &area, const hud_snapshot::snapshot &s ) -> void
 {
     const auto w = card( area, {
         .at = { .at = point_zero, .width = column_width, .height = 9 },
-        .name = _( "STATUS" ), .summary = s.stance, .summary_color = s.stance_color, .key = "S"
+        .name = _( "STATUS" ), .summary = s.stance, .summary_color = s.stance_color
     } );
     vital( w, 1, glyph::hp, s.hp_color, s.hp_percent, 100, string_format( "%d%%", s.hp_percent ) );
     vital( w, 2, glyph::stamina, pal::stamina(), s.stamina, s.stamina_max,
@@ -262,7 +262,7 @@ auto draw_sidebar( const canvas &area, const hud_snapshot::snapshot &s ) -> void
     section( w, {
         .y = y, .name = _( "BODY" ),
         .summary = wounded > 0 ? string_format( _( "%d wounded" ), wounded ) : std::string( _( "no wounds" ) ),
-        .summary_color = wounded > 0 ? pal::danger() : pal::muted(), .key = "B"
+        .summary_color = wounded > 0 ? pal::danger() : pal::muted()
     } );
     body_rows( w, y + 1, s );
     y += 1 + static_cast<int>( s.limbs.size() );
@@ -277,7 +277,7 @@ auto draw_sidebar( const canvas &area, const hud_snapshot::snapshot &s ) -> void
     } );
     around_rows( w, y + 1, s );
     y += 4;
-    section( w, { .y = y, .name = _( "LOG" ), .key = "L" } );
+    section( w, { .y = y, .name = _( "LOG" ) } );
     log_rows( w, y + 1, s );
 }
 
@@ -288,7 +288,7 @@ auto draw_deck( const canvas &area, const hud_snapshot::snapshot &s ) -> void
     const auto deck = card( area, {
         .at = { .at = point( 0, top ), .width = width, .height = deck_height },
         .name = _( "LOADOUT" ),
-        .summary = string_format( "%s kg  %s L", s.weight, s.volume ), .summary_color = pal::muted(), .key = "I"
+        .summary = string_format( "%s kg  %s L", s.weight, s.volume ), .summary_color = pal::muted()
     } );
 
     // Weapon card: the item's map symbol stands in for its tile.
