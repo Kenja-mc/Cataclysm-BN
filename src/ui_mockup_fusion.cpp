@@ -7,7 +7,9 @@
 
 #include "action.h"
 #include "catacharset.h"
+#include "game.h"
 #include "input.h"
+#include "options.h"
 #include "output.h"
 #include "string_formatter.h"
 #include "translations.h"
@@ -243,14 +245,27 @@ auto draw_sidebar( const canvas &area, const hud_snapshot::snapshot &s ) -> void
         .at = point( area.width - sidebar_width, 0 ), .width = sidebar_width, .height = area.height
     } );
     kit::vline( w, point_zero, area.height, pal::border() );
+    auto y = 0;
+#if defined(TILES)
+    if( get_option<bool>( "PIXEL_MINIMAP" ) ) {
+        section( w, { .y = 0, .name = _( "MAP" ), .summary = s.place, .summary_color = pal::muted() } );
+        const auto option_rows = get_option<int>( "PIXEL_MINIMAP_HEIGHT" );
+        const auto rows = std::clamp( option_rows > 0 ? option_rows : 12, 6, 16 );
+        // The tiles renderer paints the pixel minimap into whichever window the game names.
+        g->draw_pixel_minimap( kit::panel( area, {
+            .at = point( area.width - sidebar_width + 1, 1 ), .width = sidebar_width - 1, .height = rows
+        } ) );
+        y = 1 + rows;
+    }
+#endif
     const auto wounded = std::ranges::count_if( s.limbs, []( const auto & l ) { return !l.wound.empty(); } );
     section( w, {
-        .y = 0, .name = _( "BODY" ),
+        .y = y, .name = _( "BODY" ),
         .summary = wounded > 0 ? string_format( _( "%d wounded" ), wounded ) : std::string( _( "no wounds" ) ),
         .summary_color = wounded > 0 ? pal::danger() : pal::muted(), .key = "B"
     } );
-    body_rows( w, 1, s );
-    auto y = 1 + static_cast<int>( s.limbs.size() );
+    body_rows( w, y + 1, s );
+    y += 1 + static_cast<int>( s.limbs.size() );
     auto seen = 0;
     for( const auto &c : s.compass ) {
         seen += c.count;
