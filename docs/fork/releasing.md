@@ -36,6 +36,8 @@ CI runs it after `--check-all-mods` so data validation cannot pass merely by pri
 When reviewing candidate artifacts and affected entrypoints:
 
 - Compare the selected SHA and version with each package's `VERSION.txt` and executable's `--version`.
+  [CMake](../../CMakeLists.txt) regenerates `VERSION.txt` during configuration; inspect the packaged
+  copy rather than relying on the workflow's earlier file.
 - Launch the actual title screen and check that the window title identifies Bright Nights Overhaul.
 - Exercise affected commands in `tools/*/README.md` and developer documentation as written, with
   private user directories.

@@ -13,6 +13,7 @@ Upstream's own changes are in `docs/en/game/changelog`.
   runners. Gameplay key-repeat suppression is unchanged.
 - Wall-search test fixtures clear rolled world creatures and keep their hidden zombie in place,
   so unrelated combat cannot change the search counts.
+- Packaged build information links to the exact fork commit instead of an upstream URL.
 
 ## 2026-11-05
 
