@@ -14,6 +14,8 @@ Upstream's own changes are in `docs/en/game/changelog`.
 - Wall-search test fixtures clear rolled world creatures and keep their hidden zombie in place,
   so unrelated combat cannot change the search counts.
 - Packaged build information links to the exact fork commit instead of an upstream URL.
+- Smart-safe-mode horde checks use an isolated arena, verify every spawn and keep the twelve
+  and thirteen hostiles stationary, so rolled world actors cannot change the boundary being tested.
 
 ## 2026-11-05
 

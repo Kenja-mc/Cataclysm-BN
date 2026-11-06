@@ -32,28 +32,43 @@ def test_smart_safe_mode(g):
 
 
 def test_smart_safe_mode_horde(g):
-    smart = Game(name="bn-e2e-smart-horde", options={"SAFEMODE": "false"})
+    smart = Game(name="bn-e2e-smart-horde",
+                 options={"SAFEMODE": "false", "SMART_SAFEMODE": "true"})
     try:
         start_new_game(smart)
         smart.define_lua(HELPERS)
+        assert smart.lua(
+            "local a=gapi.get_avatar() local p=a:get_pos_ms() "
+            "a:clear_bionics() a:clear_mutations() a:clear_morale() a:drop_all_items() "
+            "a:set_pos_ms(TripointBubMs.new(p.x,p.y,p.z-1)) "
+            "a:set_mutation(MutationBranchId.new('DEBUG_NIGHTVISION')) "
+            "for _,cr in ipairs(gapi.get_all_monsters()) do cr:set_hp(0) end out('ok')"
+        ) == ["ok"]
         arena(smart)
         assert smart.lua(
-            "for _,cr in ipairs(gapi.get_all_monsters()) do cr:make_friendly() end "
             "for dx=-12,12 do for dy=-12,12 do local p=here(dx,dy) "
             "M:set_ter_at(p, TerId.new('t_floor'):int_id()) "
             "M:set_furn_at(p, FurnId.new('f_null'):int_id()) end end "
             "for dx=-2,2 do for dy=-2,2 do if math.max(math.abs(dx),math.abs(dy))==2 then "
             "M:set_ter_at(here(dx,dy), TerId.new('t_reinforced_glass'):int_id()) end end end "
             "for dx=-6,4,2 do for _,dy in ipairs({-6,6}) do "
-            "gapi.place_monster_at(MonsterTypeId.new('mon_zombie'), here(dx,dy)) end end out('ok')"
+            "local mon=assert(gapi.place_monster_at(MonsterTypeId.new('mon_zombie'),here(dx,dy)),"
+            "'blocked horde spawn') mon:set_moves(-1000000) end end out('ok')"
         ) == ["ok"]
         settle(smart)
+        assert smart.lua("out(#gapi.get_avatar():get_hostile_creatures(20))") == ["12"]
         smart.keys("n", delay=0.6)
+        smart.wait_for("Nothing left to explore nearby", timeout=30)
         assert "enemies in sight" not in smart.screen(), \
             "all twelve blocked routes should be checked:\n" + smart.screen()
-        smart.lua("gapi.place_monster_at(MonsterTypeId.new('mon_zombie'), here(6,6)) out('ok')")
+        assert smart.lua(
+            "local mon=assert(gapi.place_monster_at(MonsterTypeId.new('mon_zombie'),here(6,6)),"
+            "'blocked thirteenth spawn') mon:set_moves(-1000000) out('ok')"
+        ) == ["ok"]
         settle(smart)
+        assert smart.lua("out(#gapi.get_avatar():get_hostile_creatures(20))") == ["13"]
         smart.keys("n", delay=0.6)
+        smart.wait_for("enemies in sight", timeout=30)
         assert "enemies in sight" in smart.screen(), \
             "the unchecked thirteenth hostile must block auto-explore:\n" + smart.screen()
     finally:
