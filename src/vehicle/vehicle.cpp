@@ -7240,7 +7240,8 @@ static auto is_sm_tile_outside(const tripoint_abs_ms& pos) -> bool {
     const auto proj = project_remain<coords::sm>(pos);
     auto& m = get_map();
     auto& mbuf = MAPBUFFER_REGISTRY.get(m.get_bound_dimension());
-    auto sm = mbuf.lookup_submap(proj.quotient_tripoint);
+    const auto sm =
+        mbuf.get_submap(proj.quotient_tripoint, {.mode = mapbuffer_lookup_mode::load_or_generate});
     if (sm == nullptr) {
         debugmsg("is_sm_tile_over_water(): couldn't find submap %d,%d,%d",
                  proj.quotient_tripoint.x(), proj.quotient_tripoint.y(),

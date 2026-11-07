@@ -931,6 +931,8 @@ item type variants instead of new item types:
 
 ## Bug fixes
 
+- Vehicle weather updates regenerate uniform terrain omitted from saves when panels extend
+  past the loaded map. This avoids a missing-submap debug popup and preserves solar output.
 - Starting any activity (crafting, for example) next to NPCs crashed: a range-for loop iterated a
   temporary that was already destroyed.
 - Repeating the last craft crashed after save, quit to menu and reload in one session

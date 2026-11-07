@@ -1,13 +1,18 @@
 #include "../src/map/map.h"
+#include "../src/map/mapbuffer.h"
+#include "../src/overmap/overmapbuffer.h"
 #include "../src/vehicle/vehicle_part.h"
 #include "../src/vehicle/vehicle_selector.h"
 #include "avatar.h"
 #include "bodypart.h"
 #include "calendar.h"
+#include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
+#include "debug.h"
 #include "flag.h"
 #include "game.h"
+#include "game_constants.h"
 #include "item.h"
 #include "map_helpers.h"
 #include "state_helpers.h"
@@ -17,6 +22,7 @@
 #include "vehicle/vehicle.h"
 #include "weather/weather.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <functional>
 #include <memory>
@@ -164,6 +170,60 @@ TEST_CASE("vehicle power with reactor and solar panels", "[vehicle][power]") {
                 CHECK(veh_ptr->is_part_on(plut_generator_index));
             }
         }
+    }
+
+    SECTION("solar generation regenerates evicted uniform terrain") {
+        const auto state_cleanup = on_out_of_scope([]() { clear_all_state(); });
+        auto& buffer = here.get_mapbuffer();
+        auto& overmaps = get_overmapbuffer(here.get_bound_dimension());
+        const auto map_origin = map_local_to_abs(here, tripoint_bub_sm::zero());
+        const auto remainder =
+            project_remain<coords::omt>(map_local_to_abs(here, tripoint_bub_ms::zero())).remainder;
+        const auto origin = tripoint_bub_ms(SEEX * 4 - remainder.x(), SEEY / 2, 0);
+        auto* solar = here.add_vehicle(vproto_id("solar_panel_test"), origin, 180_degrees, 0, 0);
+        REQUIRE(solar != nullptr);
+        namespace ranges = std::ranges;
+        const auto owner_omt = project_to<coords::omt>(solar->abs_ms_location());
+        const auto panel = ranges::find_if(solar->solar_panels, [&](const auto part) {
+            return project_to<coords::omt>(solar->abs_part_location(part)) != owner_omt;
+        });
+        REQUIRE(panel != solar->solar_panels.end());
+        const auto panel_position = solar->abs_part_location(*panel);
+        const auto panel_submap = project_to<coords::sm>(panel_position);
+        const auto panel_omt = project_to<coords::omt>(panel_position);
+        const auto previous_terrain = overmaps.ter(panel_omt);
+        const auto restore = on_out_of_scope([&]() {
+            buffer.get_submap(panel_submap, {.mode = mapbuffer_lookup_mode::load_or_generate});
+            overmaps.ter_set(panel_omt, previous_terrain);
+            here.load(map_origin.xy(), false);
+        });
+        overmaps.ter_set(panel_omt, oter_id("open_air"));
+        const auto first_submap = project_to<coords::sm>(panel_omt);
+        buffer.fill_terrain(
+            {.begin = first_submap.xy(),
+             .end = first_submap.xy() + point_rel_sm(2, 2),
+             .z_min = 0,
+             .z_max = 0,
+             .terrain = ter_id("t_open_air")});
+        calendar::turn = calendar::turn_zero + 12_hours;
+        get_weather().weather_id = weather_type_id("sunny");
+        get_weather().weather_override = weather_type_id("sunny");
+        const auto expected_power = solar->total_solar_epower_w();
+        REQUIRE(expected_power > 0);
+        const auto owner_submap = project_to<coords::sm>(solar->abs_ms_location());
+        here.load(point_abs_sm(owner_submap.x(), map_origin.y()), false);
+        REQUIRE(here.inbounds(owner_submap));
+        REQUIRE_FALSE(here.inbounds(panel_submap));
+        buffer.unload_omt(panel_omt);
+        REQUIRE(buffer.lookup_submap_in_memory(panel_submap) == nullptr);
+        auto power = 0;
+        const auto dmsg = capture_debugmsg_during([&]() { power = solar->total_solar_epower_w(); });
+        CAPTURE(dmsg);
+        CHECK(dmsg.empty());
+        CHECK(power == expected_power);
+        const auto terrain =
+            buffer.get_ter(panel_position, {.mode = mapbuffer_lookup_mode::resident_only});
+        CHECK(terrain.has_value());
     }
 
     SECTION("vehicle with solar panels") {

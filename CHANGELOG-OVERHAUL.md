@@ -8,6 +8,8 @@ Upstream's own changes are in `docs/en/game/changelog`.
 
 ### Fixed
 
+- Vehicle weather updates reconstruct omitted uniform terrain at the loaded-map edge, fixing
+  the missing-submap debug popup without losing solar-panel output.
 - Music test fixtures clear background monsters without filling a fixed-size parking area.
   Danger, hysteresis, single-playlist and missing-playlist fallback checks are unchanged.
 
