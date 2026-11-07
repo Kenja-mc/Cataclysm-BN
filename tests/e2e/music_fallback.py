@@ -3,6 +3,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from dynamic_music import clear_hostiles
 from fixtures import shared_game
 from helpers import HELPERS, arena, settle, wait_until
 from tmux_game import ROOT
@@ -27,11 +28,6 @@ def install_title_only_soundpack(userdir):
 def resolution(game):
     settle(game)
     return game.lua("out(gapi.music_context()) out(gapi.music_playlist())")
-
-
-def clear_hostiles(game):
-    assert game.lua("for _,c in ipairs(gapi.get_all_creatures()) do "
-                    "if c:is_monster() then park(c) end end out('ok')") == ["ok"]
 
 
 def test_missing_context_playlist_falls_back_to_title(_g):

@@ -8,8 +8,8 @@ def context(game):
 
 
 def clear_hostiles(game):
-    assert game.lua("for _,c in ipairs(gapi.get_all_creatures()) do "
-                    "if c:is_monster() then park(c) end end out('ok')") == ["ok"]
+    assert game.lua("for _,mon in ipairs(gapi.get_all_monsters()) do "
+                    "mon:set_hp(0) end out('ok')") == ["ok"]
 
 
 def test_dynamic_music_danger_enters_and_clears(_g):

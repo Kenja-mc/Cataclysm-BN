@@ -4,6 +4,13 @@ Changes this fork makes on top of [Cataclysm: Bright Nights](https://github.com/
 `OVERHAUL.md` explains each feature in detail; `docs/fork/visual-changes.md` shows them.
 Upstream's own changes are in `docs/en/game/changelog`.
 
+## 2026-11-07
+
+### Fixed
+
+- Music test fixtures clear background monsters without filling a fixed-size parking area.
+  Danger, hysteresis, single-playlist and missing-playlist fallback checks are unchanged.
+
 ## 2026-11-06
 
 ### Fixed
