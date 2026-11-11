@@ -93,6 +93,7 @@
 #include <list>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <ranges>
 #include <set>
@@ -2934,6 +2935,8 @@ private:
     static auto ensure_resolved(
         const weighted_int_list<std::string>& source, nested_mapgen_ref_list& resolved, bool& valid)
         -> void {
+        static auto resolve_mutex = std::mutex{};
+        std::lock_guard<std::mutex> lock(resolve_mutex);
         if (valid) { return; }
         resolved = resolve_entries(source);
         valid = true;

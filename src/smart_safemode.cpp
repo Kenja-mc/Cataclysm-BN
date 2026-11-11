@@ -4,6 +4,7 @@
 #include <array>
 #include <functional>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <ranges>
 #include <string_view>
@@ -48,20 +49,32 @@ auto cached_reach() -> reach_cache & // *NOPAD*
     return cache;
 }
 
+auto reach_cache_mutex() -> std::mutex & // *NOPAD*
+{
+    static auto mutex = std::mutex{};
+    return mutex;
+}
+
 auto route_reaches( const monster &mon, const avatar &you, const int proximity ) -> bool
 {
-    auto &answers = cached_reach().answers;
     const auto &source_settings = mon.get_legacy_pathfinding_settings();
     const auto key = std::make_tuple( &mon, mon.bub_pos(), you.bub_pos(), &source_settings,
                                       proximity );
-    if( const auto found = answers.find( key ); found != answers.end() ) {
-        return found->second;
+    {
+        std::lock_guard<std::mutex> lock( reach_cache_mutex() );
+        auto &answers = cached_reach().answers;
+        if( const auto found = answers.find( key ); found != answers.end() ) {
+            return found->second;
+        }
     }
     auto settings = source_settings;
     settings.max_dist = 2 * proximity;
     settings.max_length = 4 * proximity;
     const auto reaches = !get_map().route( mon.bub_pos(), you.bub_pos(), settings ).empty();
-    answers.emplace( key, reaches );
+    {
+        std::lock_guard<std::mutex> lock( reach_cache_mutex() );
+        cached_reach().answers.emplace( key, reaches );
+    }
     return reaches;
 }
 
@@ -125,6 +138,7 @@ namespace smart_safemode
 
 auto invalidate_reach_cache() -> void
 {
+    std::lock_guard<std::mutex> lock( reach_cache_mutex() );
     cached_reach().answers.clear();
 }
 

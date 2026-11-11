@@ -931,6 +931,13 @@ item type variants instead of new item types:
 
 ## Bug fixes
 
+- Background world generation no longer corrupts shared state. Worker threads copied and freed NPC
+  reference counts concurrently (`shared_ptr_fast` used single-threaded counts), filled the
+  nested-mapgen chunk cache on pieces shared between workers, and cleared the smart-safe-mode reach
+  cache while the main thread read it; the string-id interner inserted and looked up strings
+  concurrently; and every translated string cached its last result per call site without locking.
+  All five are synchronized now (the translation caches per thread); ThreadSanitizer caught each on
+  the real generation path, and the NPC race also crashed on a freed NPC.
 - Vehicle weather updates regenerate uniform terrain omitted from saves when panels extend
   past the loaded map. This avoids a missing-submap debug popup and preserves solar output.
 - Starting any activity (crafting, for example) next to NPCs crashed: a range-for loop iterated a

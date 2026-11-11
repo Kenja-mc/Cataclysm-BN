@@ -4,6 +4,17 @@ Changes this fork makes on top of [Cataclysm: Bright Nights](https://github.com/
 `OVERHAUL.md` explains each feature in detail; `docs/fork/visual-changes.md` shows them.
 Upstream's own changes are in `docs/en/game/changelog`.
 
+## 2026-11-10
+
+### Fixed
+
+- Background world generation synchronized five shared-state races: NPC reference counts are now
+  atomic; the nested-mapgen chunk cache, the smart-safe-mode reach cache and the string-id interner
+  are locked; and per-call-site translation caches are thread-local. ThreadSanitizer reproduced
+  each on the real worker path; the NPC race also crashed on a freed NPC.
+- End-to-end games keep their user directory when a debug report is written, so the debug log and
+  its backtrace survive a test failure instead of being deleted with the game.
+
 ## 2026-11-07
 
 ### Fixed

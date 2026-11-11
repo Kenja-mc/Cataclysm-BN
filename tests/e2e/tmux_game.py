@@ -656,6 +656,13 @@ class Game:
                   if other is not self and other.userdir == self.userdir]
         return any(_session_exists(other.name) for other in others)
 
+    def _has_debug_report(self):
+        try:
+            return "Error DebugMsg :" in (self.userdir / "config" / "debug.log").read_text(
+                errors="ignore")
+        except OSError:
+            return False
+
     def close(self):
         stopped = False
         shared = self._owns_userdir and self._shares_userdir()
@@ -671,7 +678,10 @@ class Game:
             if self._owns_userdir and stopped and not shared:
                 _stop_userdir_processes(self.userdir)
         finally:
-            if self._owns_userdir and stopped and not shared:
+            keep = self._owns_userdir and stopped and not shared and self._has_debug_report()
+            if keep:
+                print(f"Kept user directory with debug report: {self.userdir}", file=sys.stderr)
+            elif self._owns_userdir and stopped and not shared:
                 shutil.rmtree(self.userdir, ignore_errors=True)
             _orphan_userdirs.discard(self.userdir)
             _owned.discard(self)
