@@ -4,6 +4,12 @@ Unit tests run per shard (see [AGENTS.md](../../AGENTS.md#test)). Catch2's `[!ma
 
 Add a row when you tag a test and remove it when the test is fixed and the tag removed. `File` is the `file:line` of the `TEST_CASE`. `Owner` says where the tag came from: `upstream` means Cataclysm-BN introduced it before this fork's point, `fork` means this fork added it. `Since` is the date the tag, or the hidden test, appeared upstream. Symptom `unknown` means the file gives no reason and nothing was guessed.
 
+Partition-dependent failures need the original complete shard, RNG seed and a fresh user directory,
+not a passing repartition. The out-of-bubble fixtures in
+[`tests/electric_grid_test.cpp`](../../tests/electric_grid_test.cpp) restore the live map's origin
+on scope exit. Keep that cleanup: dimension tests install simulation load requests, so leaving the
+map elsewhere can stop later scanner and food processing even when those tests pass alone.
+
 ## Known failing tests (`[!mayfail]`)
 
 | Test | File | Tag | Symptom | Owner | Since |

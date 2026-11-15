@@ -4,6 +4,14 @@ Changes this fork makes on top of [Cataclysm: Bright Nights](https://github.com/
 `OVERHAUL.md` explains each feature in detail; `docs/fork/visual-changes.md` shows them.
 Upstream's own changes are in `docs/en/game/changelog`.
 
+## 2026-11-14
+
+### Fixed
+
+- Out-of-bubble grid tests restore the live map's original position on scope exit. Running them
+  after dimension tests no longer leaves later bionic scanners and food outside the simulated
+  area. Scanner and rot assertions, skip lists and shard membership are unchanged.
+
 ## 2026-11-10
 
 ### Fixed
