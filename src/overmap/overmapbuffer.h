@@ -579,6 +579,7 @@ public:
         int max_radius) -> bool;
 
 private:
+    friend class npc;
     dimension_id dimension_id_;
     std::shared_mutex mutex;
     /**

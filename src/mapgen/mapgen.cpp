@@ -5636,6 +5636,9 @@ auto map::add_vehicle(
         ch.vehicle_list.insert(placed_vehicle);
         add_vehicle_to_cache(placed_vehicle);
         get_mapbuffer().register_vehicle(placed_vehicle);
+        set_transparency_cache_dirty(placed_vehicle_sm.z());
+        set_seen_cache_dirty(placed_vehicle_sm.z());
+        invalidate_lightmap_caches();
 
         // debugmsg ("grid[%d]->vehicles.size=%d veh.parts.size=%d", nonant,
         // grid[nonant]->vehicles.size(),veh.parts.size());

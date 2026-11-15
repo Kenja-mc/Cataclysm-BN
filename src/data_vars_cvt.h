@@ -101,8 +101,7 @@ struct cached_converter {
         bool operator()( const std::string &repr, value_type &val ) const
         requires detail::has_converter_from_str<Inner, typename Inner::value_type> {
             const auto key = _hash( repr );
-            if( cache_contains( key ) ) {
-                val = cache_get( key );
+            if( cache_get( key, val ) ) {
                 return true;
             }
             const bool res = _conv( repr, val );
@@ -139,19 +138,15 @@ struct cached_converter {
             }
         }
 
-        static const value_type &cache_get( const key_type &key ) {
-            std::shared_lock lock( listlock );
+        static auto cache_get( const key_type &key, value_type &value ) -> bool {
+            auto lock = std::unique_lock( listlock );
             const auto it = _map.find( key );
             if( it == _map.end() ) {
-                throw std::range_error( "Invalid key" );
+                return false;
             }
             _list.splice( _list.begin(), _list, it->second );
-            return it->second->second;
-        }
-
-        static bool cache_contains( const key_type &key ) {
-            std::shared_lock lock( listlock );
-            return _map.contains( key );
+            value = it->second->second;
+            return true;
         }
 
         static void cache_clear() {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 #include <string>
 #include <type_traits>
@@ -230,6 +231,40 @@ class string_id
             *this = std::move( iid.id() );
         }
 
+        string_id( const This &rhs ) noexcept( std::is_nothrow_copy_constructible_v<Identity> )
+            : _version( rhs._version.load( std::memory_order_acquire ) ),
+              _cid( rhs._cid.load( std::memory_order_relaxed ) ),
+              _id( rhs._id ) {}
+
+        string_id( This &&rhs ) noexcept
+            : _version( rhs._version.load( std::memory_order_acquire ) ),
+              _cid( rhs._cid.load( std::memory_order_relaxed ) ),
+              _id( std::move( rhs._id ) ) {
+            if constexpr( string_id_params<T>::dynamic ) {
+                rhs.set_cid_version( INVALID_CID, INVALID_VERSION );
+            }
+        }
+
+        auto operator=( const This &rhs ) noexcept( std::is_nothrow_copy_assignable_v<Identity> ) ->
+        This& { // *NOPAD*
+            _id = rhs._id;
+            const auto version = rhs._version.load( std::memory_order_acquire );
+            set_cid_version( rhs._cid.load( std::memory_order_relaxed ), version );
+            return *this;
+        }
+
+        auto operator=( This &&rhs ) noexcept -> This& { // *NOPAD*
+            if( this != &rhs ) {
+                _id = std::move( rhs._id );
+                const auto version = rhs._version.load( std::memory_order_acquire );
+                set_cid_version( rhs._cid.load( std::memory_order_relaxed ), version );
+                if constexpr( string_id_params<T>::dynamic ) {
+                    rhs.set_cid_version( INVALID_CID, INVALID_VERSION );
+                }
+            }
+            return *this;
+        }
+
         /**
          * Comparison, only useful when the id is used in std::map or std::set as key.
          * Guarantees total order, but DOESN'T guarantee the same order after process restart!
@@ -352,15 +387,23 @@ class string_id
 
     private:
         // generic_factory version that corresponds to the _cid
-        mutable int64_t _version = INVALID_VERSION;
+        mutable std::atomic<int64_t> _version{ INVALID_VERSION };
         // cached int_id counterpart of this string_id
-        mutable int _cid = INVALID_CID;
+        mutable std::atomic<int> _cid{ INVALID_CID };
         // structure that captures the actual "identity" of this string_id
         Identity _id;
 
-        void set_cid_version( int cid, int64_t version ) const {
-            _cid = cid;
-            _version = version;
+        auto get_cid( int64_t version, int &cid ) const -> bool {
+            if( _version.load( std::memory_order_acquire ) != version ) {
+                return false;
+            }
+            cid = _cid.load( std::memory_order_relaxed );
+            return true;
+        }
+
+        auto set_cid_version( int cid, int64_t version ) const -> void {
+            _cid.store( cid, std::memory_order_relaxed );
+            _version.store( version, std::memory_order_release );
         }
 
         friend class generic_factory<T>;

@@ -28,6 +28,7 @@
 #include <list>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <ranges>
 #include <set>
@@ -1257,6 +1258,7 @@ class game : public submap_load_listener
 
         bool safe_mode_warning_logged = false;
         bool bVMonsterLookFire = false;
+        std::mutex npc_id_mutex_;
         character_id next_npc_id;
         std::list<shared_ptr_fast<npc>> active_npc;
         int next_mission_id = 0;
@@ -1270,7 +1272,7 @@ class game : public submap_load_listener
         time_point remoteveh_cache_time;
         vehicle *remoteveh_cache;
         /** Has a NPC been spawned since last load? */
-        bool npcs_dirty = false;
+        std::atomic<bool> npcs_dirty{ false };
         /** Has anything died in this turn and needs to be cleaned up? */
         bool critter_died = false;
         /** True while npcmove()/sleep_skip_npc_process() is iterating active_npc. */

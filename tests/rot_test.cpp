@@ -674,6 +674,23 @@ TEST_CASE("Vehicle storage temperature controls food rot") {
         CHECK(!food->rotten());
     }
 
+    SECTION("nested freezer food survives removal before vehicle map integration") {
+        auto fixture = make_storage(vpart_id("minifreezer"), true);
+        add_backpack_with_sashimi_to_vehicle_part(*fixture.veh, fixture.part_index);
+        auto pending = get_map().detach_vehicle(fixture.veh);
+        REQUIRE(pending != nullptr);
+        pending->attach();
+        auto freezer_items = pending->get_items(fixture.part_index);
+        REQUIRE(freezer_items.size() == 1);
+
+        calendar::turn += 21_days;
+        auto* carried = move_to_inventory_with_attempt_detach(freezer_items.only_item());
+        REQUIRE(carried != nullptr);
+        const auto* food = nested_sashimi_in(*carried);
+        CHECK(food->get_rot() == 0_turns);
+        CHECK(!food->rotten());
+    }
+
     SECTION("powered fridges catch up partial rot when removed after missed processing") {
         auto fixture = make_storage(vpart_id("minifridge"), true);
         add_sashimi_to_vehicle_part(*fixture.veh, fixture.part_index);

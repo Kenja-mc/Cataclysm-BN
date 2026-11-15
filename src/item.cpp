@@ -246,7 +246,7 @@ static const itype *nullitem()
 
 item &null_item_reference()
 {
-    static item result{};
+    thread_local auto result = item{};
     // reset it, in case a previous caller has changed it
     result = item();
     return result;
@@ -819,7 +819,12 @@ if( !is_loaded() || !has_position() ) {
 }
 
 auto storage_temperature = temperature_flag::TEMP_NORMAL;
-const auto vehicle_loc = dynamic_cast<vehicle_item_location *>( loc );
+auto storage_item = this;
+while( const auto parent = storage_item->parent_item() ) {
+    storage_item = parent;
+}
+const auto storage_location = storage_item->loc ? storage_item->loc : storage_item->saved_loc;
+const auto vehicle_loc = dynamic_cast<vehicle_item_location *>( storage_location );
 if( vehicle_loc != nullptr ) {
     storage_temperature = vehicle_loc->storage_temperature();
     } else if( where() == item_location_type::map ) {

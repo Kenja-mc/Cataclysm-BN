@@ -4479,7 +4479,8 @@ void map::shoot(
         float destroy_roll = point_blank ? dam * breaching_mod : dam * rng_float(0.9, 1.1);
         const ranged_bash_info& rfi = *furn.bash.ranged;
         if (!hit_items
-            && !ranged_rules::cover_blocks_unaimed(rfi, check(rfi.block_unaimed_chance), point_blank)) {
+            && !ranged_rules::
+                   cover_blocks_unaimed(rfi, check(rfi.block_unaimed_chance), point_blank)) {
             // Nothing, it's a miss, we're shooting over nearby furniture.
         } else if (proj.has_effect(ammo_effect_NO_PENETRATE_OBSTACLES)) {
             // We shot something with a flamethrower or other non-penetrating weapon.
@@ -4528,7 +4529,8 @@ void map::shoot(
         float destroy_roll = point_blank ? dam * breaching_mod : dam * rng_float(0.9, 1.1);
         const ranged_bash_info& ri = *ter.bash.ranged;
         if (!hit_items
-            && !ranged_rules::cover_blocks_unaimed(ri, check(ri.block_unaimed_chance), point_blank)) {
+            && !ranged_rules::
+                   cover_blocks_unaimed(ri, check(ri.block_unaimed_chance), point_blank)) {
             // Nothing, it's a miss or we're shooting over nearby terrain
         } else if (proj.has_effect(ammo_effect_NO_PENETRATE_OBSTACLES)) {
             // We shot something with a flamethrower or other non-penetrating weapon.
@@ -4690,28 +4692,24 @@ auto map::can_open_door(
 }
 
 
-namespace
-{
+namespace {
 
 struct locked_door_record {
-    const map &here;
-    const map::interacting_entity &who;
-    const tripoint_bub_ms &p;
+    const map& here;
+    const map::interacting_entity& who;
+    const tripoint_bub_ms& p;
     bool vehicle;
     bool locked;
 };
 
-auto record_locked_door( const locked_door_record &params ) -> void
-{
-    const auto *ch = std::get_if<Character *>( &params.who );
-    if( ch == nullptr || *ch == nullptr || !( *ch )->is_avatar() ) {
-        return;
-    }
-    auto *const you = ( *ch )->as_avatar();
-    if( params.locked ) {
-        you->remember_locked_door( map_local_to_abs( params.here, params.p ), params.vehicle );
+auto record_locked_door(const locked_door_record& params) -> void {
+    const auto* ch = std::get_if<Character*>(&params.who);
+    if (ch == nullptr || *ch == nullptr || !(*ch)->is_avatar()) { return; }
+    auto* const you = (*ch)->as_avatar();
+    if (params.locked) {
+        you->remember_locked_door(map_local_to_abs(params.here, params.p), params.vehicle);
     } else {
-        you->forget_locked_door( map_local_to_abs( params.here, params.p ) );
+        you->forget_locked_door(map_local_to_abs(params.here, params.p));
     }
 }
 
@@ -4776,7 +4774,7 @@ auto map::open_door_ter(
     se.variant = ter.id.str();
     sounds::sound(se);
     ter_set(p, ter.open);
-    record_locked_door( { .here = *this, .who = who, .p = p, .vehicle = false, .locked = false } );
+    record_locked_door({.here = *this, .who = who, .p = p, .vehicle = false, .locked = false});
 
     const auto is_schizo = std::visit(
         []<typename T>(T u) -> bool {
@@ -4828,7 +4826,7 @@ auto map::open_door_furn(
     se.variant = furn.id.str();
     sounds::sound(se);
     furn_set(p, furn.open);
-    record_locked_door( { .here = *this, .who = who, .p = p, .vehicle = false, .locked = false } );
+    record_locked_door({.here = *this, .who = who, .p = p, .vehicle = false, .locked = false});
     return true;
 }
 
@@ -4893,14 +4891,14 @@ auto map::open_door_veh(
         const auto dpart = veh.next_part_to_open(vp->part_index(), !inside);
         you->add_msg_if_player(
             _("The %1$s's %2$s is locked."), veh.name, veh.part_info(dpart).name());
-        record_locked_door( { .here = *this, .who = who, .p = p, .vehicle = true, .locked = true } );
+        record_locked_door({.here = *this, .who = who, .p = p, .vehicle = true, .locked = true});
 
         return false;
     }
 
     const int openable = vp->vehicle().next_part_to_open(vp->part_index(), !inside);
     vp->vehicle().open_all_at(openable);
-    record_locked_door( { .here = *this, .who = who, .p = p, .vehicle = true, .locked = false } );
+    record_locked_door({.here = *this, .who = who, .p = p, .vehicle = true, .locked = false});
     return true;
 }
 
@@ -6955,9 +6953,7 @@ auto map::draw_maptile(
     } else if (graf) {
         tercol = red_background(tercol);
     }
-    if (param.has_color()) {
-        tercol = param.color();
-    }
+    if (param.has_color()) { tercol = param.color(); }
 
     if (item_sym.empty() && sym == ' ') {
         if (p.z() <= -OVERMAP_DEPTH || !curr_ter.has_flag(TFLAG_NO_FLOOR)) {
@@ -8047,6 +8043,7 @@ void map::loadn(const tripoint_bub_sm& grid, const bool update_vehicles, const b
     // Destroy bugged no-part vehicles
     {
         ZoneScopedN("loadn_vehicles");
+        if (!tmpsub->vehicles.empty()) { invalidate_lightmap_caches(); }
         auto& veh_vec = tmpsub->vehicles;
         for (auto iter = veh_vec.begin(); iter != veh_vec.end();) {
             auto* veh = iter->get();

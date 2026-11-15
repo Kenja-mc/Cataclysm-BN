@@ -156,6 +156,10 @@ class translation
         // see: https://stackoverflow.com/a/47368753/1349366
         // NOLINTNEXTLINE default constructor
         translation() {};
+        translation( const translation &other );
+        translation( translation &&other ) noexcept = default;
+        auto operator=( const translation &other ) -> translation &; // *NOPAD*
+        auto operator=( translation &&other ) noexcept -> translation & = default; // *NOPAD*
         /**
          * Same as `translation()`, but with plural form enabled.
          **/

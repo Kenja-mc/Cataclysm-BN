@@ -1009,7 +1009,6 @@ auto mapgen_constructor::add_vehicle(
     veh->sm_ms_pos = split.remainder;
     veh->place_spawn_items();
     veh->set_facing_and_pivot(dir, tripoint_mnt_veh::zero(), false);
-    veh->attach();
     veh->refresh_position();
 
     auto* const place_on_submap = submap_at_grid(

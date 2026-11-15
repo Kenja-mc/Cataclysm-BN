@@ -85,6 +85,7 @@
 #include <functional>
 #include <limits>
 #include <memory>
+#include <mutex>
 
 static const activity_id ACT_READ( "ACT_READ" );
 static const activity_id ACT_CRAFT( "ACT_CRAFT" );
@@ -500,6 +501,7 @@ void npc::randomize_from_faction( faction *fac )
 
 void npc::set_fac( const faction_id &id )
 {
+    auto faction_lock = lock_faction_state();
     if( my_fac ) {
         my_fac->remove_member( getID() );
     }
@@ -784,6 +786,7 @@ auto npc::setpos_impl( const tripoint_abs_ms &new_pos, const bool preserve_movem
         auto &dim_ob = get_overmapbuffer( get_dimension() );
         overmap &om_old = dim_ob.get( pos_om_old );
         overmap &om_new = dim_ob.get( pos_om_new );
+        auto lock = std::lock_guard( dim_ob.npc_mutex_ );
         if( const auto ptr = om_old.erase_npc( getID() ) ) {
             om_new.insert_npc( ptr );
         } else {
@@ -828,6 +831,7 @@ void npc::travel_overmap( const tripoint_abs_sm &pos )
         auto &dim_ob = get_overmapbuffer( get_dimension() );
         overmap &om_old = dim_ob.get( pos_om_old );
         overmap &om_new = dim_ob.get( pos_om_new );
+        auto lock = std::lock_guard( dim_ob.npc_mutex_ );
         if( const auto ptr = om_old.erase_npc( getID() ) ) {
             om_new.insert_npc( ptr );
         } else {
@@ -2787,8 +2791,9 @@ void npc::die( Creature *nkiller )
     }
     // if this NPC was the only member of a micro-faction, clean it up.
     if( my_fac ) {
+        auto faction_lock = lock_faction_state();
         if( !is_fake() && !is_hallucination() ) {
-            if( my_fac->members.size() == 1 ) {
+            if( my_fac->member_count() == 1 ) {
                 for( auto elem : inv_dump() ) {
                     elem->remove_owner();
                     elem->remove_old_owner();
@@ -2864,8 +2869,9 @@ void npc::erase()
         critter->mounted_player_id = character_id();
     }
     if( my_fac ) {
+        auto faction_lock = lock_faction_state();
         if( !is_fake() && !is_hallucination() ) {
-            if( my_fac->members.size() == 1 ) {
+            if( my_fac->member_count() == 1 ) {
                 for( auto elem : inv_dump() ) {
                     elem->remove_owner();
                     elem->remove_old_owner();

@@ -840,6 +840,9 @@ void game::reenter_fullscreen()
  */
 void game::setup( bool load_world_modfiles )
 {
+    if( !submap_loader.is_fully_drained() ) {
+        submap_loader.drain_lazy_loads();
+    }
     loading_ui ui( true );
     aim_reticle::clear();
     tile_selection::clear_hover();
@@ -1569,6 +1572,7 @@ static auto place_npc_on_absolute_mapbuffer( npc &who, mapbuffer &buffer ) -> bo
 void game::load_npcs()
 {
     ZoneScoped;
+    npcs_dirty.store( false, std::memory_order_relaxed );
     const int radius = g_half_mapsize;
     // uses submap coordinates
     std::vector<shared_ptr_fast<npc>> just_added;
@@ -1666,7 +1670,6 @@ void game::load_npcs()
         npc->on_load();
     }
 
-    npcs_dirty = false;
 }
 
 void game::unload_npcs()
@@ -2321,7 +2324,7 @@ bool game::do_turn()
         weather.clear_temp_cache();
     }
 
-    if( npcs_dirty ) {
+    if( npcs_dirty.load( std::memory_order_relaxed ) ) {
         ZoneScopedN( "do_turn_load_npcs" );
         load_npcs();
     }
@@ -2838,7 +2841,7 @@ auto game::activity_fixed_window_duration() -> time_duration
 
 auto game::has_activity_skip_blocking_npc_state() -> bool
 {
-    return npcs_dirty;
+    return npcs_dirty.load( std::memory_order_relaxed );
 }
 
 auto game::has_activity_skip_relevant_vehicle() -> bool
@@ -3068,7 +3071,8 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
             autosave();
         }
         perhaps_add_random_npc();
-        if( npcs_dirty || critter_tracker->size() != monster_count ) {
+        if( npcs_dirty.load( std::memory_order_relaxed ) ||
+            critter_tracker->size() != monster_count ) {
             activity_fixed_window_force_normal_turn_ = true;
             if( log_activity_skip_state ) {
                 add_msg( "NPC added, cannot skip time" );
@@ -3092,7 +3096,8 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
             }
             break;
         }
-        if( npcs_dirty || critter_tracker->size() != monster_count ) {
+        if( npcs_dirty.load( std::memory_order_relaxed ) ||
+            critter_tracker->size() != monster_count ) {
             activity_fixed_window_force_normal_turn_ = true;
             if( log_activity_skip_state ) {
                 add_msg( "NPC or monster added, cannot skip time" );
@@ -3144,7 +3149,8 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
             if( has_active_npcs ) {
                 if( !activity_skip_npc_skip ) {
                     npcmove();
-                    if( npcs_dirty || critter_tracker->size() != monster_count ) {
+                    if( npcs_dirty.load( std::memory_order_relaxed ) ||
+                        critter_tracker->size() != monster_count ) {
                         activity_fixed_window_force_normal_turn_ = true;
                         if( log_activity_skip_state ) {
                             add_msg( "NPC or monster added, cannot skip time" );
@@ -3559,7 +3565,7 @@ unsigned int game::get_seed() const
 
 void game::set_npcs_dirty()
 {
-    npcs_dirty = true;
+    npcs_dirty.store( true, std::memory_order_relaxed );
 }
 
 void game::set_critter_died()
@@ -4811,6 +4817,7 @@ void game::reset_npc_dispositions()
 //Saves all factions and missions and npcs.
 bool game::save_factions_missions_npcs()
 {
+    submap_loader.drain_lazy_loads();
     return get_active_world()->write_to_file( SAVE_MASTER, [&]( std::ostream & fout ) {
         serialize_master( fout );
     }, _( "factions data" ) );
@@ -5918,6 +5925,7 @@ void game::reset_light_level()
 //Gets the next free ID, also used for player ID's.
 character_id game::assign_npc_id()
 {
+    auto lock = std::lock_guard( npc_id_mutex_ );
     character_id ret = next_npc_id;
     ++next_npc_id;
     return ret;
@@ -17404,6 +17412,9 @@ void game::quickload()
     }
 
     if( active_world->info->save_exists( save_t::from_save_id( u.get_save_id() ) ) ) {
+        if( !submap_loader.is_fully_drained() ) {
+            submap_loader.drain_lazy_loads();
+        }
         // Clear all registered dimension slots before reloading (see the same pattern in
         // game::unload_ui_state() for rationale — multiple dimensions may be active).
         MAPBUFFER_REGISTRY.for_each( []( const dimension_id &, mapbuffer & buf ) {

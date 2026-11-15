@@ -13,6 +13,7 @@
 #include "translations.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <unordered_map>
 
@@ -78,7 +79,7 @@ bool mtype::has_special_attack( const std::string &attack_name ) const
 
 bool mtype::has_flag( m_flag flag ) const
 {
-    MonsterGenerator::generator().m_flag_usage_stats[flag]++;
+    MonsterGenerator::generator().m_flag_usage_stats[flag].fetch_add( 1, std::memory_order_relaxed );
     return flags[flag];
 }
 

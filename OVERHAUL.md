@@ -931,13 +931,29 @@ item type variants instead of new item types:
 
 ## Bug fixes
 
-- Background world generation no longer corrupts shared state. Worker threads copied and freed NPC
-  reference counts concurrently (`shared_ptr_fast` used single-threaded counts), filled the
+- Background world generation synchronizes the shared state found by ThreadSanitizer. Workers copied
+  and freed NPC reference counts concurrently (`shared_ptr_fast` used single-threaded counts), filled the
   nested-mapgen chunk cache on pieces shared between workers, and cleared the smart-safe-mode reach
   cache while the main thread read it; the string-id interner inserted and looked up strings
   concurrently; and every translated string cached its last result per call site without locking.
   All five are synchronized now (the translation caches per thread); ThreadSanitizer caught each on
   the real generation path, and the NPC race also crashed on a freed NPC.
+- Generated vehicles stay detached until map integration, so construction, door initialization
+  and dismantling do not invalidate the live map from worker threads. Map loading and insertion
+  refresh the relevant caches on the main thread.
+- Concurrent string-ID lookups publish their cached integer IDs atomically. Monster flag
+  statistics use atomic counters, null-item references are per thread, and RGB conversion cache
+  hits copy values while holding the cache lock.
+- NPC registry lookups and movement share insertion's lock, and ID allocation is synchronized.
+  NPC loading keeps reload notifications raised during its snapshot. Saving, quickloading and
+  setting up another world finish pending lazy generation before reading or clearing world state.
+- Faction validation, membership changes and iteration share a scoped lock. NPC faction changes
+  hold it through the complete transition, so workers cannot overwrite another NPC's membership.
+- Shared translation objects synchronize their cached results and copies. Concurrent item-name
+  lookups keep the cached plural count paired with its translated string.
+- Removing nested food from vehicle cargo reads its owning part's temperature directly, even
+  before the vehicle is registered on the map. Wreckage construction no longer reports a
+  missing vehicle or incorrectly ages frozen food inside containers.
 - Vehicle weather updates regenerate uniform terrain omitted from saves when panels extend
   past the loaded map. This avoids a missing-submap debug popup and preserves solar output.
 - Starting any activity (crafting, for example) next to NPCs crashed: a range-for loop iterated a

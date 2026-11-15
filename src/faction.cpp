@@ -47,6 +47,18 @@ namespace npc_factions
 std::vector<faction_template> all_templates;
 } // namespace npc_factions
 
+namespace
+{
+
+std::recursive_mutex faction_state_mutex;
+
+}
+
+auto lock_faction_state() -> std::unique_lock<std::recursive_mutex>
+{
+    return std::unique_lock( faction_state_mutex );
+}
+
 faction_template::faction_template()
 {
     likes_u = 0;
@@ -148,11 +160,19 @@ std::vector<std::string> faction::epilogue() const
 void faction::add_to_membership( const character_id &guy_id, const std::string &guy_name,
                                  const bool known )
 {
+    auto lock = lock_faction_state();
     members[guy_id] = std::make_pair( guy_name, known );
+}
+
+auto faction::member_count() const -> std::size_t
+{
+    auto lock = lock_faction_state();
+    return members.size();
 }
 
 void faction::remove_member( const character_id &guy_id )
 {
+    auto lock = lock_faction_state();
     for( auto it = members.cbegin(), next_it = it; it != members.cend(); it = next_it ) {
         ++next_it;
         if( guy_id == it->first ) {
@@ -382,11 +402,13 @@ void npc_factions::finalize()
 
 void faction_manager::clear()
 {
+    auto lock = lock_faction_state();
     factions.clear();
 }
 
 void faction_manager::remove_faction( const faction_id &id )
 {
+    auto lock = lock_faction_state();
     if( id.str().empty() || id == faction_id( "no_faction" ) ) {
         return;
     }
@@ -401,6 +423,7 @@ void faction_manager::remove_faction( const faction_id &id )
 
 void faction_manager::create_if_needed()
 {
+    auto lock = lock_faction_state();
     if( !factions.empty() ) {
         return;
     }
@@ -412,6 +435,7 @@ void faction_manager::create_if_needed()
 faction *faction_manager::add_new_faction( const std::string &name_new, const faction_id &id_new,
         const faction_id &template_id )
 {
+    auto lock = lock_faction_state();
     for( const faction_template &fac_temp : npc_factions::all_templates ) {
         if( template_id == fac_temp.id ) {
             faction fac( fac_temp );
@@ -424,8 +448,14 @@ faction *faction_manager::add_new_faction( const std::string &name_new, const fa
     return nullptr;
 }
 
+auto faction_manager::all() const -> locked_factions
+{
+    return { .lock = lock_faction_state(), .values = factions };
+}
+
 faction *faction_manager::get( const faction_id &id, const bool complain )
 {
+    auto lock = lock_faction_state();
     if( id.is_null() ) {
         return get( faction_id( "no_faction" ) );
     }
@@ -739,6 +769,7 @@ void faction_view::refresh()
 
 void faction_view::draw( const catacurses::window &w_missions )
 {
+    auto faction_lock = lock_faction_state();
     const int entries_per_page = getmaxy( w_missions ) - 4;
     werase( w_missions );
     const bool wide = getmaxx( w_missions ) >= 60;

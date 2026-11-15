@@ -1,6 +1,7 @@
 #include "../src/map/map.h"
 #include "avatar.h"
 #include "catch/catch.hpp"
+#include "data_vars.h"
 #include "flag.h"
 #include "game.h"
 #include "hsv_color.h"
@@ -11,9 +12,13 @@
 #include "type_id.h"
 #include "value_ptr.h"
 
+#include <barrier>
+#include <cstdint>
+#include <future>
 #include <memory>
 #include <set>
 #include <string>
+#include <vector>
 
 static const fault_id fault_gun_dirt("fault_gun_dirt");
 
@@ -328,4 +333,26 @@ TEST_CASE("spray can tname shows paint color", "[item][tname][paint]") {
     CHECK(can.tname().find(red.friendly_name()) == std::string::npos);
     can.set_var<RGBColor>("PAINT_COLOR", red);
     CHECK(can.tname().find("(" + red.friendly_name() + ")") != std::string::npos);
+}
+
+TEST_CASE("cached_RGB_colors_round_trip_during_concurrent_eviction", "[data_vars][color]") {
+    auto ready = std::barrier<>(9);
+    auto tasks = std::vector<std::future<bool>>{};
+    tasks.reserve(8);
+    for (auto worker = 0; worker < 8; ++worker) {
+        tasks.push_back(std::async(std::launch::async, [&, worker]() {
+            auto values = data_vars::data_set{};
+            ready.arrive_and_wait();
+            for (auto index = 0; index < 2048; ++index) {
+                const auto expected =
+                    RGBColor(static_cast<uint8_t>(index), static_cast<uint8_t>(index >> 8),
+                             static_cast<uint8_t>(worker), 255);
+                values.set("paint", expected);
+                if (values.get<RGBColor>("paint") != expected) { return false; }
+            }
+            return true;
+        }));
+    }
+    ready.arrive_and_wait();
+    for (auto& task : tasks) { CHECK(task.get()); }
 }
