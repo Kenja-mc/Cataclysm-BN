@@ -4,6 +4,13 @@ Changes this fork makes on top of [Cataclysm: Bright Nights](https://github.com/
 `OVERHAUL.md` explains each feature in detail; `docs/fork/visual-changes.md` shows them.
 Upstream's own changes are in `docs/en/game/changelog`.
 
+## 2026-11-16
+
+### Fixed
+
+- Fusion sidebar construction no longer reads world terrain before game definitions load,
+  fixing a title-screen crash when Pixel minimap initializes first. Live minimap sizing is unchanged.
+
 ## 2026-11-15
 
 ### Fixed

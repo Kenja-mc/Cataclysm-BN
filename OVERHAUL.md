@@ -931,6 +931,9 @@ item type variants instead of new item types:
 
 ## Bug fixes
 
+- Fusion sidebar construction no longer reads world terrain before game definitions load,
+  fixing a title-screen crash when Pixel minimap initializes first. Live minimap sizing is unchanged
+  (`src/panels.cpp`).
 - Background world generation synchronizes the shared state found by ThreadSanitizer. Workers copied
   and freed NPC reference counts concurrently (`shared_ptr_fast` used single-threaded counts), filled the
   nested-mapgen chunk cache on pieces shared between workers, and cleared the smart-safe-mode reach
