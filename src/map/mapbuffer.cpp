@@ -137,6 +137,7 @@ auto add_uniform_omt(mapbuffer& dest, const tripoint_abs_sm& base, const ter_id&
         sm->is_uniform = true;
         sm->set_all_ter(terrain_type);
         sm->last_touched = calendar::turn;
+        sm->generation_post_pass_pending = true;
         added_any |= dest.add_submap(pos, sm);
     });
     return added_any;
@@ -3364,7 +3365,9 @@ auto mapbuffer::generate_omt(
     if (const auto uniform_terrain = uniform_terrain_for_omt(dimension_id_, omt_addr)) {
         ZoneScopedN("mapbuffer_generate_uniform_omt");
         const auto generated = add_uniform_omt(*this, base, *uniform_terrain);
-        if (generated) { run_omt_pillar_post_pass_if_complete(omt_addr.xy()); }
+        if (generated && !options.defer_postprocess_hooks && !is_pool_worker_thread()) {
+            run_omt_pillar_post_pass_if_complete(omt_addr.xy());
+        }
         return {
             .status =
                 generated ? mapgen_result_status::generated : mapgen_result_status::not_generated,
@@ -3386,7 +3389,9 @@ auto mapbuffer::generate_omt(
         if (generate_result.needs_main_thread()) { return generate_result; }
         if (!generate_result.is_generated()) { return generate_result; }
     }
-    run_omt_pillar_post_pass_if_complete(omt_addr.xy());
+    if (!options.defer_postprocess_hooks && !is_pool_worker_thread()) {
+        run_omt_pillar_post_pass_if_complete(omt_addr.xy());
+    }
     return {.status = mapgen_result_status::generated, .selected_mapgen = nullptr};
 }
 
@@ -3445,12 +3450,15 @@ auto mapbuffer::run_omt_pillar_post_pass(const point_abs_omt& omt_pos) -> void {
         for (const auto& offset : offsets) {
             const auto sm_pos = base + offset;
             auto* const sub_here = lookup_submap_in_memory(sm_pos);
-            if (sub_here == nullptr) { continue; }
+            if (sub_here == nullptr || !sub_here->generation_post_pass_pending) { continue; }
 
             auto* const sub_below =
                 zlev > -OVERMAP_DEPTH ? lookup_submap_in_memory(sm_pos + tripoint_below) : nullptr;
+            const auto below_ready =
+                sub_below != nullptr && !sub_below->generation_post_pass_pending;
 
             auto changed = false;
+            auto pending = false;
             for (const auto local : submap_tiles()) {
                 const auto terrain_here = sub_here->get_ter(local);
                 /* DO NOT UNCOMMENT THIS UNTIL IT IS MADE TOGGLEABLE BY OMT OR TILE
@@ -3478,7 +3486,10 @@ auto mapbuffer::run_omt_pillar_post_pass(const point_abs_omt& omt_pos) -> void {
                     changed = true;
                     continue;
                 }
-                if (sub_below == nullptr) { continue; }
+                if (!below_ready) {
+                    pending = true;
+                    continue;
+                }
 
                 const auto& ter_below = sub_below->get_ter(local).obj();
                 if (ter_below.roof) {
@@ -3488,6 +3499,7 @@ auto mapbuffer::run_omt_pillar_post_pass(const point_abs_omt& omt_pos) -> void {
             }
 
             if (changed) { mark_post_pass_changed(*sub_here); }
+            sub_here->generation_post_pass_pending = pending;
         }
     }
 }

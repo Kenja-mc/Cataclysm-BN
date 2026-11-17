@@ -13,6 +13,9 @@ Upstream's own changes are in `docs/en/game/changelog`.
 - The Preset Character hint explains when no templates are saved and points to Custom Character.
   Existing menu actions and hotkeys are unchanged.
   Localized guidance is prepared with the menu text instead of rebuilt on each draw.
+- Removed roofs stay open after reload instead of returning and blocking daylight. Roof
+  post-processing touches only new generation, preserves unfinished work across saves, and waits
+  for sibling worker levels and their postprocess hooks. New buildings keep their intended roofs.
 
 ## 2026-11-15
 

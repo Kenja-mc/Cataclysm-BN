@@ -694,10 +694,6 @@ public:
         const tripoint_abs_omt& omt_addr, const mapbuffer_generate_omt_options& options = {})
         -> mapgen_result;
 
-    /**
-     * Run resident-only post-generation fixes for every loaded z-level in the
-     * OMT pillar at @p omt_pos.  This does not load or generate submaps.
-     */
     auto run_omt_pillar_post_pass(const point_abs_omt& omt_pos) -> void;
 
     /**

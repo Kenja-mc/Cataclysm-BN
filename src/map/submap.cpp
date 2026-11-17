@@ -67,6 +67,7 @@ void submap::swap(submap& first, submap& second) {
     std::swap(first.trp, second.trp);
     std::swap(first.rad, second.rad);
     std::swap(first.is_uniform, second.is_uniform);
+    std::swap(first.generation_post_pass_pending, second.generation_post_pass_pending);
     std::swap(first.active_items, second.active_items);
     std::swap(first.field_count, second.field_count);
     std::swap(first.trap_cache, second.trap_cache);

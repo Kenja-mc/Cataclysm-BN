@@ -933,6 +933,10 @@ item type variants instead of new item types:
 
 ## Bug fixes
 
+- Removed roofs stay open after reload, preserving daylight and visibility. Generation-time roof
+  filling no longer changes saved terrain. Unfinished new generation keeps its pending work in the
+  save and waits for sibling worker levels and their postprocess hooks before completing
+  (`src/map/mapbuffer.cpp`, `src/map/submap_load_manager.cpp`).
 - Fusion sidebar construction no longer reads world terrain before game definitions load,
   fixing a title-screen crash when Pixel minimap initializes first. Live minimap sizing is unchanged
   (`src/panels.cpp`).

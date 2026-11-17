@@ -4455,6 +4455,9 @@ void submap::store( JsonOut &jsout ) const
     jsout.member( "turn_last_touched", last_touched );
     jsout.member( "turn_last_actualized", last_actualized );
     jsout.member( "temperature", temperature );
+    if( generation_post_pass_pending ) {
+        jsout.member( "generation_post_pass_pending", true );
+    }
 
     // Terrain is saved using a simple RLE scheme.  Legacy saves don't have
     // this feature but the algorithm is backward compatible.
@@ -4732,6 +4735,8 @@ void submap::load( JsonIn &jsin, const std::string &member_name, int version,
         last_actualized = std::min( last_actualized, calendar::turn );
     } else if( member_name == "temperature" ) {
         temperature = jsin.get_int();
+    } else if( member_name == "generation_post_pass_pending" ) {
+        generation_post_pass_pending = jsin.get_bool();
     } else if( member_name == "terrain" ) {
         // TODO: try block around this to error out if we come up short?
         jsin.start_array();
