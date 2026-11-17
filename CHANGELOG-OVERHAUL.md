@@ -10,6 +10,8 @@ Upstream's own changes are in `docs/en/game/changelog`.
 
 - Fusion sidebar construction no longer reads world terrain before game definitions load,
   fixing a title-screen crash when Pixel minimap initializes first. Live minimap sizing is unchanged.
+- The Preset Character hint explains when no templates are saved and points to Custom Character.
+  Existing menu actions and hotkeys are unchanged.
 
 ## 2026-11-15
 

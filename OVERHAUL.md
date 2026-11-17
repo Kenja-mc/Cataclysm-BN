@@ -461,7 +461,9 @@ pictures, and uses the bundled default tileset (MSX++ UnDeadPeople).
 - Rounded window corners in the terminal version (Options → Graphics → Rounded window corners).
   Borders are drawn as real Unicode in UTF-8 terminals, which many terminals render better than the
   old line-drawing character set. Map walls keep square corners.
-- Quieter main menu and a clearer pick-up list.
+- Quieter main menu and a clearer pick-up list. When no character templates are saved,
+  the Preset Character hint points to Custom Character instead of suggesting a saved preset exists.
+  Existing menu actions and hotkeys are unchanged.
 - **Status effect animations** (tiles view only). Every creature in sight — you, NPCs, monsters —
   carries a small looping overlay for a state it is in: a blood drip that falls down while it
   bleeds, flames while it burns, a poison icon while it is poisoned or sick, the dizzy stars and

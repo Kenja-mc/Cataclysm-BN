@@ -385,7 +385,10 @@ void main_menu::print_menu( const catacurses::window &w_open, int iSel, const po
     }
 
     if( iSel == getopt( main_menu_opts::NEWCHAR ) ) {
-        std::vector<std::string> lines = foldstring( vNewGameHints[sel2], window_width - 2 );
+        const auto lines = sel2 == 1 && templates.empty() ?
+                           foldstring( _( "No saved templates yet. Choose Custom Character to start." ),
+                                       window_width - 2 ) :
+                           foldstring( vNewGameHints[sel2], window_width - 2 );
         center_print( w_open, window_height - 3, c_light_gray, lines[0] );
         if( lines.size() > 1 ) {
             center_print( w_open, window_height - 2, c_light_gray, lines[1] );
