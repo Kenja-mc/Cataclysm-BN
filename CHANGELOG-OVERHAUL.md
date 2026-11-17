@@ -12,6 +12,7 @@ Upstream's own changes are in `docs/en/game/changelog`.
   fixing a title-screen crash when Pixel minimap initializes first. Live minimap sizing is unchanged.
 - The Preset Character hint explains when no templates are saved and points to Custom Character.
   Existing menu actions and hotkeys are unchanged.
+  Localized guidance is prepared with the menu text instead of rebuilt on each draw.
 
 ## 2026-11-15
 

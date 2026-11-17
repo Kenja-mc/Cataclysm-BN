@@ -385,10 +385,9 @@ void main_menu::print_menu( const catacurses::window &w_open, int iSel, const po
     }
 
     if( iSel == getopt( main_menu_opts::NEWCHAR ) ) {
-        const auto lines = sel2 == 1 && templates.empty() ?
-                           foldstring( _( "No saved templates yet. Choose Custom Character to start." ),
-                                       window_width - 2 ) :
-                           foldstring( vNewGameHints[sel2], window_width - 2 );
+        const auto &hint = sel2 == 1 && templates.empty() ?
+                           empty_template_hint : vNewGameHints[sel2];
+        const auto lines = foldstring( hint, window_width - 2 );
         center_print( w_open, window_height - 3, c_light_gray, lines[0] );
         if( lines.size() > 1 ) {
             center_print( w_open, window_height - 2, c_light_gray, lines[1] );
@@ -571,6 +570,7 @@ void main_menu::init_strings()
         vNewGameSubItems.emplace_back( pgettext( "Main Menu|New Game", "<T|t>utorial" ) );
         vNewGameSubItems.emplace_back( pgettext( "Main Menu|New Game", "<D|d>efence mode" ) );
     }
+    empty_template_hint = _( "No saved templates yet. Choose Custom Character to start." );
     vNewGameHints.clear();
     vNewGameHints.emplace_back(
         _( "Allows you to fully customize points pool, scenario, and character's profession, stats, traits, skills and other parameters." ) );

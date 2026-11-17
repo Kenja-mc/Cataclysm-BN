@@ -31,6 +31,7 @@ class main_menu
         std::vector<std::string> vWorldSubItems;
         std::vector<std::string> vNewGameSubItems;
         std::vector<std::string> vNewGameHints;
+        std::string empty_template_hint;
         std::vector<char> vWorldHotkeys;
         std::vector<std::string> vSettingsSubItems;
         std::vector< std::vector<std::string> > vSettingsHotkeys;
