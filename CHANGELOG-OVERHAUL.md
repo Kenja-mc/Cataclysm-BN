@@ -16,6 +16,8 @@ Upstream's own changes are in `docs/en/game/changelog`.
 - Removed roofs stay open after reload instead of returning and blocking daylight. Roof
   post-processing touches only new generation, preserves unfinished work across saves, and waits
   for sibling worker levels and their postprocess hooks. New buildings keep their intended roofs.
+- Worktree builds report the real commit in their version string instead of `HEAD-HASH`;
+  ordinary checkouts are unchanged (`CMakeModules/GetGitRevisionDescription.cmake`).
 
 ## 2026-11-15
 
