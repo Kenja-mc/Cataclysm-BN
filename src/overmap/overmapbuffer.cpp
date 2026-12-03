@@ -237,6 +237,7 @@ void overmapbuffer::fix_npcs(overmap& new_overmap) {
     // into a separate container. After that loop, new_overmap.npcs is no
     // accessed anymore!
     decltype(overmap::npcs) to_relocate;
+    auto npc_lock = std::unique_lock(npc_mutex_);
     for (auto it = new_overmap.npcs.begin(); it != new_overmap.npcs.end();) {
         npc& np = **it;
         const tripoint_abs_omt npc_omt_pos = np.abs_omt_pos();
@@ -250,6 +251,7 @@ void overmapbuffer::fix_npcs(overmap& new_overmap) {
         to_relocate.push_back(*it);
         it = new_overmap.npcs.erase(it);
     }
+    npc_lock.unlock();
     // Second step: put them back where they belong. This step involves loading
     // new overmaps (via `get`), which does in turn call this function for the
     // newly loaded overmaps. This in turn may move NPCs from the second overmap
@@ -272,12 +274,15 @@ void overmapbuffer::fix_npcs(overmap& new_overmap) {
             npc_sm.x() = clamp(npc_sm.x(), min.x(), max.x());
             npc_sm.y() = clamp(npc_sm.y(), min.y(), max.y());
             np.spawn_at_sm(tripoint_abs_sm(npc_sm, np.bub_pos().z()));
+            auto lk = std::lock_guard(npc_mutex_);
             new_overmap.npcs.push_back(ptr);
             continue;
         }
 
         // Simplest case: just move the pointer
-        get(npc_om_pos).insert_npc(ptr);
+        auto& destination = get(npc_om_pos);
+        auto lk = std::lock_guard(npc_mutex_);
+        destination.insert_npc(ptr);
     }
 }
 
@@ -1386,6 +1391,8 @@ auto overmapbuffer::find_random(const tripoint_abs_omt& origin, const omt_find_p
 }
 
 auto overmapbuffer::find_npc(character_id id) -> shared_ptr_fast<npc> {
+    auto rl = read_lock<std::shared_mutex>(mutex);
+    auto lk = std::lock_guard(npc_mutex_);
     for (auto& it : overmaps) {
         if (auto p = it.second->find_npc(id)) { return p; }
     }
@@ -1544,6 +1551,8 @@ auto overmapbuffer::find_all_radio_stations() -> std::vector<radio_tower_referen
 }
 
 auto overmapbuffer::get_overmap_npcs() -> std::vector<shared_ptr_fast<npc>> {
+    auto rl = read_lock<std::shared_mutex>(mutex);
+    auto lk = std::lock_guard(npc_mutex_);
     std::vector<shared_ptr_fast<npc>> result;
     for (auto& om : overmaps) {
         const overmap& overmap = *om.second;

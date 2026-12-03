@@ -356,11 +356,16 @@ auto submap_load_manager::load_lazy_omt_zlevel_data(
 }
 
 auto submap_load_manager::run_deferred_mapgen_hooks_and_omt_post_passes(
-    const horizontal_omt_set& generated_omt_columns) -> void {
+    const horizontal_omt_set& omt_columns) -> void {
     run_deferred_mapgen_hooks();
     flush_deferred_zones();
     run_deferred_autonotes();
-    for (const auto& [dim_id, omt_xy] : generated_omt_columns) {
+    for (const auto& [dim_id, omt_xy] : omt_columns) {
+        if (std::ranges::any_of(lazy_omt_futures_, [&](const auto& entry) {
+                return entry.first.first == dim_id && entry.first.second.xy() == omt_xy;
+            })) {
+            continue;
+        }
         MAPBUFFER_REGISTRY.get(dim_id).run_omt_pillar_post_pass(omt_xy);
     }
 }
@@ -409,32 +414,27 @@ auto submap_load_manager::finish_lazy_omt_job(const omt_key& key) -> bool {
     result = complete_lazy_omt_result_on_main_thread(key, std::move(result));
     const auto generated = apply_lazy_omt_result(key, result);
     lazy_omt_futures_.erase(it);
-    if (generated) {
-        auto generated_omt_columns = horizontal_omt_set{};
-        generated_omt_columns.emplace(key.first, key.second.xy());
-        run_deferred_mapgen_hooks_and_omt_post_passes(generated_omt_columns);
-    }
+    auto completed_omt_columns = horizontal_omt_set{};
+    completed_omt_columns.emplace(key.first, key.second.xy());
+    run_deferred_mapgen_hooks_and_omt_post_passes(completed_omt_columns);
     return generated;
 }
 
 auto submap_load_manager::reap_lazy_omt_jobs() -> void {
     ZoneScopedN("slm_lazy_z_reap");
-    auto generated = false;
     auto completed = std::size_t{0};
-    auto generated_omt_columns = horizontal_omt_set{};
+    auto completed_omt_columns = horizontal_omt_set{};
     std::erase_if(lazy_omt_futures_, [&](auto& entry) {
         auto& [key, future] = entry;
         if (future.wait_for(std::chrono::seconds(0)) != std::future_status::ready) { return false; }
         auto result = complete_lazy_omt_result_on_main_thread(key, future.get());
-        if (apply_lazy_omt_result(key, result)) {
-            generated = true;
-            generated_omt_columns.emplace(key.first, key.second.xy());
-        }
+        apply_lazy_omt_result(key, result);
+        completed_omt_columns.emplace(key.first, key.second.xy());
         ++completed;
         return true;
     });
 
-    if (generated) { run_deferred_mapgen_hooks_and_omt_post_passes(generated_omt_columns); }
+    if (completed > 0) { run_deferred_mapgen_hooks_and_omt_post_passes(completed_omt_columns); }
     TracyPlot("Lazy Border Z Jobs Completed", static_cast<int64_t>(completed));
     TracyPlot("Lazy Border Z Jobs In-Flight", static_cast<int64_t>(lazy_omt_futures_.size()));
 }
@@ -603,7 +603,7 @@ auto submap_load_manager::process_lazy_border_preload() -> void {
     TracyPlot("Lazy Border Leading OMTs", static_cast<int64_t>(urgent));
     TracyPlot("Lazy Border Leading Z Jobs", static_cast<int64_t>(urgent));
 
-    auto generated_omt_columns = horizontal_omt_set{};
+    auto completed_omt_columns = horizontal_omt_set{};
     const auto load_budget_matching = [&](std::size_t budget, const auto& can_load) -> std::size_t {
         auto started = std::size_t{0};
         while (budget > 0 && !lazy_omt_jobs_.empty()) {
@@ -616,7 +616,9 @@ auto submap_load_manager::process_lazy_border_preload() -> void {
             if (result.started) {
                 --budget;
                 ++started;
-                if (result.generated) { generated_omt_columns.emplace(key.first, key.second.xy()); }
+                if (result.generated || !lazy_omt_futures_.contains(key)) {
+                    completed_omt_columns.emplace(key.first, key.second.xy());
+                }
             }
         }
         return started;
@@ -639,7 +641,7 @@ auto submap_load_manager::process_lazy_border_preload() -> void {
         TracyPlot("Lazy Border Credit x1000", int64_t{0});
         TracyPlot("Lazy Border OMT Budget", static_cast<int64_t>(budget));
         const auto started = load_budget_matching(budget, [](const omt_key&) { return true; });
-        if (started > 0) { run_deferred_mapgen_hooks_and_omt_post_passes(generated_omt_columns); }
+        if (started > 0) { run_deferred_mapgen_hooks_and_omt_post_passes(completed_omt_columns); }
         TracyPlot("Lazy Border Z Jobs Started", static_cast<int64_t>(started));
         return;
     }
@@ -679,7 +681,7 @@ auto submap_load_manager::process_lazy_border_preload() -> void {
     TracyPlot("Lazy Border Credit x1000", static_cast<int64_t>(lazy_omt_budget_credit_ * 1000.0));
     TracyPlot("Lazy Border OMT Budget", static_cast<int64_t>(budget));
 
-    if (started > 0) { run_deferred_mapgen_hooks_and_omt_post_passes(generated_omt_columns); }
+    if (started > 0) { run_deferred_mapgen_hooks_and_omt_post_passes(completed_omt_columns); }
     TracyPlot("Lazy Border Z Jobs Started", static_cast<int64_t>(started));
 }
 
@@ -732,17 +734,16 @@ auto submap_load_manager::has_deferred_lazy_border_work() const noexcept -> bool
 
 void submap_load_manager::drain_lazy_loads() {
     ZoneScopedN("drain_lazy_loads");
-    auto generated = false;
-    auto generated_omt_columns = horizontal_omt_set{};
+    auto completed_omt_columns = horizontal_omt_set{};
     std::ranges::for_each(lazy_omt_futures_, [&](auto& entry) {
         auto result = complete_lazy_omt_result_on_main_thread(entry.first, entry.second.get());
-        if (apply_lazy_omt_result(entry.first, result)) {
-            generated = true;
-            generated_omt_columns.emplace(entry.first.first, entry.first.second.xy());
-        }
+        apply_lazy_omt_result(entry.first, result);
+        completed_omt_columns.emplace(entry.first.first, entry.first.second.xy());
     });
     lazy_omt_futures_.clear();
-    if (generated) { run_deferred_mapgen_hooks_and_omt_post_passes(generated_omt_columns); }
+    if (!completed_omt_columns.empty()) {
+        run_deferred_mapgen_hooks_and_omt_post_passes(completed_omt_columns);
+    }
 }
 
 auto submap_load_manager::update(const bool defer_lazy_border_work) -> void {
@@ -890,7 +891,6 @@ auto submap_load_manager::update(const bool defer_lazy_border_work) -> void {
     // Skip omts already fully resident: preload_omt loaded them from disk or
     // the pending_writes cache, so no generation is needed.
     auto generated_zlevels = std::size_t{0};
-    auto generated_omt_columns = horizontal_omt_set{};
     {
         ZoneScopedN("slm_generate_new_omts");
         for (const auto& [dim_id, omt_xy] : new_omts) {
@@ -914,7 +914,6 @@ auto submap_load_manager::update(const bool defer_lazy_border_work) -> void {
                         });
                     if (result.is_generated()) {
                         ++generated_zlevels;
-                        generated_omt_columns.emplace(dim_id, omt_xy);
                     }
                 }
             }
@@ -925,7 +924,7 @@ auto submap_load_manager::update(const bool defer_lazy_border_work) -> void {
     // Drain Lua postprocess hooks queued by mapgen above.
     {
         ZoneScopedN("slm_mapgen_hooks_sim");
-        run_deferred_mapgen_hooks_and_omt_post_passes(generated_omt_columns);
+        run_deferred_mapgen_hooks_and_omt_post_passes(new_omts);
     }
 
     // ---- Listener notifications (simulated set only) ----

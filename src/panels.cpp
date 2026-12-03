@@ -2796,7 +2796,7 @@ auto initialize_fusion_panels() -> std::vector<window_panel>
 #if defined(TILES)
     ret.emplace_back( hud_fusion::draw_map_rule, translate_marker( "Map title" ), 1, 44, true,
                       default_render, true );
-    ret.emplace_back( hud_fusion::draw_minimap, translate_marker( "Map" ), hud_fusion::minimap_rows(),
+    ret.emplace_back( hud_fusion::draw_minimap, translate_marker( "Map" ), 12,
                       44, true, default_render, true );
     ret.back().set_height_override( hud_fusion::minimap_rows );
 #endif

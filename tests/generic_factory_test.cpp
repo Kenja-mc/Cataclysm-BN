@@ -2,7 +2,10 @@
 #include "generic_factory.h"
 #include "xor_rand.h"
 
+#include <barrier>
+#include <future>
 #include <unordered_set>
+#include <vector>
 
 #ifdef _MSC_VER
 #    include <intrin.h>
@@ -100,6 +103,46 @@ TEST_CASE("generic_factory_repeated_invalidation", "[generic_factory]") {
         test_factory.insert({test_obj_id("id_1"), value});
         CHECK(test_factory.is_valid(id_1));
         CHECK(test_factory.obj(id_1).value == value);
+    }
+}
+
+TEST_CASE("generic_factory_concurrent_copied_ids_survive_invalidation", "[generic_factory]") {
+    auto factory = generic_factory<test_obj>("concurrent_factory");
+    const auto shared = test_obj_id("current");
+    const auto missing = test_obj_id("missing");
+    for (auto generation = 0; generation < 8; ++generation) {
+        factory.reset();
+        if (generation % 2 != 0) {
+            factory.insert({.id = test_obj_id("filler"), .value = "other"});
+        }
+        const auto expected = std::to_string(generation);
+        factory.insert({.id = test_obj_id("current"), .value = expected});
+        auto ready = std::barrier<>(9);
+        auto tasks = std::vector<std::future<bool>>{};
+        tasks.reserve(8);
+        for (auto worker = 0; worker < 8; ++worker) {
+            tasks.push_back(std::async(std::launch::async, [&]() {
+                ready.arrive_and_wait();
+                for (auto read = 0; read < 1000; ++read) {
+                    if (factory.obj(shared).value != expected || factory.is_valid(missing)) {
+                        return false;
+                    }
+                    auto copied = shared;
+                    auto assigned = missing;
+                    assigned = copied;
+                    auto moved = std::move(copied);
+                    auto move_assigned = missing;
+                    move_assigned = std::move(assigned);
+                    if (factory.obj(moved).value != expected
+                        || factory.obj(move_assigned).value != expected) {
+                        return false;
+                    }
+                }
+                return true;
+            }));
+        }
+        ready.arrive_and_wait();
+        for (auto& task : tasks) { CHECK(task.get()); }
     }
 }
 

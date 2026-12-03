@@ -229,6 +229,7 @@ auto mapgen_constructor::commit_generated_submaps() -> bool {
         }
         const auto abs = project_combine(abs_offset_, offset);
         owned_submaps_[*index]->set_position(abs);
+        owned_submaps_[*index]->generation_post_pass_pending = true;
         if (!buffer_.add_submap(abs, owned_submaps_[*index])) { return false; }
     }
     owned_submaps_.clear();
@@ -1009,7 +1010,6 @@ auto mapgen_constructor::add_vehicle(
     veh->sm_ms_pos = split.remainder;
     veh->place_spawn_items();
     veh->set_facing_and_pivot(dir, tripoint_mnt_veh::zero(), false);
-    veh->attach();
     veh->refresh_position();
 
     auto* const place_on_submap = submap_at_grid(

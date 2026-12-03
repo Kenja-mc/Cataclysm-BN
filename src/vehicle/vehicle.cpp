@@ -245,6 +245,7 @@ public:
         }
 
         here.dirty_vehicle_list.insert(&veh);
+        here.invalidate_lightmap_caches();
     }
     void spawn_animal_from_part(item& base, const tripoint_bub_ms& loc) override {
         base.release_monster(loc, 1);
@@ -293,6 +294,7 @@ public:
     void removed(vehicle& veh, const int /*part*/) override {
         // TODO: check if this is necessary, it probably isn't during mapgen
         m.dirty_vehicle_list.insert(&veh);
+        m.invalidate_lightmap_caches();
     }
     void spawn_animal_from_part(item& /*base*/, const tripoint_bub_ms& /*loc*/) override {
         debugmsg("Tried to spawn animal from vehicle part during mapgen!");
@@ -343,7 +345,8 @@ public:
         debugmsg("Tried to spawn animal from vehicle part during mapgen!");
     }
     auto part_location(const vehicle& veh, const int part) const -> tripoint_bub_ms override {
-        return veh.bub_part_location(part);
+        const auto origin = project_to<coords::ms>(m.get_abs_omt());
+        return tripoint_bub_ms((veh.abs_part_location(part) - origin).raw());
     }
 };
 
@@ -2108,9 +2111,12 @@ auto vehicle::install_part(const tripoint_mnt_veh& dp, vehicle_part&& new_part) 
     }
 
     refresh();
-    get_map().invalidate_lightmap_caches();
-    get_map().get_mapbuffer().refresh_vehicle_footprint(this);
-    get_map().set_vehicle_cache_dirty(abs_sm_pos.z());
+    if (attached) {
+        auto& here = get_map();
+        here.invalidate_lightmap_caches();
+        here.get_mapbuffer().refresh_vehicle_footprint(this);
+        here.set_vehicle_cache_dirty(abs_sm_pos.z());
+    }
     coeff_air_changed = true;
     return parts.size() - 1;
 }
@@ -2428,7 +2434,6 @@ auto vehicle::remove_part(const int p, RemovePartHandler& handler) -> bool {
         }
     }
     refresh();
-    get_map().invalidate_lightmap_caches();
     coeff_air_changed = true;
     return shift_if_needed();
 }
@@ -5460,9 +5465,7 @@ void traverse(StartPoint& start, VehFunc veh_action, GridFunc grid_action) {
 
     auto process_grid = [&](const tripoint_abs_ms& target_pos) {
         auto& grid = grid_tracker.grid_at(target_pos);
-        if (!grid) {
-            return tvr::continue_further;
-        }
+        if (!grid) { return tvr::continue_further; }
 
         if (was_already_visited(&grid)) { return tvr::continue_further; }
 
@@ -6885,7 +6888,7 @@ void vehicle::shift_parts(const tripoint_rel_veh& delta) {
     pivot_anchor[0] -= delta;
     refresh();
     // Need to also update the map after this
-    g->m.reset_vehicle_cache();
+    if (attached) { get_map().reset_vehicle_cache(); }
 }
 
 /**

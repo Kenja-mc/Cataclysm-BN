@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <map>
 #include <memory>
 #include <string>
@@ -78,7 +79,7 @@ class MonsterGenerator
         friend struct mtype;
         friend struct species_type;
         friend class mattack_actor;
-        std::array<int, m_flag::MF_MAX> m_flag_usage_stats;
+        std::array<std::atomic<int>, m_flag::MF_MAX> m_flag_usage_stats{};
 
     private:
         MonsterGenerator();

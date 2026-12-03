@@ -1,6 +1,7 @@
 #include "translations.h"
 
 #include <algorithm>
+#include <mutex>
 
 #include "cached_options.h"
 #include "cata_libintl.h"
@@ -9,6 +10,11 @@
 #include "language.h"
 #include "rng.h"
 #include "string_utils.h"
+
+namespace
+{
+std::mutex translation_cache_mutex;
+}
 
 // int version/generation that is incremented each time language is changed
 // used to invalidate translation cache
@@ -67,6 +73,29 @@ std::string gettext_gendered( const GenderMap &genders, const std::string &msg )
     }
     std::string context = join( chosen_genders, " " );
     return pgettext( context.c_str(), msg.c_str() );
+}
+
+translation::translation( const translation &other )
+{
+    *this = other;
+}
+
+auto translation::operator=( const translation &other ) -> translation & // *NOPAD*
+{
+    if( this == &other ) {
+        return *this;
+    }
+    const auto lock = std::lock_guard( translation_cache_mutex );
+    cached_language_version = INVALID_LANGUAGE_VERSION;
+    cached_translation = nullptr;
+    ctxt = other.ctxt;
+    raw = other.raw;
+    raw_pl = other.raw_pl;
+    needs_translation = other.needs_translation;
+    cached_num = other.cached_num;
+    cached_translation = other.cached_translation;
+    cached_language_version = other.cached_language_version;
+    return *this;
 }
 
 translation::translation( const plural_tag ) : raw_pl( cata::make_value<std::string>() ) {}
@@ -273,6 +302,7 @@ std::string translation::translated( const int num ) const
     if( !needs_translation || raw.empty() ) {
         return raw;
     }
+    const auto lock = std::lock_guard( translation_cache_mutex );
     // Note1: `raw`, `raw_pl` and `ctxt` are effectively immutable for caching purposes:
     // in the places where they are changed, cache is explicitly invalidated
     // Note2: if `raw_pl` is defined, `num` becomes part of the "cache key"

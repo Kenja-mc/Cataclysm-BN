@@ -10,6 +10,8 @@
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
 #include "map/submap.h"
+#include "overmap/overmapbuffer.h"
+#include "rng.h"
 #include "sqlite3.h"
 #include "sqlite_file_prefix.h"
 #include "thread_pool.h"
@@ -167,6 +169,140 @@ TEST_CASE("sqlite save rollback preserves resident and evicted map data", "[worl
     REQUIRE(restored != nullptr);
     CHECK(restored->get_ter(point_sm_ms::zero()) == ter_id("t_rock"));
     CHECK(restored->get_ter(point_sm_ms(1, 1)) == ter_id("t_floor"));
+}
+
+TEST_CASE(
+    "removed_roofs_survive_mapbuffer_reload_and_new_generation",
+    "[mapbuffer][mapgen][save][regression]") {
+    const auto writeback = GENERATE(false, true);
+    CAPTURE(writeback);
+    auto* const w = g->get_active_world();
+    REQUIRE(w != nullptr);
+    const auto dim = dimension_id("roof_persistence_" + get_pid_string());
+    const auto cleanup = on_out_of_scope([&]() {
+        MAPBUFFER_REGISTRY.unload_dimension(dim);
+        unload_overmapbuffer_dimension(dim);
+        CHECK(w->delete_dimension_data(dim.str()));
+    });
+    const auto restore_rng = restore_on_out_of_scope(rng_get_engine());
+    const auto restore_mapgen = restore_on_out_of_scope<bool>(disable_mapgen);
+    rng_set_engine_seed(12345);
+    disable_mapgen = false;
+
+    auto& buffer = MAPBUFFER_REGISTRY.get(dim);
+    auto& overmap = get_overmapbuffer(dim);
+    const auto ground_omt =
+        tripoint_abs_omt(g->u.abs_omt_pos().xy() + point_rel_omt(1000, 1000), 0);
+    const auto roof_omt = ground_omt + tripoint_above;
+    const auto upper_omt = roof_omt + tripoint_above;
+    overmap.ter_set(ground_omt, oter_id("empty_rock"));
+    overmap.ter_set(roof_omt, oter_id("open_air"));
+    overmap.ter_set(upper_omt, oter_id("open_air"));
+    const auto resident = mapbuffer_lookup_options{.mode = mapbuffer_lookup_mode::resident_only};
+    const auto ground = project_to<coords::ms>(ground_omt) + point_rel_ms(5, 5);
+    const auto removed_roof = ground + tripoint_above;
+    const auto saved_floor = removed_roof + point_rel_ms::east();
+    const auto new_roof = saved_floor + tripoint_above;
+    const auto floor = ter_id("t_floor");
+    const auto roof = ter_id("t_flat_roof");
+    const auto air = ter_id("t_open_air");
+
+    REQUIRE(buffer.generate_omt(ground_omt).is_generated());
+    REQUIRE(buffer.set_ter(ground, floor, resident));
+    REQUIRE(buffer.generate_omt(roof_omt).is_generated());
+    buffer.run_omt_pillar_post_pass(ground_omt.xy());
+    REQUIRE(buffer.get_ter(removed_roof, resident) == roof);
+    REQUIRE(buffer.set_ter(removed_roof, air, resident));
+    REQUIRE(buffer.set_ter(saved_floor, floor, resident));
+
+    if (writeback) {
+        buffer.unload_omt(ground_omt);
+        buffer.unload_omt(roof_omt);
+    } else {
+        buffer.save(false, false, false);
+        buffer.clear();
+    }
+    REQUIRE(buffer.lookup_submap_in_memory(project_to<coords::sm>(roof_omt)) == nullptr);
+    buffer.preload_omt(ground_omt);
+    buffer.preload_omt(roof_omt);
+    buffer.drain_pending_submap_destroy();
+    REQUIRE(buffer.get_ter(ground, resident) == floor);
+    REQUIRE(buffer.get_ter(removed_roof, resident) == air);
+    REQUIRE(buffer.get_ter(saved_floor, resident) == floor);
+
+    buffer.run_omt_pillar_post_pass(ground_omt.xy());
+    CHECK(buffer.get_ter(removed_roof, resident) == air);
+    REQUIRE(buffer.generate_omt(upper_omt).is_generated());
+    buffer.run_omt_pillar_post_pass(ground_omt.xy());
+    CHECK(buffer.get_ter(new_roof, resident) == roof);
+    CHECK(buffer.get_ter(removed_roof, resident) == air);
+}
+
+TEST_CASE(
+    "unfinished_roofs_survive_mapbuffer_reload_until_lower_terrain_arrives",
+    "[mapbuffer][mapgen][save][regression]") {
+    const auto writeback = GENERATE(false, true);
+    const auto has_upper_wall = GENERATE(false, true);
+    CAPTURE(writeback, has_upper_wall);
+    auto* const w = g->get_active_world();
+    REQUIRE(w != nullptr);
+    const auto dim = dimension_id("unfinished_roof_persistence_" + get_pid_string());
+    const auto cleanup = on_out_of_scope([&]() {
+        MAPBUFFER_REGISTRY.unload_dimension(dim);
+        unload_overmapbuffer_dimension(dim);
+        CHECK(w->delete_dimension_data(dim.str()));
+    });
+    const auto restore_rng = restore_on_out_of_scope(rng_get_engine());
+    const auto restore_mapgen = restore_on_out_of_scope<bool>(disable_mapgen);
+    rng_set_engine_seed(12345);
+    disable_mapgen = false;
+
+    auto& buffer = MAPBUFFER_REGISTRY.get(dim);
+    auto& overmap = get_overmapbuffer(dim);
+    const auto ground_omt =
+        tripoint_abs_omt(g->u.abs_omt_pos().xy() + point_rel_omt(1000, 1000), 0);
+    const auto roof_omt = ground_omt + tripoint_above;
+    overmap.ter_set(ground_omt, oter_id("empty_rock"));
+    overmap.ter_set(roof_omt, oter_id("open_air"));
+    const auto resident = mapbuffer_lookup_options{.mode = mapbuffer_lookup_mode::resident_only};
+    const auto ground = project_to<coords::ms>(ground_omt) + point_rel_ms(5, 5);
+    const auto unfinished_roof = ground + tripoint_above;
+    const auto upper_wall = unfinished_roof + point_rel_ms::east();
+    const auto floor = ter_id("t_floor");
+    const auto roof = ter_id("t_flat_roof");
+    const auto air = ter_id("t_open_air");
+    const auto wall = ter_id("t_wall");
+
+    REQUIRE(buffer.generate_omt(ground_omt).is_generated());
+    REQUIRE(buffer.set_ter(ground, floor, resident));
+    buffer.save(false, false, false);
+    buffer.clear();
+    REQUIRE(buffer.generate_omt(roof_omt).is_generated());
+    if (has_upper_wall) { REQUIRE(buffer.set_ter(upper_wall, wall, resident)); }
+    buffer.run_omt_pillar_post_pass(ground_omt.xy());
+    REQUIRE(buffer.get_ter(unfinished_roof, resident) == air);
+    REQUIRE(buffer.lookup_submap_in_memory(project_to<coords::sm>(ground_omt)) == nullptr);
+
+    if (writeback) {
+        buffer.unload_omt(roof_omt);
+    } else {
+        buffer.save(false, false, false);
+        buffer.clear();
+    }
+    REQUIRE(buffer.lookup_submap_in_memory(project_to<coords::sm>(roof_omt)) == nullptr);
+    buffer.preload_omt(roof_omt);
+    if (buffer.lookup_submap_in_memory(project_to<coords::sm>(roof_omt)) == nullptr) {
+        REQUIRE(buffer.generate_omt(roof_omt).is_generated());
+    }
+    REQUIRE(buffer.get_ter(unfinished_roof, resident) == air);
+    if (has_upper_wall) { REQUIRE(buffer.get_ter(upper_wall, resident) == wall); }
+    REQUIRE(buffer.lookup_submap_in_memory(project_to<coords::sm>(ground_omt)) == nullptr);
+    buffer.preload_omt(ground_omt);
+    buffer.drain_pending_submap_destroy();
+    REQUIRE(buffer.get_ter(ground, resident) == floor);
+    buffer.run_omt_pillar_post_pass(ground_omt.xy());
+    CHECK(buffer.get_ter(unfinished_roof, resident) == roof);
+    if (has_upper_wall) { CHECK(buffer.get_ter(upper_wall, resident) == wall); }
 }
 
 TEST_CASE(

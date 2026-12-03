@@ -96,6 +96,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <csignal>
 #include <cstdint>
@@ -1586,7 +1587,8 @@ void debug()
             sorted.reserve( m_flag::MF_MAX );
             for( int f = 0; f < m_flag::MF_MAX; f++ ) {
                 sorted.emplace_back( static_cast<m_flag>( f ),
-                                     MonsterGenerator::generator().m_flag_usage_stats[f] );
+                                     MonsterGenerator::generator().m_flag_usage_stats[f].exchange( 0,
+                                         std::memory_order_relaxed ) );
             }
             std::sort( sorted.begin(), sorted.end(), []( std::pair<m_flag, int> a, std::pair<m_flag, int> b ) {
                 return a.second != b.second ? a.second > b.second : a.first < b.first;
@@ -1596,8 +1598,6 @@ void debug()
                                        m_flag_stat.second );
             }
             DebugLog( DL::Info, DC::Main ) << "Monster flag usage statistics:\nFLAG;COUNT\n" << mfus;
-            std::fill( MonsterGenerator::generator().m_flag_usage_stats.begin(),
-                       MonsterGenerator::generator().m_flag_usage_stats.end(), 0 );
             popup_top( "Monster flag usage statistics were dumped to debug.log and cleared." );
 
             std::string s = _( "Location %d:%d in %d:%d, %s\n" );

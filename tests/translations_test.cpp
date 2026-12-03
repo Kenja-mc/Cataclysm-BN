@@ -5,6 +5,9 @@
 #include "string_formatter.h"
 #include "translations.h"
 
+#include <barrier>
+#include <future>
+
 // wrapping in another macro to prevent collection of the test string for translation
 #ifndef TRANSLATE_MACRO
 #    define TRANSLATE_MACRO(msg) _(msg)
@@ -173,4 +176,35 @@ TEST_CASE("translations_actually_translate", "[translations][i18n]") {
     get_options().get_option(USE_LANG).setValue("en_US");
     get_options().save();
     set_language();
+}
+
+TEST_CASE(
+    "concurrent_translation_copies_retain_plural_cache_keys", "[translations][i18n][threading]") {
+    const auto singular = std::string("__concurrent_translation_singular_value__");
+    const auto plural = std::string("__concurrent_translation_plural_value__");
+    const auto context = std::string("__concurrent_translation_context__");
+    const auto shared = translation::pl_translation(context, singular, plural);
+    auto ready = std::barrier<>(9);
+    auto tasks = std::vector<std::future<bool>>{};
+    tasks.reserve(8);
+    for (auto worker = 0; worker < 8; ++worker) {
+        tasks.push_back(std::async(std::launch::async, [&, worker]() {
+            ready.arrive_and_wait();
+            for (auto iteration = 0; iteration < 2048; ++iteration) {
+                const auto count = (iteration + worker) % 3;
+                const auto& expected = count == 1 ? singular : plural;
+                if (shared.translated(count) != expected) { return false; }
+                const auto copied = shared;
+                auto assigned = translation{};
+                assigned = shared;
+                if (copied.translated(count) != expected
+                    || assigned.translated(count) != expected) {
+                    return false;
+                }
+            }
+            return true;
+        }));
+    }
+    ready.arrive_and_wait();
+    for (auto& task : tasks) { CHECK(task.get()); }
 }

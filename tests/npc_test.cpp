@@ -4,6 +4,7 @@
 #include "../src/vehicle/vpart_position.h"
 #include "avatar.h"
 #include "calendar.h"
+#include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "faction.h"
@@ -26,6 +27,10 @@
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 
+#include <algorithm>
+#include <array>
+#include <barrier>
+#include <future>
 #include <memory>
 #include <optional>
 #include <set>
@@ -35,6 +40,101 @@
 #include <vector>
 
 class Creature;
+
+TEST_CASE(
+    "concurrent_npc_placement_retains_unique_ids_and_locations", "[npc][overmap][threading]") {
+    clear_all_state();
+    auto& buffer = get_overmapbuffer(get_player_character().get_dimension());
+    const auto position = get_player_character().abs_pos();
+    const auto omt_position = project_to<coords::omt>(position);
+    buffer.get(project_to<coords::om>(omt_position.xy()));
+    const auto original_count = buffer.get_overmap_npcs().size();
+    constexpr auto worker_count = 8;
+    constexpr auto npcs_per_worker = 32;
+    auto npcs = std::array<std::vector<shared_ptr_fast<npc>>, worker_count>{};
+    const auto cleanup = on_out_of_scope([&]() {
+        for (const auto& group : npcs) {
+            for (const auto& who : group) {
+                if (who->getID().is_valid() && buffer.find_npc(who->getID())) {
+                    buffer.remove_npc(who->getID());
+                }
+            }
+        }
+        clear_all_state();
+    });
+    const auto split = project_remain<coords::sm>(position);
+    for (auto& group : npcs) {
+        group.reserve(npcs_per_worker);
+        for (auto index = 0; index < npcs_per_worker; ++index) {
+            auto who = make_shared_fast<npc>();
+            who->set_dimension(get_player_character().get_dimension());
+            who->spawn_at_precise(split.quotient, split.remainder_tripoint);
+            group.push_back(std::move(who));
+        }
+    }
+    auto ready = std::barrier<>(worker_count + 1);
+    auto tasks = std::vector<std::future<bool>>{};
+    tasks.reserve(worker_count);
+    for (auto worker = 0; worker < worker_count; ++worker) {
+        tasks.push_back(std::async(std::launch::async, [&, worker]() {
+            ready.arrive_and_wait();
+            auto retained = true;
+            for (const auto& who : npcs[worker]) {
+                who->setID(g->assign_npc_id());
+                buffer.insert_npc(who);
+                retained = (g->find_npc(who->getID()) == who.get()) && retained;
+                const auto nearby = buffer.get_npcs_near_omt(omt_position, 0);
+                retained = (std::ranges::find(nearby, who) != nearby.end()) && retained;
+            }
+            return retained;
+        }));
+    }
+    ready.arrive_and_wait();
+    for (auto& task : tasks) { CHECK(task.get()); }
+
+    CHECK(buffer.get_overmap_npcs().size() == original_count + worker_count * npcs_per_worker);
+    auto ids = std::set<character_id>{};
+    for (const auto& group : npcs) {
+        for (const auto& who : group) {
+            CHECK(ids.insert(who->getID()).second);
+            CHECK(buffer.find_npc(who->getID()) == who);
+            CHECK(who->abs_pos() == position);
+        }
+    }
+}
+
+TEST_CASE("concurrent_faction_validation_retains_membership", "[npc][threading]") {
+    auto manager = faction_manager{};
+    manager.create_if_needed();
+    const auto id = faction_id("no_faction");
+    auto* const initial = manager.get(id);
+    REQUIRE(initial != nullptr);
+    const auto expected_name = initial->name;
+    const auto expected_currency = initial->currency;
+    initial->name = "outdated faction";
+    initial->currency = itype_id::NULL_ID();
+    initial->validated = false;
+    auto ready = std::barrier<>(9);
+    auto tasks = std::vector<std::future<bool>>{};
+    tasks.reserve(8);
+    for (auto worker = 0; worker < 8; ++worker) {
+        tasks.push_back(std::async(std::launch::async, [&, worker]() {
+            ready.arrive_and_wait();
+            for (auto index = 0; index < 32; ++index) {
+                auto* const value = manager.get(id);
+                if (value == nullptr || value->name != expected_name
+                    || value->currency != expected_currency) {
+                    return false;
+                }
+                value->add_to_membership(character_id(worker * 32 + index + 1), "member", false);
+            }
+            return true;
+        }));
+    }
+    ready.arrive_and_wait();
+    for (auto& task : tasks) { CHECK(task.get()); }
+    CHECK(manager.get(id)->member_count() == 256);
+}
 
 TEST_CASE("hallucination_npcs_do_not_drop_inventory", "[npc][hallucination]") {
     clear_all_state();

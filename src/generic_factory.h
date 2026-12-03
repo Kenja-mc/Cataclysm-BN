@@ -151,8 +151,9 @@ class generic_factory
         const std::string legacy_id_member_name = "ident";
 
         bool find_id( const string_id<T> &id, int_id<T> &result ) const {
-            if( id._version == version ) {
-                result = int_id<T>( id._cid );
+            auto cid = INVALID_CID;
+            if( id.get_cid( version, cid ) ) {
+                result = int_id<T>( cid );
                 return is_valid( result );
             }
 

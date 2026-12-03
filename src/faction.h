@@ -1,7 +1,9 @@
 #pragma once
 
 #include <bitset>
+#include <cstddef>
 #include <map>
+#include <mutex>
 #include <set>
 #include <string>
 #include <tuple>
@@ -114,9 +116,22 @@ class faction : public faction_template
         bool has_relationship( const faction_id &guy_id, npc_factions::relationship flag ) const;
         void add_to_membership( const character_id &guy_id, const std::string &guy_name, bool known );
         void remove_member( const character_id &guy_id );
+        auto member_count() const -> std::size_t;
         std::vector<int> opinion_of;
         bool validated = false;
+
+    private:
         std::map<character_id, std::pair<std::string, bool>> members;
+};
+
+auto lock_faction_state() -> std::unique_lock<std::recursive_mutex>;
+
+struct locked_factions {
+    std::unique_lock<std::recursive_mutex> lock;
+    const std::map<faction_id, faction> &values;
+
+    auto begin() const -> std::map<faction_id, faction>::const_iterator { return values.begin(); }
+    auto end() const -> std::map<faction_id, faction>::const_iterator { return values.end(); }
 };
 
 class faction_manager
@@ -134,9 +149,7 @@ class faction_manager
         faction *add_new_faction( const std::string &name_new, const faction_id &id_new,
                                   const faction_id &template_id );
         void remove_faction( const faction_id &id );
-        const std::map<faction_id, faction> &all() const {
-            return factions;
-        }
+        auto all() const -> locked_factions;
 
         faction *get( const faction_id &id, bool complain = true );
 };

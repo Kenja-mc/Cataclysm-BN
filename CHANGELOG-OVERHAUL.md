@@ -4,6 +4,53 @@ Changes this fork makes on top of [Cataclysm: Bright Nights](https://github.com/
 `OVERHAUL.md` explains each feature in detail; `docs/fork/visual-changes.md` shows them.
 Upstream's own changes are in `docs/en/game/changelog`.
 
+## 2026-11-30
+
+### Fixed
+
+- Worktree builds report the real commit in their version string instead of `HEAD-HASH`;
+  ordinary checkouts are unchanged (`CMakeModules/GetGitRevisionDescription.cmake`).
+
+## 2026-11-16
+
+### Fixed
+
+- Fusion sidebar construction no longer reads world terrain before game definitions load,
+  fixing a title-screen crash when Pixel minimap initializes first. Live minimap sizing is unchanged.
+- The Preset Character hint explains when no templates are saved and points to Custom Character.
+  Existing menu actions and hotkeys are unchanged.
+  Localized guidance is prepared with the menu text instead of rebuilt on each draw.
+- Removed roofs stay open after reload instead of returning and blocking daylight. Roof
+  post-processing touches only new generation, preserves unfinished work across saves, and waits
+  for sibling worker levels and their postprocess hooks. New buildings keep their intended roofs.
+
+## 2026-11-15
+
+### Fixed
+
+- Background map generation keeps new vehicles detached until map integration. Constructing,
+  opening or dismantling them on workers no longer changes the live map's caches; loading or
+  inserting them still refreshes lighting and visibility.
+- Concurrent string-ID lookups publish their cached integer IDs atomically. Monster flag
+  statistics use atomic counters, null-item references are per thread, and RGB cache hits copy
+  their value before releasing the cache lock.
+- NPC generation protects registry lookups, movement and ID allocation. Loading NPCs preserves
+  new reload notifications, and saving or replacing a world finishes pending lazy generation
+  before taking snapshots or clearing its state.
+- Faction validation, membership changes and iteration are synchronized. NPC faction changes
+  hold the same lock through the complete transition.
+- Shared translation objects synchronize cache updates and copies, including plural-count keys.
+- Removing nested food from vehicle cargo uses its owning part's temperature before map
+  integration, preserving freezer contents without a missing-vehicle error.
+
+## 2026-11-14
+
+### Fixed
+
+- Out-of-bubble grid tests restore the live map's original position on scope exit. Running them
+  after dimension tests no longer leaves later bionic scanners and food outside the simulated
+  area. Scanner and rot assertions, skip lists and shard membership are unchanged.
+
 ## 2026-11-10
 
 ### Fixed
