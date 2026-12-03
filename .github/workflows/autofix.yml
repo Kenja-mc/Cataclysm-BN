@@ -5,6 +5,7 @@ on:
     paths:
       [
         "**.json",
+        ".github/workflows/autofix.yml",
         "**.cpp",
         "**.hpp",
         "**.h",
@@ -26,9 +27,7 @@ env:
 jobs:
   autofix:
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-slim
-    permissions:
-      contents: write
+    runs-on: ${{ github.repository == 'Kenja-mc/Cataclysm-BN' && 'ubuntu-latest' || 'ubuntu-slim' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -78,7 +77,7 @@ jobs:
         run: git restore .github
 
       - uses: autofix-ci/action@v1.3
-        if: ${{ always() }}
+        if: ${{ always() && github.repository != 'Kenja-mc/Cataclysm-BN' }}
         with:
           commit-message: "style(autofix.ci): automated formatting"
           comment: |
@@ -102,6 +101,24 @@ jobs:
             If you don't do this, your following commits will be based on the old commit, and cause **MERGE CONFLICT**.
 
             [code-style]: https://docs.cataclysmbn.org/contribute/contributing/#code-style
+
+      - name: Save fork formatting diff
+        id: fork-format
+        if: github.repository == 'Kenja-mc/Cataclysm-BN'
+        run: |
+          patch="$RUNNER_TEMP/formatting.patch"
+          git diff --binary --no-ext-diff HEAD -- > "$patch"
+          if test -s "$patch"; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload fork formatting diff
+        if: steps.fork-format.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: formatting-patch
+          path: ${{ runner.temp }}/formatting.patch
+          if-no-files-found: error
 
       - name: lint and test typescript files
         run: |

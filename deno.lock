@@ -48,6 +48,7 @@
     "jsr:@std/streams@^1.0.7": "1.0.17",
     "jsr:@std/tar@0.1.3": "0.1.3",
     "jsr:@std/text@~1.0.7": "1.0.16",
+    "jsr:@std/yaml@^1.0.10": "1.3.0",
     "jsr:@valibot/valibot@*": "0.42.1",
     "jsr:@valibot/valibot@^1.1.0": "1.1.0",
     "jsr:@zip-js/zip-js@2.7.53": "2.7.53",
@@ -237,6 +238,9 @@
     },
     "@std/text@1.0.16": {
       "integrity": "ddb9853b75119a2473857d691cf1ec02ad90793a2e8b4a4ac49d7354281a0cf8"
+    },
+    "@std/yaml@1.3.0": {
+      "integrity": "b250103854378b8b36cbff0fe95aec017d3d9ce86b489c67605180c602fb4922"
     },
     "@valibot/valibot@0.42.1": {
       "integrity": "ba0f6f7964aaeec0e4b1f793d575061f325ae6254cbb9d7ff01fb65068a0a23b"
@@ -784,6 +788,7 @@
       "jsr:@std/front-matter@^1.0.9",
       "jsr:@std/fs@^1.0.19",
       "jsr:@std/path@^1.1.2",
+      "jsr:@std/yaml@^1.0.10",
       "jsr:@valibot/valibot@^1.1.0",
       "jsr:@zip-js/zip-js@^2.8.26",
       "npm:markdown-table@3.0.4"
