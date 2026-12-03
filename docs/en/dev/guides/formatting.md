@@ -17,8 +17,10 @@ This guide explains how to format and lint code in Cataclysm: Bright Nights.
 
 ## Automated Formatting
 
-Pull requests are automatically formatted by [autofix.ci](https://autofix.ci). If your code has
-style violations, a commit will be pushed to fix them.
+Upstream pull requests use [autofix.ci](https://autofix.ci), which can push a formatting commit.
+On the Bright Nights Overhaul fork, the same job runs the formatters and uploads any changes as
+the `formatting-patch` workflow artifact instead. It does not push back to the branch. Inspect
+the patch and apply only changes relevant to the pull request.
 
 > [!TIP]
 > To avoid merge conflicts after autofix commits, either:
