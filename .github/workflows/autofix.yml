@@ -27,7 +27,7 @@ env:
 jobs:
   autofix:
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-slim
+    runs-on: ${{ github.repository == 'Kenja-mc/Cataclysm-BN' && 'ubuntu-latest' || 'ubuntu-slim' }}
 
     steps:
       - uses: actions/checkout@v4
