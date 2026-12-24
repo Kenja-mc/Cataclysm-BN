@@ -144,10 +144,10 @@ SCENARIOS = [
     },
     {
         "id": "stances",
-        "about": "Shift+X cycles walk, run, crouch and prone; the Status box shows the stance",
+        "about": "Shift+X opens the stance menu and cycles from there; the Status box shows the stance",
         "setup": "arena() ",
         "check": [
-            "Press Shift+X repeatedly and watch all four stances in the Status box and Movement row.",
+            "Press Shift+X for the stance menu, then Shift+X again to cycle; watch all four stances in the Status box and Movement row.",
             "Enter > Combat > Movement Mode Menu opens the full movement mode menu.",
         ],
     },

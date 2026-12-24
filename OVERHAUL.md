@@ -166,8 +166,9 @@ generator reports keys bound to two map actions.
 you have not seen yet, on your current floor. It goes around walls, closed doors, known traps and
 dangerous fields rather than through them, so open a door yourself to explore past it. It refuses to
 start while a hostile is in view, it stops like any other auto-travel (danger, or any keypress), and
-when nothing unexplored is left nearby it says "Nothing left to explore nearby." The classic scheme
-gives it no key; bind one yourself, or pick it from the Enter action menu, which lists every action.
+when nothing unexplored is left nearby it says "Nothing left to explore nearby." If a closed door is
+what blocks it, the message gives the door's direction. The classic scheme gives it no key; bind one
+yourself, or pick it from the Enter action menu, which lists every action.
 
 **Smart safe mode** (Options → Interface, on by default): safe mode, the "spotted" interruption and
 auto-explore ignore a hostile that cannot get to you soon: one that is fleeing, one that cannot move
@@ -175,15 +176,18 @@ and is not next to you, or one with no route to you within twice the safe-mode d
 behind a fence or in a sealed room; a door it can open or smash counts as open). A monster with a
 ranged or leaping attack, such as a turret or a spitter, always counts, and so does anything next
 to you. While you craft, read or wait, a noise from such a monster, or from one that is not
-hostile, does not stop you to ask "Heard …!".
+hostile, does not stop you to ask "Heard …!". Each noise remembers the monster that made it, so this
+still holds after the monster walks on or leaves the area.
 
 In the Modern control scheme, only the first blocked step prints the full "Spotted …" safe-mode
 warning. Further blocked steps repeat a short `Safe mode: ! off, ' ignore` line, because the long
 warning's repeat counter can wrap out of view. Classic keeps the upstream warning.
 
-Threat checks are lazy and cached for a turn. A group gets at most 12 route searches; unchecked
-hostiles still stop travel rather than being treated as harmless. A large sealed horde can
-therefore cause an extra safe-mode stop. Changes to passability discard the cached answers.
+Threat checks are lazy and cached for a turn. After two failed routes, the closed-in area around you
+is mapped once (up to 1,024 tiles) and later monsters outside it are ruled out without a search. A
+group gets at most 12 route searches; unchecked hostiles still stop travel rather than being treated
+as harmless. A large sealed horde can therefore cause an extra safe-mode stop. Changes to
+passability discard the cached answers.
 
 The welcome card also explains mouse selection, and a first tip suggests a starter goal: find water,
 food and a weapon, because houses usually have all three.
@@ -1302,11 +1306,11 @@ preview is faster. The 250-producer-batch case showed the native 7 minute 30 sec
 estimate without expanding a recursive plan.
 
 Smart threat checks limit fresh route work to 12 searches and reuse turn results. The native
-benchmark measured 100 sealed searches at 73.7 ms, the bounded 12-search case at 6.59 ms, and
-100 conservative over-budget stops at 607 ns. A warm monster-list scan measured 104 µs with the
-option off and 108 µs with it on. A new turn still pays for fresh routes; the warm number does
-not describe first sighting. No additional unmeasured refactor was justified by the runtime and
-menu audits.
+benchmark measured 100 sealed searches at 1.10 ms and the bounded 12-search case at 1.09 ms; before
+the closed-in area was reused they took 78.0 ms and 6.56 ms. 100 conservative over-budget stops
+measured 607 ns. A warm monster-list scan measured 104 µs with the option off and 108 µs with it on.
+A new turn still pays for fresh routes; the warm number does not describe first sighting. In the
+curses Fusion layout, a turn with 120 sealed-out zombies fell from about 28 ms to 10-12 ms.
 
 ## Fork guide
 
