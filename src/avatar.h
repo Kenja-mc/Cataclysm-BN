@@ -28,6 +28,7 @@ class monster;
 class npc;
 class map_memory;
 enum class locked_door_kind : std::uint8_t;
+struct known_locked_door;
 struct memorized_terrain_tile;
 
 namespace debug_menu
@@ -149,7 +150,7 @@ class avatar : public player
         void clear_memorized_overlay( const tripoint_abs_ms &pos );
         void clear_memorized_tile( const tripoint_abs_ms &pos );
         auto get_known_locked_door( const tripoint_abs_ms &p ) const -> locked_door_kind;
-        auto known_locked_door_positions() const -> std::vector<tripoint_abs_ms>;
+        auto known_locked_doors() const -> const std::vector<known_locked_door> &; // *NOPAD*
         auto remember_locked_door( const tripoint_abs_ms &p, bool vehicle ) -> void;
         auto forget_locked_door( const tripoint_abs_ms &p ) -> void;
         auto has_seen_container_contents( const tripoint_abs_ms &p ) const -> bool;

@@ -112,7 +112,10 @@ void map_memory::clear_memorized_tile( const tripoint_abs_ms &pos )
     sm.set_symbol( p.remainder, mm_submap::default_symbol );
     sm.set_tile( p.remainder, mm_submap::default_tile );
     sm.set_terrain_tile( p.remainder, mm_submap::default_tile );
-    sm.set_locked_door( p.remainder, locked_door_kind::none );
+    if( sm.locked_door( p.remainder ) != locked_door_kind::none ) {
+        sm.set_locked_door( p.remainder, locked_door_kind::none );
+        locked_door_index.reset();
+    }
     sm.set_container_seen( p.remainder, false );
 }
 
@@ -128,6 +131,7 @@ auto map_memory::set_locked_door( const tripoint_abs_ms &pos, const locked_door_
     const auto p = project_remain<coords::sm>( pos );
     auto &sm = get_submap( p.quotient_tripoint );
     sm.set_locked_door( p.remainder, kind );
+    locked_door_index.reset();
 }
 
 auto map_memory::clear_locked_door( const tripoint_abs_ms &pos ) -> void
@@ -135,9 +139,12 @@ auto map_memory::clear_locked_door( const tripoint_abs_ms &pos ) -> void
     set_locked_door( pos, locked_door_kind::none );
 }
 
-auto map_memory::locked_door_positions() const -> std::vector<tripoint_abs_ms>
+auto map_memory::locked_doors() const -> const std::vector<known_locked_door> & // *NOPAD*
 {
-    std::vector<tripoint_abs_ms> ret;
+    if( locked_door_index ) {
+        return *locked_door_index;
+    }
+    auto &ret = locked_door_index.emplace();
     for( const auto &entry : submaps ) {
         const shared_ptr_fast<mm_submap> &sm = entry.second;
         if( !sm || !sm->has_locked_doors() ) {
@@ -146,8 +153,8 @@ auto map_memory::locked_door_positions() const -> std::vector<tripoint_abs_ms>
         for( int y = 0; y < SEEY; y++ ) {
             for( int x = 0; x < SEEX; x++ ) {
                 const point_sm_ms p( x, y );
-                if( sm->locked_door( p ) != locked_door_kind::none ) {
-                    ret.push_back( project_combine( entry.first, p ) );
+                if( const auto kind = sm->locked_door( p ); kind != locked_door_kind::none ) {
+                    ret.push_back( { .pos = project_combine( entry.first, p ), .kind = kind } );
                 }
             }
         }
@@ -319,6 +326,7 @@ shared_ptr_fast<mm_submap> map_memory::load_submap( const tripoint_abs_sm &sm_po
     }
 
     dbg( DL::Info ) << "Loaded mm_region " << reg << " [" << project_to<coords::sm>( reg ) << "]";
+    locked_door_index.reset();
 
     shared_ptr_fast<mm_submap> ret;
 
@@ -387,6 +395,7 @@ bool map_memory::save( const tripoint_abs_ms &pos )
         regions[reg].submaps[within_reg.x()][within_reg.y()] = it.second;
     }
     submaps.clear();
+    locked_door_index.reset();
 
     const point mm_hsize_p( g_mapsize, g_mapsize );
     half_open_rectangle<point_abs_sm> rect_keep( sm_center.xy() - mm_hsize_p,
@@ -441,6 +450,7 @@ void map_memory::clear()
 {
     clear_cache();
     submaps.clear();
+    locked_door_index.reset();
     dbg( DL::Info ) << "[CLEAR] Done.";
 }
 

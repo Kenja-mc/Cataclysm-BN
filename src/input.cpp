@@ -817,11 +817,21 @@ const std::string &input_context::input_to_action( const input_event &inp ) cons
 std::vector<const input_context *> input_context::active_contexts;
 size_t input_context::context_version = 0;
 
+namespace
+{
+
+auto has_own_hints( const input_context *ctxt ) -> bool
+{
+    return ctxt != nullptr && ctxt->get_category() != "DEFAULTMODE";
+}
+
+}
+
 input_context::~input_context()
 {
     const auto was_active = get_active() == this;
     std::erase( active_contexts, this );
-    if( was_active ) {
+    if( was_active && ( has_own_hints( this ) || has_own_hints( get_active() ) ) ) {
         ++context_version;
     }
 #if defined(__ANDROID__)
@@ -880,7 +890,7 @@ void input_context::register_action( const std::string &action_descriptor,
     }
 
     registered_actions.push_back( action_descriptor );
-    if( get_active() == this ) {
+    if( get_active() == this && has_own_hints( this ) ) {
         ++context_version;
     }
     if( !name.empty() ) {
@@ -1075,12 +1085,15 @@ const std::string &input_context::handle_input( const int timeout )
 {
     ZoneScopedN( "input_context_handle_input" );
     if( get_active() != this ) {
+        const auto hints_change = has_own_hints( this ) || has_own_hints( get_active() );
         std::erase( active_contexts, this );
         active_contexts.push_back( this );
-        ++context_version;
-        if( g && g->uquit == QUIT_NO && init::is_data_loaded() &&
-            get_option<bool>( "CONTEXT_KEYHINTS" ) ) {
-            ui_manager::redraw();
+        if( hints_change ) {
+            ++context_version;
+            if( g && g->uquit == QUIT_NO && init::is_data_loaded() &&
+                get_option<bool>( "CONTEXT_KEYHINTS" ) ) {
+                ui_manager::redraw();
+            }
         }
     }
     const auto old_timeout = inp_mngr.get_timeout();
