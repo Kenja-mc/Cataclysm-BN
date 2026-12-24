@@ -287,7 +287,9 @@ Each leg ends in one of four verdicts:
 
 Without a usable model secret the workflow does not play live at all: it keeps only the first
 matching leg (`kb-classic-curses` by default), makes it a dry run with 3 turns, and says so in the
-job summary. A live leg needs one of `OPENROUTER_API_KEY` (on its own) or the pair
+job summary. An `OPENROUTER_API_KEY` that OpenRouter rejects with HTTP 401 counts as unusable; the
+run then carries an "OpenRouter key rejected" warning until the secret is rotated.
+A live leg needs one of `OPENROUTER_API_KEY` (on its own) or the pair
 `XPL_SK_AGENT` + `OC_SK_AGENT`. When only the OpenRouter key exists, the plan retargets every leg
 at the free pools: `openrouter-text` for curses, `openrouter-vision` for tiles. Dispatch filters
 still apply, so a tiles-only request checks a tiles leg. End-to-end tests and screenshots are
