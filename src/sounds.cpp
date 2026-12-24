@@ -1869,6 +1869,20 @@ static std::unordered_map<tripoint_bub_ms, sound_event> sound_markers;
 namespace
 {
 
+auto without_final_stop( std::string text ) -> std::string
+{
+    while( text.ends_with( '!' ) || text.ends_with( '.' ) ) {
+        text.pop_back();
+    }
+    return text;
+}
+
+auto has_known_source( const sound_event &noise ) -> bool
+{
+    const auto never_set = weak_ptr_fast<monster>();
+    return noise.source.owner_before( never_set ) || never_set.owner_before( noise.source );
+}
+
 auto harmless_noise( const sound_event &noise, Character &who ) -> bool
 {
     if( !get_option<bool>( "SMART_SAFEMODE" ) || !who.is_avatar() ) {
@@ -1878,9 +1892,13 @@ auto harmless_noise( const sound_event &noise, Character &who ) -> bool
     if( !interruptible ) {
         return true;
     }
-    const auto *mon = std::as_const( *g ).critter_at<monster>( noise.origin );
-    return mon != nullptr && ( mon->attitude_to( who ) != Attitude::A_HOSTILE ||
-                               !smart_safemode::can_reach_soon( *mon, *who.as_avatar() ) );
+    if( !has_known_source( noise ) ) {
+        return false;
+    }
+    const auto mon = noise.source.lock();
+    const auto left_the_area = mon == nullptr;
+    return left_the_area || mon->attitude_to( who ) != Attitude::A_HOSTILE ||
+           !smart_safemode::can_reach_soon( *mon, *who.as_avatar() );
 }
 
 auto hears_nothing( const Character &who ) -> bool
@@ -1929,6 +1947,11 @@ void sounds::sound( const sound_event &soundevent )
     auto temp_se = soundevent;
     if( temp_se.monster_ambience && !creature_ambience_allowed() ) {
         return;
+    }
+    if( temp_se.from_monster && temp_se.source.expired() ) {
+        if( const auto *mon = std::as_const( *g ).critter_at<monster>( temp_se.origin ) ) {
+            temp_se.source = g->shared_from( *mon );
+        }
     }
     // Make sure our sound came from a valid inbounds location.
     auto &map = get_map();
@@ -2830,8 +2853,7 @@ void sounds::process_sound_markers( Character *who )
                         !element.sound.monster_ambience &&
                         !get_safemode().is_sound_safe( element.sound.description, distance_to_sound ) &&
                         !harmless_noise( element.sound, *who ) ) {
-                        const std::string final_description = ensure_punctuation( description, '!' );
-                        const std::string query = string_format( _( "Heard %s!" ), final_description );
+                        const auto query = string_format( _( "Heard %s!" ), without_final_stop( description ) );
                         g->cancel_activity_or_ignore_query( distraction_type::noise, query );
                     }
                 }

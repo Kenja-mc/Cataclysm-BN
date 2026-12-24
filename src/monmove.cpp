@@ -2014,6 +2014,7 @@ void monster::footsteps( const tripoint_bub_ms &p )
     se.from_npc = false;
     se.from_player = false;
     se.monfaction = monster_faction;
+    se.source = g->shared_from( *this );
 
     sounds::sound( se );
     return;
