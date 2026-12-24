@@ -131,6 +131,7 @@ def test_footsteps_behind_walls_do_not_interrupt_waiting(g):
             "M:set_furn_at(p, FurnId.new('f_null'):int_id()) "
             "local cr=gapi.get_creature_at(p) if cr and not cr:is_avatar() then park(cr) end end end out('ok')"
         ) == ["ok"]
+        assert smart.lua("for _,cr in ipairs(gapi.get_all_monsters()) do cr:set_hp(0) end out('ok')") == ["ok"]
         settle(smart)
         assert smart.lua(
             "for _,cr in ipairs(gapi.get_all_monsters()) do cr:set_moves(-1000000000) end WALKERS={} "
