@@ -2,8 +2,10 @@
 """List comments in fork-owned code.
 
 Fork-owned code is every file the fork added over ``--base`` plus every line the fork added to a
-file that already exists in ``--base``. Every comment line is printed as ``path:line: text``; the
-count goes to stderr and the exit status is 1 when at least one comment is found.
+file that already exists in ``--base``. A line that the tip of ``--base`` carries in the same file
+is upstream's, so cherry-picked fixes keep their comments. Every comment line is printed as
+``path:line: text``; the count goes to stderr and the exit status is 1 when at least one comment is
+found.
 
 ``--list`` prints the files that would be scanned, ``--self-check`` runs the per-language scanners
 against generated fixtures and needs no git checkout.
@@ -484,6 +486,13 @@ def owned_targets(base):
     return targets
 
 
+def _upstream_lines(base, rel):
+    try:
+        return set(_git("show", f"{base}:{rel}").splitlines())
+    except subprocess.CalledProcessError:
+        return set()
+
+
 def _read(rel):
     path = ROOT / rel
     if not path.is_file():
@@ -671,7 +680,14 @@ def main(argv=None):
         if args.list:
             print(f"{rel}\t{'all' if only is None else 'partial'}")
             continue
-        for row, text in scan_source(lang, src, only):
+        found = scan_source(lang, src, only)
+        if not found:
+            continue
+        lines = src.splitlines()
+        upstream = _upstream_lines(args.base, rel)
+        for row, text in found:
+            if lines[row - 1] in upstream:
+                continue
             print(f"{rel}:{row}: {text}")
             total += 1
     if args.list:
