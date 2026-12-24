@@ -1,16 +1,19 @@
 #include "auto_explore.h"
 
 #include <algorithm>
+#include <optional>
 #include <ranges>
 #include <vector>
 
 #include "avatar.h"
 #include "game_constants.h"
+#include "line.h"
 #include "map/map.h"
 #include "messages.h"
 #include "monster.h"
 #include "point.h"
 #include "smart_safemode.h"
+#include "string_formatter.h"
 #include "translations.h"
 #include "trap.h"
 
@@ -33,9 +36,17 @@ auto default_known( const avatar &you, const tripoint_bub_ms &p ) -> bool
     return you.sees( p ) || you.has_memorized_tile_for_autodrive( bub_to_abs( p ) );
 }
 
+auto is_closed_door( const map &here, const tripoint_bub_ms &p ) -> bool
+{
+    return !here.passable( p ) && here.has_flag( "DOOR", p );
 }
 
-auto frontiers( const frontier_options &opts, const size_t count ) -> std::vector<tripoint_bub_ms>
+struct survey {
+    std::vector<tripoint_bub_ms> frontiers;
+    std::optional<tripoint_bub_ms> closed_door;
+};
+
+auto survey_from( const frontier_options &opts, const size_t count ) -> survey
 {
     auto &here = opts.here;
     const auto &you = opts.you;
@@ -46,10 +57,11 @@ auto frontiers( const frontier_options &opts, const size_t count ) -> std::vecto
     auto visited = std::vector<bool>( static_cast<size_t>( side * side ), false );
     const auto index = [&]( const tripoint_bub_ms & p ) { return static_cast<size_t>( ( p.y() - start.y() + opts.max_dist ) * side + ( p.x() - start.x() + opts.max_dist ) ); };
 
-    auto found = std::vector<tripoint_bub_ms>();
+    auto result = survey{};
+    auto doors = std::vector<tripoint_bub_ms>();
     auto queue = std::vector<tripoint_bub_ms> { start };
     visited[index( start )] = true;
-    for( auto head = size_t{ 0 }; head < queue.size() && found.size() < count; ++head ) {
+    for( auto head = size_t{ 0 }; head < queue.size() && result.frontiers.size() < count; ++head ) {
         const auto cur = queue[head];
         auto touches_unknown = false;
         for( const tripoint &delta : eight_horizontal_neighbors ) {
@@ -58,18 +70,40 @@ auto frontiers( const frontier_options &opts, const size_t count ) -> std::vecto
                 continue;
             }
             touches_unknown = touches_unknown || !known( next );
-            if( square_dist( start, next ) > opts.max_dist || visited[index( next )] ||
-                !known( next ) || blocked( here, you, next ) ) {
+            if( square_dist( start, next ) > opts.max_dist || visited[index( next )] || !known( next ) ) {
+                continue;
+            }
+            if( blocked( here, you, next ) ) {
+                if( is_closed_door( here, next ) ) {
+                    doors.push_back( next );
+                }
                 continue;
             }
             visited[index( next )] = true;
             queue.push_back( next );
         }
         if( touches_unknown && cur != start ) {
-            found.push_back( cur );
+            result.frontiers.push_back( cur );
         }
     }
-    return found;
+    const auto leads_further = [&]( const tripoint_bub_ms & door ) {
+        return std::ranges::any_of( eight_horizontal_neighbors, [&]( const tripoint & delta ) {
+            const auto beyond = door + delta;
+            return here.inbounds( beyond ) && square_dist( start, beyond ) <= opts.max_dist &&
+                   !visited[index( beyond )] && ( !known( beyond ) || !blocked( here, you, beyond ) );
+        } );
+    };
+    if( const auto door = std::ranges::find_if( doors, leads_further ); door != doors.end() ) {
+        result.closed_door = *door;
+    }
+    return result;
+}
+
+}
+
+auto frontiers( const frontier_options &opts, const size_t count ) -> std::vector<tripoint_bub_ms>
+{
+    return survey_from( opts, count ).frontiers;
 }
 
 auto nearest_frontier( const frontier_options &opts ) -> std::optional<tripoint_bub_ms>
@@ -104,9 +138,14 @@ auto handle( avatar &you ) -> void
         add_msg( m_info, _( "You can't explore with enemies in sight." ) );
         return;
     }
-    if( !set_route_to_frontier( { .you = you, .here = get_map() } ) ) {
-        add_msg( m_info, _( "Nothing left to explore nearby." ) );
+    const auto opts = frontier_options{ .you = you, .here = get_map(), .is_known = {} };
+    if( set_route_to_frontier( opts ) ) {
+        return;
     }
+    const auto door = survey_from( opts, 1 ).closed_door;
+    add_msg( m_info, door ? string_format( _( "Nothing left to explore nearby without opening the closed door to the %s." ),
+                                           direction_name( direction_from( you.bub_pos(), *door ) ) ) :
+             _( "Nothing left to explore nearby." ) );
 }
 
 }

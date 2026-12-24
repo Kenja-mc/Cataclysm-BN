@@ -16,6 +16,28 @@ def test_auto_explore(g):
     assert "Auto-move canceled" not in g.screen(), g.screen()
 
 
+def test_auto_explore_points_at_the_closed_door(g):
+    arena(g)
+    assert g.lua("for _,m in ipairs(gapi.get_all_monsters()) do park(m) end "
+                 "for dx=-2,2 do for dy=-2,2 do if math.max(math.abs(dx),math.abs(dy))==2 then "
+                 "M:set_ter_at(here(dx,dy), TerId.new('t_wall'):int_id()) end end end "
+                 "M:set_ter_at(here(2,0), TerId.new('t_door_c'):int_id()) out('ok')") == ["ok"]
+    settle(g)
+    start = bub_pos(g)
+    g.keys("n", delay=0.8)
+    assert newest_message_has(g, "closed door to the east"), g.screen()
+    assert bub_pos(g) == start, "auto-explore must not open or walk through the door:\n" + g.screen()
+
+    assert g.lua("M:set_ter_at(here(2,0), TerId.new('t_wall'):int_id()) out('ok')") == ["ok"]
+    settle(g)
+    g.keys("n", delay=0.8)
+    assert newest_message_has(g, "Nothing left to explore nearby."), g.screen()
+
+
+def newest_message_has(g, text):
+    return g.lua(f"local t=gapi.get_messages(1) out(t[#t].text:find('{text}',1,true)~=nil)") == ["true"]
+
+
 def test_wasd_movement(g):
     arena(g)
     steps = {"d": (1, 0), "a": (-1, 0), "s": (0, 1), "w": (0, -1),
@@ -93,6 +115,7 @@ def zombie_hp(g):
 
 TESTS = [
     test_auto_explore,
+    test_auto_explore_points_at_the_closed_door,
     test_wasd_movement,
     test_wait_keeps_position,
     test_blocked_step_says_why,
