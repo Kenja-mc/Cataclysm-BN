@@ -1874,6 +1874,10 @@ auto harmless_noise( const sound_event &noise, Character &who ) -> bool
     if( !get_option<bool>( "SMART_SAFEMODE" ) || !who.is_avatar() ) {
         return false;
     }
+    const auto interruptible = who.activity || who.has_distant_destination();
+    if( !interruptible ) {
+        return true;
+    }
     const auto *mon = std::as_const( *g ).critter_at<monster>( noise.origin );
     return mon != nullptr && ( mon->attitude_to( who ) != Attitude::A_HOSTILE ||
                                !smart_safemode::can_reach_soon( *mon, *who.as_avatar() ) );

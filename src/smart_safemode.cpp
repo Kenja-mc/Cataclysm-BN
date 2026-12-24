@@ -7,6 +7,7 @@
 #include <mutex>
 #include <optional>
 #include <ranges>
+#include <set>
 #include <string_view>
 #include <tuple>
 #include <vector>
@@ -34,17 +35,26 @@ auto reaches_without_route( const mtype_special_attack &atk ) -> bool
            !std::ranges::contains( adjacent_only, std::string_view( atk->id ) );
 }
 
+using tile_set = std::set<tripoint_bub_ms>;
+
+struct player_enclosure {
+    int failed_routes = 0;
+    std::optional<tile_set> tiles;
+};
+
 struct reach_cache {
     time_point turn;
     std::map<std::tuple<const monster *, tripoint_bub_ms, tripoint_bub_ms,
         const pathfinding_settings *, int>, bool> answers;
+    std::map<std::tuple<tripoint_bub_ms, const pathfinding_settings *, int>, player_enclosure>
+    enclosures;
 };
 
 auto cached_reach() -> reach_cache & // *NOPAD*
 {
     static auto cache = reach_cache{};
     if( cache.turn != calendar::turn ) {
-        cache = { .turn = calendar::turn, .answers = {} };
+        cache = { .turn = calendar::turn, .answers = {}, .enclosures = {} };
     }
     return cache;
 }
@@ -55,25 +65,98 @@ auto reach_cache_mutex() -> std::mutex & // *NOPAD*
     return mutex;
 }
 
+constexpr auto desperate_bash_cost = 500;
+constexpr auto max_enclosure_tiles = std::size_t{ 1024 };
+constexpr auto failures_before_enclosure = 2;
+
+auto route_can_enter( const map &here, const tripoint_bub_ms &p,
+                      const pathfinding_settings &settings ) -> bool
+{
+    if( here.move_cost( p ) != 0 || here.veh_at( p ) ) {
+        return true;
+    }
+    const auto &terrain = here.ter( p ).obj();
+    if( ( settings.climb_cost > 0 && terrain.has_flag( TFLAG_CLIMBABLE ) ) ||
+        ( settings.allow_open_doors && ( terrain.open || here.furn( p ).obj().open ) ) ) {
+        return true;
+    }
+    const auto rating = here.bash_rating( settings.bash_strength, p );
+    return rating > 1 || ( rating == 1 && settings.max_length >= desperate_bash_cost );
+}
+
+auto links_levels( const map &here, const tripoint_bub_ms &p ) -> bool
+{
+    const auto &terrain = here.ter( p ).obj();
+    constexpr auto links = std::array{ TFLAG_GOES_DOWN, TFLAG_GOES_UP, TFLAG_RAMP, TFLAG_RAMP_UP,
+                                       TFLAG_RAMP_DOWN, TFLAG_NO_FLOOR };
+    return std::ranges::any_of( links, [&]( const auto flag ) { return terrain.has_flag( flag ); } );
+}
+
+auto find_enclosure( const tripoint_bub_ms &start,
+                     const pathfinding_settings &settings ) -> std::optional<tile_set>
+{
+    const auto &here = get_map();
+    auto seen = tile_set{ start };
+    auto inside = tile_set{ start };
+    auto frontier = std::vector<tripoint_bub_ms> { start };
+    while( !frontier.empty() ) {
+        const auto current = frontier.back();
+        frontier.pop_back();
+        if( inside.size() > max_enclosure_tiles || links_levels( here, current ) ) {
+            return std::nullopt;
+        }
+        for( const auto &p : here.points_in_radius( current, 1 ) ) {
+            if( seen.insert( p ).second && route_can_enter( here, p, settings ) ) {
+                inside.insert( p );
+                frontier.push_back( p );
+            }
+        }
+    }
+    return inside;
+}
+
+auto shut_out( const monster &mon, const avatar &you, const tile_set &inside ) -> bool
+{
+    return mon.bub_pos().z() == you.bub_pos().z() &&
+    std::ranges::none_of( get_map().points_in_radius( mon.bub_pos(), 1 ), [&]( const auto & p ) {
+        return inside.contains( p );
+    } );
+}
+
 auto route_reaches( const monster &mon, const avatar &you, const int proximity ) -> bool
 {
     const auto &source_settings = mon.get_legacy_pathfinding_settings();
     const auto key = std::make_tuple( &mon, mon.bub_pos(), you.bub_pos(), &source_settings,
                                       proximity );
+    const auto enclosure_key = std::make_tuple( you.bub_pos(), &source_settings, proximity );
     {
         std::lock_guard<std::mutex> lock( reach_cache_mutex() );
-        auto &answers = cached_reach().answers;
-        if( const auto found = answers.find( key ); found != answers.end() ) {
+        auto &cache = cached_reach();
+        if( const auto found = cache.answers.find( key ); found != cache.answers.end() ) {
             return found->second;
+        }
+        const auto enclosure = cache.enclosures.find( enclosure_key );
+        if( enclosure != cache.enclosures.end() && enclosure->second.tiles &&
+            shut_out( mon, you, *enclosure->second.tiles ) ) {
+            return false;
         }
     }
     auto settings = source_settings;
     settings.max_dist = 2 * proximity;
     settings.max_length = 4 * proximity;
     const auto reaches = !get_map().route( mon.bub_pos(), you.bub_pos(), settings ).empty();
+    auto enclosure_due = false;
     {
         std::lock_guard<std::mutex> lock( reach_cache_mutex() );
-        cached_reach().answers.emplace( key, reaches );
+        auto &cache = cached_reach();
+        cache.answers.emplace( key, reaches );
+        enclosure_due = !reaches &&
+                        ++cache.enclosures[enclosure_key].failed_routes == failures_before_enclosure;
+    }
+    if( enclosure_due ) {
+        auto tiles = find_enclosure( you.bub_pos(), settings );
+        std::lock_guard<std::mutex> lock( reach_cache_mutex() );
+        cached_reach().enclosures[enclosure_key].tiles = std::move( tiles );
     }
     return reaches;
 }
@@ -139,7 +222,9 @@ namespace smart_safemode
 auto invalidate_reach_cache() -> void
 {
     std::lock_guard<std::mutex> lock( reach_cache_mutex() );
-    cached_reach().answers.clear();
+    auto &cache = cached_reach();
+    cache.answers.clear();
+    cache.enclosures.clear();
 }
 
 auto threatens( const monster &mon, avatar &you ) -> bool
