@@ -5369,6 +5369,17 @@ static shared_ptr_fast<game::draw_callback_t> create_trail_callback(
     } );
 }
 
+namespace
+{
+
+auto sight_is_stale( const map &here, const int zlev ) -> bool
+{
+    const auto &cache = here.get_cache_ref( zlev );
+    return cache.seen_cache_dirty || cache.lightmap_dirty;
+}
+
+}
+
 void game::draw( ui_adaptor &ui )
 {
     if( test_mode ) {
@@ -5376,7 +5387,7 @@ void game::draw( ui_adaptor &ui )
     }
     ZoneScopedN( "game_draw" );
     const auto player_visibility_was_dirty = !player_visibility_cache_current() ||
-            m.get_cache_ref( u.bub_pos().z() ).seen_cache_dirty;
+            sight_is_stale( m, u.bub_pos().z() );
 
     //temporary fix for updating visibility for minimap
     ter_view_p.z() = ( u.bub_pos() + u.view_offset ).z();
@@ -6186,7 +6197,7 @@ auto game::mon_info_update() -> void
         return;
     }
 
-    mon_info_cache_dirty = false;
+    mon_info_cache_dirty = sight_is_stale( m, u.bub_pos().z() );
 
     int newseen = 0;
     const auto iProxyDist = ( safe_mode_proximity <= 0 ) ? g_max_view_distance : safe_mode_proximity;

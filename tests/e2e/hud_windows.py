@@ -264,11 +264,17 @@ def test_positions_and_collapse_survive_reload(_g):
 
 
 def test_compass_shows_a_nearby_enemy_as_soon_as_a_save_loads(_g):
-    game = hud_game("bn-e2e-hud-compass-load")
+    game = hud_game("bn-e2e-hud-compass-load", INITIAL_TIME="12")
     try:
         arena(game)
+        assert game.lua("for dx=-10,10 do for dy=-2,2 do local p=here(dx,dy) "
+                        "M:set_ter_at(p,TerId.new('t_pavement'):int_id()) "
+                        "M:set_furn_at(p,FurnId.new('f_null'):int_id()) "
+                        "M:set_ter_at(TripointBubMs.new(p.x,p.y,p.z+1),TerId.new('t_open_air'):int_id()) "
+                        "end end out('ok')") == ["ok"]
+        settle(game)
         assert game.lua("for _,m in ipairs(gapi.get_all_monsters()) do m:set_hp(0) end "
-                        "assert(gapi.place_monster_at(MonsterTypeId.new('mon_zombie'),here(3,0)))"
+                        "assert(gapi.place_monster_at(MonsterTypeId.new('mon_zombie'),here(9,0)))"
                         ":set_moves(-1000000) out('ok')") == ["ok"]
         settle(game)
         assert "Clear" not in title_row(game.screen(), "Compass")[1], game.screen()
