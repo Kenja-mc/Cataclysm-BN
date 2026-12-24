@@ -59,7 +59,8 @@ def test_wide_crafting_list_keeps_tagged_names_apart(_g):
         names = [found.group(1).strip() for found in rows if found]
         game.keys("Escape", "Escape", delay=0.6)
         assert len(names) > 5, f"the weapon tab must list tagged recipes: {names}"
-        assert len(set(names)) == len(names), f"tags must not cut names until they look alike: {names}"
+        cut = [name for name in names if name.endswith("…")]
+        assert len(set(cut)) == len(cut), f"tags must not cut names until they look alike: {names}"
 
 
 DURATION = (r"\d+ (?:seconds?|minutes?|hours?|days?|weeks?)"

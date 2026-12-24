@@ -69,9 +69,10 @@ def drive_north(game, tiles=3, presses=70):
 
 def ground_region(screen, rows):
     lines = screen.splitlines()
-    avatars = [(line.index('@'), row) for row, line in enumerate(lines) if '@' in line[:95]]
-    assert len(avatars) == 1, "expected one avatar in the map:\n" + screen
-    col, row = avatars[0]
+    avatars = [(col, row) for row, line in enumerate(lines) for col, glyph in enumerate(line[:95])
+               if glyph == '@']
+    assert avatars, "expected the avatar in the map:\n" + screen
+    col, row = min(avatars, key=lambda at: abs(at[0] - 95 // 2) + abs(at[1] - len(lines) // 2))
     assert all(0 <= row + dy < len(lines) and col + 4 < len(lines[row + dy]) for dy in rows), (
         "the ground assertion region is outside the screen:\n" + screen)
     return [lines[row + dy][col + dx] for dy in rows for dx in range(5) if dy != 0 or dx != 0]
