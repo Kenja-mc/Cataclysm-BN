@@ -50,6 +50,18 @@ def test_fusion_layout_draws_overlays_and_ruled_sidebar(_g):
         assert_fusion(game.screen())
 
 
+def test_fusion_limb_bars_line_up_in_each_column(_g):
+    with shared_game("bn-e2e-fusion", options=OPTIONS, layout="fusion", cols=160, rows=45,
+                     define=HELPERS, setup=fusion_setup) as game:
+        game.settle_screen()
+        lines = game.screen().splitlines()
+        top = next(line for line in lines if all(n in line for n in ("L ARM", "HEAD", "R ARM")))
+        bottom = next(line for line in lines if all(n in line for n in ("L LEG", "TORSO", "R LEG")))
+        for upper, lower in (("L ARM", "L LEG"), ("HEAD", "TORSO"), ("R ARM", "R LEG")):
+            starts = [re.search(name + r" +", line).end() for name, line in ((upper, top), (lower, bottom))]
+            assert starts[0] == starts[1], f"{upper} and {lower} bars must line up:\n{top}\n{bottom}"
+
+
 def test_fusion_is_the_fresh_default_and_small_screens_fall_back(_g):
     game = Game("bn-e2e-fusion-default", options=OPTIONS, layout=None, cols=160, rows=45)
     try:
@@ -273,6 +285,7 @@ TESTS = [test_around_names_who_is_in_sight,
          test_hotbar_slot_wields_its_item_and_empty_slot_is_inert,
          test_hotbar_assign_menu_stores_the_chosen_item,
          test_fusion_layout_draws_overlays_and_ruled_sidebar,
+    test_fusion_limb_bars_line_up_in_each_column,
          test_status_draws_the_limb_grid_above_stamina_and_no_body_rule,
          test_key_bar_switches_to_combat_keys_with_a_hostile_in_sight,
          test_status_names_a_bleeding_limb_in_the_needs_line,
