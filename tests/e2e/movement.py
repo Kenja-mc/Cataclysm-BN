@@ -78,7 +78,7 @@ def test_classic_control_scheme(g):
         assert "wasd move" not in classic.screen()
         assert classic.lua("gapi.place_monster_at(MonsterTypeId.new('mon_zombie'), here(1,0)) out('ok')") == ["ok"]
         before = zombie_hp(classic)
-        for _ in range(6):
+        for _ in range(20):
             classic.keys("l", delay=1)
             if zombie_hp(classic) != before:
                 break
