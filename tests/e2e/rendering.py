@@ -6,7 +6,6 @@ Captures, fixture sight answers, sprite matches and whole-frame differences rema
 """
 import argparse
 import json
-import math
 import re
 import shutil
 import subprocess
@@ -25,6 +24,9 @@ from tiles import Failure, Session, X11, capture, frame_rgb, require
 OFF = {name: "false" for name in (
     "ITEM_LAYERING", "CLIFF_SHADING", "ITEM_THUMBNAILS")}
 OFF["TILES"] = "UNDEAD_PEOPLE_BASE"
+OFF["HUD_WINDOWS"] = "false"
+NATIVE_THUMBNAILS = {**OFF, "FONT_WIDTH": "16", "FONT_HEIGHT": "32", "FONT_SIZE": "24",
+                     "TERMINAL_X": "100", "TERMINAL_Y": "36"}
 TABLES = {(-4, -6), (-1, -6), (-2, -4)}
 CLIFF_EDGES = ({(3, y) for y in range(4, 7)} | {(6, y) for y in range(4, 7)} |
                {(x, 3) for x in (4, 5)} | {(x, 7) for x in (4, 5)})
@@ -158,8 +160,7 @@ def world_grid(frame, root):
     tx, ty = info["width"], info["height"]
     width, height = frame[:2]
     map_width = width - 44 * (width // 132)
-    return {"ox": math.ceil(map_width / tx) // 2 * tx,
-            "oy": math.ceil(height / ty) // 2 * ty, "tx": tx, "ty": ty}
+    return {"ox": map_width // tx // 2 * tx, "oy": height // ty // 2 * ty, "tx": tx, "ty": ty}
 
 
 def check_world_feature(session, baseline, feature, expected, grid):
@@ -230,10 +231,10 @@ def template_positions(frame, template):
 
 def check_thumbnails(session):
     evidence = []
+    size = (2 * int(NATIVE_THUMBNAILS["FONT_WIDTH"]), int(NATIVE_THUMBNAILS["FONT_HEIGHT"]))
     for menu, keys in (("inventory", ["i"]), ("pickup", ["i", "Escape", ("Control_L", "g")])):
-        off = frame_rgb(session.launch_keyed(menu + "-off", OFF, keys))
-        on = frame_rgb(session.launch_keyed(menu + "-on", {**OFF, "ITEM_THUMBNAILS": "true"}, keys))
-        size = (2 * on[0] // 132, on[1] // 60)
+        off = frame_rgb(session.launch_keyed(menu + "-off", NATIVE_THUMBNAILS, keys))
+        on = frame_rgb(session.launch_keyed(menu + "-on", {**NATIVE_THUMBNAILS, "ITEM_THUMBNAILS": "true"}, keys))
         positions = {}
         for name in SPRITES:
             template = sprite_template(session.root, name, size)
@@ -244,9 +245,8 @@ def check_thumbnails(session):
         columns = set.intersection(*(set(x for x, _ in positions[name]) for name in SPRITES))
         require(columns, f"{menu}: ordinary, variant and corpse sprites must occupy the same row gutter")
         evidence.append({"menu": menu, "sprite_positions": positions})
-    filtered = frame_rgb(session.launch_keyed("inventory-filtered", {**OFF, "ITEM_THUMBNAILS": "true"},
+    filtered = frame_rgb(session.launch_keyed("inventory-filtered", {**NATIVE_THUMBNAILS, "ITEM_THUMBNAILS": "true"},
                                             ["i", "slash", "r", "o", "c", "k", "Return"]))
-    size = (2 * filtered[0] // 132, filtered[1] // 60)
     require(template_positions(filtered, sprite_template(session.root, "rock", size)),
             "filtered inventory must keep the actual rock sprite")
     for name in SPRITES[1:]:
@@ -283,6 +283,7 @@ def main():
     finally:
         session.close()
     if failures:
+        shutil.rmtree(work / "tmux", ignore_errors=True)
         shutil.move(str(work), str(artifacts / "work"))
     else:
         shutil.rmtree(work)

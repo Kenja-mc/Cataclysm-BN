@@ -107,6 +107,12 @@ def _changed_bounds(first: tuple, second: tuple) -> tuple[int, int, int, int]:
     return left, top, right + 1, bottom + 1
 
 
+def mark_log_read(x11, trace: list) -> None:
+    for key in ("i", "Escape"):
+        trace.append({"key": key, "delay": 0.8})
+        x11.key(key, delay=0.8)
+
+
 def case_driving_dashboard(session) -> tuple[list[str], dict]:
     import tiles
 
@@ -143,7 +149,9 @@ def case_driving_dashboard(session) -> tuple[list[str], dict]:
                         shots = {}
                         phase_frames = {}
                         for phase in ("parked", "driving"):
-                            if phase == "driving":
+                            if phase == "parked":
+                                mark_log_read(x11, trace)
+                            else:
                                 for key in ("w", "x", "w", "x"):
                                     trace.append({"key": key, "delay": 0.6})
                                     x11.key(key, delay=0.6)
