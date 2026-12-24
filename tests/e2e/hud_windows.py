@@ -1,7 +1,7 @@
 import re
 
 from crafting import load_first_save
-from helpers import HELPERS, action_menu, bub_pos, save_and_quit, settle
+from helpers import HELPERS, action_menu, arena, bub_pos, save_and_quit, settle, wait_until
 from tmux_game import Game, start_new_game
 
 
@@ -263,6 +263,40 @@ def test_positions_and_collapse_survive_reload(_g):
         game.close()
 
 
+def test_compass_shows_a_nearby_enemy_as_soon_as_a_save_loads(_g):
+    game = hud_game("bn-e2e-hud-compass-load")
+    try:
+        arena(game)
+        assert game.lua("for _,m in ipairs(gapi.get_all_monsters()) do m:set_hp(0) end "
+                        "assert(gapi.place_monster_at(MonsterTypeId.new('mon_zombie'),here(3,0)))"
+                        ":set_moves(-1000000) out('ok')") == ["ok"]
+        settle(game)
+        assert "Clear" not in title_row(game.screen(), "Compass")[1], game.screen()
+        save_and_quit(game)
+        load_first_save(game)
+        assert wait_until(lambda: "Clear" not in title_row(game.screen(), "Compass")[1], timeout=3), \
+            "the first frame after a load must show the zombie in plain sight:\n" + game.screen()
+    finally:
+        game.close()
+
+
+def test_limb_bars_share_a_column_and_the_log_title_marks_its_cut(_g):
+    game = hud_game("bn-e2e-hud-alignment")
+    try:
+        arena(game)
+        assert game.lua("gapi.add_msg('Something quite long happened somewhere far away') out('ok')") == ["ok"]
+        settle(game)
+        screen = game.screen()
+        bars = [re.search(r"│ (?:HEAD|TORSO|[LR] ARM|[LR] LEG) +", line) for line in screen.splitlines()]
+        ends = {found.end() for found in bars if found}
+        assert sum(found is not None for found in bars) == 6 and len(ends) == 1, \
+            "all six limb bars must start in one column:\n" + screen
+        title = title_row(screen, "Log")[1]
+        assert re.search(r"Something quite long \w*…", title), "a cut log headline must end with an ellipsis:\n" + screen
+    finally:
+        game.close()
+
+
 def test_sidebar_options_toggles_a_window_without_a_mouse(_g):
     game = hud_game("bn-e2e-hud-menu")
     try:
@@ -444,6 +478,8 @@ def test_grouped_fresh_default_uses_the_same_windows(_g):
 TESTS = [
     test_collapse_restore_drag_and_needs,
     test_positions_and_collapse_survive_reload,
+    test_compass_shows_a_nearby_enemy_as_soon_as_a_save_loads,
+    test_limb_bars_share_a_column_and_the_log_title_marks_its_cut,
     test_sidebar_options_toggles_a_window_without_a_mouse,
     test_small_terminal_keeps_the_avatar_and_left_clamp,
     test_window_order_raises_and_persists,

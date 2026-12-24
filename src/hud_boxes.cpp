@@ -1198,9 +1198,13 @@ auto limbs_content( const avatar &you, const std::string &icons ) -> content
     };
     out.icon_width = icons == "nerd" && icon_font::bundled ? 3 : 0;
     auto wounded = 0;
-    for( const auto &bp : you.get_all_body_parts( true ) ) {
+    const auto limbs = you.get_all_body_parts( true );
+    const auto label_width = [&]( const auto & bp ) { return utf8_width( body_part_hp_bar_ui_text( bp ) ); };
+    const auto widest = limbs.empty() ? 0 : std::ranges::max( limbs | std::views::transform( label_width ) );
+    for( const auto &bp : limbs ) {
         const auto bar = limb_bar( you, bp );
-        auto text = body_part_hp_bar_ui_text( bp ) + " " + bar.first;
+        const auto padding = std::string( static_cast<size_t>( widest - label_width( bp ) + 1 ), ' ' );
+        auto text = body_part_hp_bar_ui_text( bp ) + padding + bar.first;
         auto color = bar.second;
         auto wound_icon_text = std::string();
         if( const auto wound = wound_for( you, bp ) ) {
@@ -1513,7 +1517,7 @@ auto log_content( const int max_inner ) -> content
         } );
     }
     out.summary = recent.empty() ? std::string( _( "No messages" ) ) :
-                  utf8_truncate( remove_color_tags( recent.back().second ), 24 );
+                  trim_by_length( remove_color_tags( recent.back().second ), 24 );
     return out;
 }
 

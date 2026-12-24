@@ -5375,7 +5375,8 @@ void game::draw( ui_adaptor &ui )
         return;
     }
     ZoneScopedN( "game_draw" );
-    const auto player_visibility_was_dirty = !player_visibility_cache_current();
+    const auto player_visibility_was_dirty = !player_visibility_cache_current() ||
+            m.get_cache_ref( u.bub_pos().z() ).seen_cache_dirty;
 
     //temporary fix for updating visibility for minimap
     ter_view_p.z() = ( u.bub_pos() + u.view_offset ).z();
