@@ -13,7 +13,6 @@
 #include "monster.h"
 #include "point.h"
 #include "smart_safemode.h"
-#include "string_formatter.h"
 #include "translations.h"
 #include "trap.h"
 
@@ -143,9 +142,13 @@ auto handle( avatar &you ) -> void
         return;
     }
     const auto door = survey_from( opts, 1 ).closed_door;
-    add_msg( m_info, door ? string_format( _( "Nothing left to explore nearby without opening the closed door to the %s." ),
-                                           direction_name( direction_from( you.bub_pos(), *door ) ) ) :
-             _( "Nothing left to explore nearby." ) );
+    if( !door ) {
+        add_msg( m_info, _( "Nothing left to explore nearby." ) );
+        return;
+    }
+    const auto side = direction_name( direction_from( you.bub_pos(), *door ) );
+    add_msg( m_info, _( "Nothing left to explore nearby without opening the closed door to the %s." ),
+             side );
 }
 
 }
