@@ -119,7 +119,7 @@ auto distance_detail( const int distance, const direction dir ) -> std::string
     if( distance == 0 ) {
         return _( "here" );
     }
-    return string_format( "%1$d %2$s", distance, direction_name_short( dir ) );
+    return string_format( "%1$d %2$s", distance, trim( direction_name_short( dir ) ) );
 }
 
 auto memorized_name( const std::string &id, const bool base ) -> std::string

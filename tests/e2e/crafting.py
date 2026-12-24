@@ -1,6 +1,7 @@
 import re
 import time
 
+from fixtures import shared_game
 from helpers import HELPERS, Game, action_menu, arena, count_at, count_carried, give, open_crafting, save_and_quit, settle, spawn, start_new_game, wait_until
 
 
@@ -48,6 +49,17 @@ def test_recraft_after_reload(g):
     g.define_lua(HELPERS)
     action_menu(g, "Craft", "Recraft last recipe")
     assert wait_until(lambda: made() == 2), g.screen()
+
+
+def test_wide_crafting_list_keeps_tagged_names_apart(_g):
+    with shared_game("bn-e2e-crafting-wide", options={"SAFEMODE": "false"}, cols=170, rows=50,
+                     define=HELPERS) as game:
+        open_crafting(game)
+        rows = [re.search(r"│ *([^│]{1,40}?) *\[parts:", line) for line in game.screen().splitlines()]
+        names = [found.group(1).strip() for found in rows if found]
+        game.keys("Escape", "Escape", delay=0.6)
+        assert len(names) > 5, f"the weapon tab must list tagged recipes: {names}"
+        assert len(set(names)) == len(names), f"tags must not cut names until they look alike: {names}"
 
 
 DURATION = (r"\d+ (?:seconds?|minutes?|hours?|days?|weeks?)"
@@ -137,6 +149,7 @@ def test_craft_parts_chain(_g):
 
 TESTS = [
     test_crafting_opens_on_content,
+    test_wide_crafting_list_keeps_tagged_names_apart,
     test_recraft_after_reload,
     test_craft_parts_chain,
 ]
