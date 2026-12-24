@@ -284,8 +284,9 @@ def test_limb_bars_share_a_column_and_the_log_title_marks_its_cut(_g):
     game = hud_game("bn-e2e-hud-alignment")
     try:
         arena(game)
-        assert game.lua("gapi.add_msg('Something quite long happened somewhere far away') out('ok')") == ["ok"]
         settle(game)
+        assert game.lua("gapi.add_msg('Something quite long happened somewhere far away') out('ok')") == ["ok"]
+        wait_until(lambda: "Something quite long" in title_row(game.screen(), "Log")[1], timeout=5)
         screen = game.screen()
         bars = [re.search(r"│ (?:HEAD|TORSO|[LR] ARM|[LR] LEG) +", line) for line in screen.splitlines()]
         ends = {found.end() for found in bars if found}
