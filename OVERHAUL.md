@@ -1223,11 +1223,12 @@ the legacy `build/src`.
 
 Each feature has its own module under `tests/e2e/` with a `TESTS` list; `run.py` is only the
 runner and registry. A test that takes the shared game `g` runs on the runner's main game. A test
-that needs other options borrows a game for its option profile from `fixtures.py`, which keeps one
-game per profile for the whole process.
+that needs other options borrows a game for its option profile from `fixtures.py`. A run keeps at most
+12 games alive, split between its processes, and closes the longest-idle ones first. Each game holds
+about 900 MB; keeping every profile alive once used 46 GB and ran the machine out of memory.
 
 ```sh
-python3 tests/e2e/run.py                 # whole suite, parallel (up to 4 processes)
+python3 tests/e2e/run.py                 # whole suite, two processes
 python3 tests/e2e/run.py --tier=smoke    # one test per module
 python3 tests/e2e/run.py --list          # every registered test, its module and recorded time
 python3 tests/e2e/run.py wasd_ jewelry   # only tests whose name contains a substring

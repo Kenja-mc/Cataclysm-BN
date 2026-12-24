@@ -212,6 +212,8 @@ pre-push or candidate-publication gate.
    Run named tests with `python3 tests/e2e/run.py <test-name ...>` while iterating. For an
    explicitly requested full local run, use `python3 tests/e2e/run.py --parallel=2` without a
    short command deadline. Do not run other heavy work alongside it: delayed input can fail tests.
+   Never raise the 12-live-game limit in `fixtures.py` or run two suites at once on this machine; that
+   exhausted 60 GB on 2026-12-24 and the kernel killed the owner's terminal.
 
    `bin/playtest-container.sh e2e [test-name ...]` runs the same suite inside an unprivileged
    bubblewrap container with a private HOME and `/tmp` and no network, and

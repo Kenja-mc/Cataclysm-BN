@@ -3,7 +3,7 @@
 
 Each feature module exposes its own `TESTS`. A test that takes `g` runs on the runner's
 main game; a test that needs other options borrows the game for its option profile from
-fixtures.py, which keeps one game per profile for the whole process.
+fixtures.py, which keeps the most recently used games alive.
 
   python3 tests/e2e/run.py                    whole suite, parallel when the machine allows
   python3 tests/e2e/run.py <substring>...      only tests whose name contains one of these
@@ -32,7 +32,7 @@ from contextlib import nullcontext
 from pathlib import Path
 from subprocess import CalledProcessError
 
-from fixtures import shared_game
+from fixtures import LIVE_GAMES_PER_RUN, shared_game
 from helpers import HELPERS, settle
 from tmux_game import (Game, close_owned_games, install_signal_handlers, on_cleanup,
                        on_shutdown, remove_cleanup_hook, remove_shutdown_hook, start_new_game)
@@ -414,7 +414,8 @@ def run_parallel(count, forward):
             process = subprocess.Popen(
                 [sys.executable, __file__, f"--shard={index}/{count}", f"--durations={durations}", *forward],
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
-                env={**os.environ, "BN_E2E_SHARD_CHILD": "1"})
+                env={**os.environ, "BN_E2E_SHARD_CHILD": "1",
+                     "BN_E2E_LIVE_GAMES": str(LIVE_GAMES_PER_RUN // count)})
             processes[index] = (process, durations)
 
             def pump(shard, stream=process.stdout):
@@ -457,12 +458,15 @@ def default_setup(game):
     assert game.lua("gapi.get_avatar():set_mutation(MutationBranchId.new('DEBUG_STORAGE')) out('ok')") == ["ok"]
 
 
+MAX_PROCESSES = 4
+
+
 def default_parallel():
-    return min(4, max(1, (os.cpu_count() or 1) // 4))
+    return min(2, max(1, (os.cpu_count() or 1) // 4))
 
 
 def smoke_parallel():
-    return min(6, max(2, (os.cpu_count() or 1) // 2))
+    return 2
 
 
 def main():
@@ -505,6 +509,8 @@ def main():
             sys.exit("--parallel must be a positive integer")
         if count < 1:
             sys.exit("--parallel must be a positive integer")
+        if count > MAX_PROCESSES:
+            sys.exit(f"--parallel is limited to {MAX_PROCESSES}: each game holds about 900 MB")
         if count > 1:
             forward = [a for a in forward if not a.startswith("--parallel=")]
             if keep:

@@ -1,8 +1,12 @@
 import json
+import os
 import sys
 from contextlib import contextmanager
 
 from tmux_game import Game, start_new_game
+
+LIVE_GAMES_PER_RUN = 12
+MAX_LIVE_GAMES = int(os.environ.get("BN_E2E_LIVE_GAMES", LIVE_GAMES_PER_RUN // 2))
 
 _games = {}
 _borrowers = {}
@@ -22,6 +26,12 @@ def retire(game):
         if cached is game:
             del _games[key]
     game.close()
+
+
+def make_room():
+    idle = [game for game in _games.values() if game not in _borrowers]
+    for game in idle[:max(0, len(_games) - MAX_LIVE_GAMES + 1)]:
+        retire(game)
 
 
 @contextmanager
@@ -55,7 +65,10 @@ def _shared_game_once(name, options, cols, rows, keybindings, userdir, define, s
     if game in _retired:
         raise RuntimeError(f"game profile {game.name} was retired by an active borrower")
     fresh = game is None
+    if not fresh:
+        _games[key] = _games.pop(key)
     if fresh:
+        make_room()
         game = Game(name=name, cols=cols, rows=rows, options=options,
                     keybindings=keybindings, userdir=userdir, layout=layout,
                     state_path=state_path, owns_userdir=owns_userdir)
