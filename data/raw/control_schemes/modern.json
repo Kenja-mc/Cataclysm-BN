@@ -2305,10 +2305,7 @@
     "id": "TEXT.QUIT",
     "category": "default",
     "name": "Cancel text input",
-    "bindings": [
-      { "input_method": "keyboard", "key": "ESC" },
-      { "input_method": "mouse", "key": "MOUSE_BACK" }
-    ]
+    "bindings": [ { "input_method": "keyboard", "key": "ESC" }, { "input_method": "mouse", "key": "MOUSE_BACK" } ]
   },
   {
     "type": "keybinding",
@@ -2351,70 +2348,49 @@
     "id": "QUIT",
     "category": "UILIST",
     "name": "Cancel menu",
-    "bindings": [
-      { "input_method": "keyboard", "key": "ESC" },
-      { "input_method": "mouse", "key": "MOUSE_BACK" }
-    ]
+    "bindings": [ { "input_method": "keyboard", "key": "ESC" }, { "input_method": "mouse", "key": "MOUSE_BACK" } ]
   },
   {
     "type": "keybinding",
     "id": "QUIT",
     "category": "ITEM_ACTIONS",
     "name": "Cancel menu",
-    "bindings": [
-      { "input_method": "keyboard", "key": "ESC" },
-      { "input_method": "mouse", "key": "MOUSE_BACK" }
-    ]
+    "bindings": [ { "input_method": "keyboard", "key": "ESC" }, { "input_method": "mouse", "key": "MOUSE_BACK" } ]
   },
   {
     "type": "keybinding",
     "id": "QUIT",
     "category": "SPELL_SELECT",
     "name": "Cancel spell selection",
-    "bindings": [
-      { "input_method": "keyboard", "key": "ESC" },
-      { "input_method": "mouse", "key": "MOUSE_BACK" }
-    ]
+    "bindings": [ { "input_method": "keyboard", "key": "ESC" }, { "input_method": "mouse", "key": "MOUSE_BACK" } ]
   },
   {
     "type": "keybinding",
     "id": "QUIT",
     "category": "MELEE_STYLE_PICKER",
     "name": "Cancel menu",
-    "bindings": [
-      { "input_method": "keyboard", "key": "ESC" },
-      { "input_method": "mouse", "key": "MOUSE_BACK" }
-    ]
+    "bindings": [ { "input_method": "keyboard", "key": "ESC" }, { "input_method": "mouse", "key": "MOUSE_BACK" } ]
   },
   {
     "type": "keybinding",
     "id": "QUIT",
     "category": "HELP_KEYBINDINGS",
     "name": "Exit this keybinding screen",
-    "bindings": [
-      { "input_method": "keyboard", "key": "ESC" },
-      { "input_method": "mouse", "key": "MOUSE_BACK" }
-    ]
+    "bindings": [ { "input_method": "keyboard", "key": "ESC" }, { "input_method": "mouse", "key": "MOUSE_BACK" } ]
   },
   {
     "type": "keybinding",
     "id": "QUIT",
     "category": "NEW_CHAR_DESCRIPTION",
     "name": "Exit new character screen",
-    "bindings": [
-      { "input_method": "keyboard", "key": "ESC" },
-      { "input_method": "mouse", "key": "MOUSE_BACK" }
-    ]
+    "bindings": [ { "input_method": "keyboard", "key": "ESC" }, { "input_method": "mouse", "key": "MOUSE_BACK" } ]
   },
   {
     "type": "keybinding",
     "id": "QUIT",
     "category": "WORLDGEN_CONFIRM_DIALOG",
     "name": "Exit worldgen screen",
-    "bindings": [
-      { "input_method": "keyboard", "key": "ESC" },
-      { "input_method": "mouse", "key": "MOUSE_BACK" }
-    ]
+    "bindings": [ { "input_method": "keyboard", "key": "ESC" }, { "input_method": "mouse", "key": "MOUSE_BACK" } ]
   },
   {
     "type": "keybinding",
@@ -2457,10 +2433,7 @@
     "id": "QUIT",
     "category": "NPC_TRADE",
     "name": "Cancel trading",
-    "bindings": [
-      { "input_method": "keyboard", "key": "ESC" },
-      { "input_method": "mouse", "key": "MOUSE_BACK" }
-    ]
+    "bindings": [ { "input_method": "keyboard", "key": "ESC" }, { "input_method": "mouse", "key": "MOUSE_BACK" } ]
   },
   {
     "type": "keybinding",
