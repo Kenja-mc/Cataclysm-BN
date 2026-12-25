@@ -4153,15 +4153,15 @@ static window_dimensions get_window_dimensions( const catacurses::window &win,
         point pos, point size )
 {
     window_dimensions dim;
-    if( use_tiles && g && win == g->w_terrain ) {
+    if( use_tiles && g && win && win == g->w_terrain ) {
         // tiles might have different dimensions than standard font
         dim.scaled_font_size.x = tilecontext->get_tile_width();
         dim.scaled_font_size.y = tilecontext->get_tile_height();
-    } else if( map_font && g && win == g->w_terrain ) {
+    } else if( map_font && g && win && win == g->w_terrain ) {
         // map font (if any) might differ from standard font
         dim.scaled_font_size.x = map_font->width;
         dim.scaled_font_size.y = map_font->height;
-    } else if( overmap_font && g && win == g->w_overmap ) {
+    } else if( overmap_font && g && win && win == g->w_overmap ) {
         if( use_tiles && use_tiles_overmap ) {
             // tiles might have different dimensions than standard font
             dim.scaled_font_size.x = overmap_tilecontext->get_tile_width();
