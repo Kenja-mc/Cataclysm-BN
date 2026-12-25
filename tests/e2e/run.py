@@ -63,6 +63,7 @@ from river_barges import TESTS as RIVER_BARGES_TESTS
 from vehicle_box import TESTS as VEHICLE_BOX_TESTS
 from remote_vehicle import TESTS as REMOTE_VEHICLE_TESTS
 from driving_dashboard import TESTS as DRIVING_DASHBOARD_TESTS
+from click_again import TESTS as CLICK_AGAIN_TESTS
 from cursor_panning import TESTS as CURSOR_PANNING_TESTS
 from npc_palette import TESTS as NPC_PALETTE_TESTS
 from hud_sidebar import TESTS as HUD_SIDEBAR_TESTS
@@ -77,6 +78,7 @@ from aim_reticle import TESTS as AIM_RETICLE_TESTS
 from aimed_attack import TESTS as AIMED_ATTACK_TESTS
 from shot_preview import TESTS as SHOT_PREVIEW_TESTS
 from safe_click import TESTS as SAFE_CLICK_TESTS
+from customize_controls import TESTS as CUSTOMIZE_CONTROLS_TESTS
 from map_mouse import TESTS as MAP_MOUSE_TESTS
 from mouse_prompts import TESTS as MOUSE_PROMPTS_TESTS
 from inventory_mouse import TESTS as INVENTORY_MOUSE_TESTS
@@ -152,6 +154,8 @@ MODULES = [
     ("vehicle_box", VEHICLE_BOX_TESTS),
     ("remote_vehicle", REMOTE_VEHICLE_TESTS),
     ("driving_dashboard", DRIVING_DASHBOARD_TESTS),
+    ("click_again", CLICK_AGAIN_TESTS),
+    ("customize_controls", CUSTOMIZE_CONTROLS_TESTS),
     ("cursor_panning", CURSOR_PANNING_TESTS),
     ("npc_palette", NPC_PALETTE_TESTS),
     ("hud_sidebar", HUD_SIDEBAR_TESTS),
@@ -217,6 +221,8 @@ MODULE_OF = {test: name for name, tests in MODULES for test in tests}
 TESTS = [test for _, tests in MODULES for test in tests]
 
 SMOKE = [
+    "test_second_click_goes_and_opens_a_far_door",
+    "test_enter_adds_a_key_and_delete_clears_it",
     "test_death_mode_choice",
     "test_title_wordmark_visible_on_80x25",
     "test_wait_keeps_position",

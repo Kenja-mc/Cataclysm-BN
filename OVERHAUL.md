@@ -255,18 +255,22 @@ itself. Some desktop input methods claim Ctrl+Space; Ctrl+F always works.
   build only sees it when ncurses was compiled with the extended mouse protocol
   (`BUTTON8_PRESSED`); the tiles build always does, and its `tests/e2e/tiles.py side_buttons`
   check is run by hand because CI's suite is curses-only.
-- **Hover:** previews a tile in the Mouse View box without changing a locked target or its marker.
-- **Right click:** locks a hostile without attacking. On an object or door it opens the action list
-  without running an action; closing the list keeps the tile selected.
+- **Hover:** previews a tile in the Mouse View box, and the hint under it names what each button
+  does. Selecting ground or an object does not stop the preview; only a locked hostile does.
+- **Right click:** lists everything you can do with the tile, in a menu beside the pointer. Actions
+  out of reach read "go and open the door", and "walk here" is there for open ground. On a hostile
+  it locks the target without attacking, and a second right click unlocks it.
 - **Left click:** does the main action of the clicked tile next to you: opens or closes a door,
   picks up items, or examines furniture, without walking. On a hostile it attacks: an adjacent
-  melee swing, or the normal ranged aiming flow with a gun. Anywhere else it only selects the tile;
-  it never walks there. The hover hint names what a left click will do.
+  melee swing, or the normal ranged aiming flow with a gun. Anywhere else the first click selects
+  the tile and shows the path, and a second click on the same tile goes there and opens the door,
+  picks up the items or examines the furniture. With a hostile in view you take one step per click.
+  Clicking a different tile only moves the selection.
 - **Firing screen:** right click targets, the wheel cycles targets, and left click fires in Modern.
   Classic retains its upstream left-select/right-fire mapping.
-- **Keyboard movement only in Modern.** **Options → Interface → Mouse movement** is off;
-  single clicks, double clicks and distant clicks do not move the avatar, including through the
-  legacy handler when Mouse tile selection is off. Classic keeps upstream mouse movement.
+- **Keyboard movement only:** turn off **Options → Interface → Click again to go** and map clicks
+  never move the avatar. **Mouse movement** is the separate one-click walking option: off in Modern,
+  on in Classic as upstream.
 - **Safe click-to-walk**, when using a movement-enabled scheme: with Mouse tile selection and
   Safe click-to-walk on, long travel needs a second click, visible threats limit a distant click
   to one step, and a known trap/dangerous field asks for confirmation.
@@ -278,6 +282,13 @@ itself. Some desktop input methods claim Ctrl+Space; Ctrl+F always works.
 - **Scrollbar dragging** (tiles): in the shared list menus (the Enter menu, item actions and
   most pickers), holding the left button on the scrollbar and moving drags its thumb, as in Dark Days Ahead; releasing selects nothing. Clicking the track or the arrows
   still jumps or steps. The terminal build has no held-button motion, so it keeps clicks only.
+
+**Customizing.** In Modern the Escape menu starts with Options, Keybindings, Sidebar Options and the
+hotbar. In Keybindings, type part of a command, or a key such as Tab to see what uses it. Up and
+Down move the highlight, Enter or a second click adds a key and keeps the existing ones, and Delete
+clears them. The letter-based `+`, `=` and `-` still work. Sidebar Options takes clicks: one selects
+a row, a second shows or hides it or switches layout, and Space does the same. Right click a hotbar
+slot in the Fusion sidebar to change it. Escape in the item picker keeps the slot as it was.
 
 Modern list menus that used to confirm on one click now take a double click: the first click
 focuses/selects the row, and the second does exactly what Enter would, including a confirmation
@@ -1277,6 +1288,7 @@ python3 tests/e2e/tiles.py minimap --vk-icd /path/to/lvp_icd.json
 python3 tests/e2e/rendering.py --vk-icd /path/to/lvp_icd.json
 python3 tests/e2e/lighting.py --vk-icd /path/to/lvp_icd.json
 python3 tests/e2e/hud_tiles.py --vk-icd /path/to/lvp_icd.json
+python3 tests/e2e/pointer_tiles.py
 ```
 
 Run these sequentially with no other heavy work. They use private displays, saves and options;

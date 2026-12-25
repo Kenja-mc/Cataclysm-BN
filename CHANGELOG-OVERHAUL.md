@@ -4,6 +4,34 @@ Changes this fork makes on top of [Cataclysm: Bright Nights](https://github.com/
 `OVERHAUL.md` explains each feature in detail; `docs/fork/visual-changes.md` shows them.
 Upstream's own changes are in `docs/en/game/changelog`.
 
+## 2026-12-25
+
+### Added
+
+- Click again to go: in Modern the first click on a distant tile selects it and shows the path, and
+  a second click goes there and opens, picks up or examines what you clicked. A hostile in view
+  limits you to one step per click. **Options → Interface → Click again to go** turns it off.
+- Typing a key name in the Keybindings screen shows which command uses it.
+- Sidebar Options works with the mouse, and right clicking a Fusion hotbar slot changes it.
+
+### Changed
+
+- Right click lists actions for distant tiles as "go and open the door" instead of greyed-out rows,
+  in a menu beside the pointer. Right clicking a locked enemy unlocks it.
+- Selecting ground or an object no longer freezes the hover preview.
+- The hover hint says "out of reach" when your weapon cannot hit the enemy under the pointer.
+- The Keybindings screen has a highlighted row: Enter or a second click adds a key, Delete clears.
+- The Modern Escape menu starts with Options and Keybindings instead of Open Wiki.
+
+### Fixed
+
+- Clicks on HUD windows land on the window under the pointer in the tiles build. They were measured
+  in map tiles, so a click on one window could move another.
+- Clicks in the Keybindings screen pick the right row in the tiles build.
+- Adding a key to a command for one screen no longer drops the keys it already had.
+- Escape in the hotbar item picker cancels instead of clearing the slot.
+- The Delete key works in the terminal build.
+
 ## 2026-12-23
 
 ### Changed

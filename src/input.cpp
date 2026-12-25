@@ -27,6 +27,7 @@
 #include "json.h"
 #include "options.h"
 #include "output.h"
+#include "panels_utility.h"
 #include "path_info.h"
 #include "popup.h"
 #include "profile.h"
@@ -1312,6 +1313,8 @@ action_id input_context::display_menu( const bool permit_execute_action )
         ctxt.register_action( "MOUSE_MOVE" );
         ctxt.register_action( "SELECT" );
         ctxt.register_action( "SEC_SELECT" );
+        ctxt.register_action( "SCROLL_UP" );
+        ctxt.register_action( "SCROLL_DOWN" );
     }
 
     if( category != "HELP_KEYBINDINGS" ) {
@@ -1333,6 +1336,11 @@ action_id input_context::display_menu( const bool permit_execute_action )
         spopup.callbacks[v.second] = []() {
             return true;
         };
+    }
+    if( modern_scheme ) {
+        for( const auto key : { static_cast<int>( '\n' ), static_cast<int>( KEY_ENTER ), static_cast<int>( KEY_DC ) } ) {
+            spopup.callbacks[key] = []() { return true; };
+        }
     }
     const auto recalc_size = [&]( ui_adaptor & ui ) {
         int maxwidth = std::max( FULL_SCREEN_WIDTH, TERMX );
@@ -1376,6 +1384,7 @@ action_id input_context::display_menu( const bool permit_execute_action )
     static const nc_color unbound_key = c_light_red;
     // (vertical) scroll offset
     size_t scroll_offset = 0;
+    auto cursor = size_t{ 0 };
     // keybindings help
     std::string legend;
     legend += colorize( _( "Unbound keys" ), unbound_key ) + "\n";
@@ -1390,6 +1399,22 @@ action_id input_context::display_menu( const bool permit_execute_action )
         legend += string_format(
                       _( "Press %c to execute action\n" ),
                       fallback_keys.at( fallback_action::execute ) );
+    }
+    if( modern_scheme ) {
+        legend = std::string( _( "Type to find a command, or type a key such as Tab to see what uses it." ) ) + "\n" +
+                 _( "<color_light_green>Enter</color> or a second click: add a key" ) + "\n" +
+                 _( "<color_light_green>Delete</color>: clear the command's keys" ) + "\n" +
+                 _( "<color_light_green>Esc</color>: finish, then save or discard" ) + "\n" +
+                 string_format( _( "Pick by letter: <color_light_green>%c</color> add here  <color_light_green>%c</color> add everywhere  <color_light_green>%c</color> clear" ),
+                                fallback_keys.at( fallback_action::add_local ),
+                                fallback_keys.at( fallback_action::add_global ),
+                                fallback_keys.at( fallback_action::remove ) ) +
+                 ( permit_execute_action ?
+                   string_format( _( "  <color_light_green>%c</color> run" ),
+                                  fallback_keys.at( fallback_action::execute ) ) : std::string() ) + "\n" +
+                 colorize( _( "Only on this screen" ), local_key ) + "  " +
+                 colorize( _( "Everywhere" ), global_key ) + "  " +
+                 colorize( _( "Not set" ), c_dark_gray );
     }
 
     std::vector<std::string> filtered_registered_actions = org_registered_actions;
@@ -1432,14 +1457,21 @@ action_id input_context::display_menu( const bool permit_execute_action )
             }
             nc_color col;
             if( attributes.input_events.empty() ) {
-                col = unbound_key;
+                col = modern_scheme ? c_dark_gray : unbound_key;
             } else if( overwrite_default ) {
                 col = local_key;
             } else {
                 col = global_key;
             }
+            if( modern_scheme && i + scroll_offset == cursor ) {
+                col = hilite( col );
+                mvwprintz( w_help, point( 4, i + 10 ), col, std::string( legwidth, ' ' ) );
+            }
             mvwprintz( w_help, point( 4, i + 10 ), col, "%s:", get_action_name( action_id ) );
-            mvwprintz( w_help, point( 52, i + 10 ), col, "%s", get_desc( action_id ) );
+            mvwprintz( w_help, point( 52, i + 10 ), col, "%s",
+                       !modern_scheme ? get_desc( action_id ) :
+                       attributes.input_events.empty() ? std::string( _( "not set" ) ) :
+                       trunc_ellipse( get_desc( action_id ), std::max( size_t{ 1 }, legwidth - 48 ) ) );
         }
 
         // spopup.query_string() will call wnoutrefresh( w_help ), and should
@@ -1451,6 +1483,95 @@ action_id input_context::display_menu( const bool permit_execute_action )
     };
     ui.on_redraw( redraw );
 
+    const auto apply_to_row = [&]( const size_t action_index ) -> bool {
+        const std::string &action_id = filtered_registered_actions[action_index];
+
+        bool is_local = false;
+        const action_attributes &actions = inp_mngr.get_action_attributes( action_id, category, &is_local );
+        bool is_empty = actions.input_events.empty();
+        const std::string name = get_action_name( action_id );
+
+        if( status == s_remove && ( is_local || !is_empty ) ) {
+            if( !get_option<bool>( "QUERY_KEYBIND_REMOVAL" ) || query_yn( is_local &&
+                    is_empty ? _( "Reset to global bindings for %s?" ) : _( "Clear keys for %s?" ), name ) ) {
+
+                std::string category_to_access = category;
+                if( !is_local ) {
+                    category_to_access = default_context_id;
+                }
+
+                inp_mngr.remove_input_for_action( action_id, category_to_access );
+                changed = true;
+            }
+        } else if( status == s_add_global && is_local && !is_empty ) {
+            popup( _( "There are already local keybindings defined for this action, please remove them first." ) );
+        } else if( status == s_add || status == s_add_global ) {
+            const input_event new_event = query_popup()
+                                          .message( _( "New key for %s" ), name )
+                                          .allow_anykey( true )
+                                          .query()
+                                          .evt;
+
+            if( action_uses_input( action_id, new_event ) ) {
+                popup_getkey( _( "This key is already used for %s." ), name );
+                return false;
+            }
+
+            const std::string conflicts = get_conflicts( new_event );
+            const bool has_conflicts = !conflicts.empty();
+            bool resolve_conflicts = false;
+
+            if( has_conflicts ) {
+                resolve_conflicts = query_yn(
+                                        _( "This key conflicts with %s. Remove this key from the conflicting command(s), and continue?" ),
+                                        conflicts.c_str() );
+            }
+
+            if( !has_conflicts || resolve_conflicts ) {
+                if( resolve_conflicts ) {
+                    clear_conflicting_keybindings( new_event );
+                }
+
+                std::string category_to_access = category;
+                if( status == s_add_global ) {
+                    category_to_access = default_context_id;
+                    if( is_local ) {
+                        inp_mngr.remove_input_for_action( action_id, category );
+                    }
+                }
+
+                if( modern_scheme && status == s_add && !is_local ) {
+                    const auto inherited = inp_mngr.get_action_attributes( action_id, category ).input_events;
+                    for( const auto &event : inherited ) {
+                        inp_mngr.add_input_for_action( action_id, category, event );
+                    }
+                }
+                inp_mngr.add_input_for_action( action_id, category_to_access, new_event );
+                changed = true;
+            }
+        } else if( status == s_execute && permit_execute_action ) {
+            action_to_execute = look_up_action( action_id );
+            return true;
+        }
+        return false;
+    };
+    const auto keep_cursor_visible = [&]() {
+        const auto last = filtered_registered_actions.empty() ? 0 : filtered_registered_actions.size() - 1;
+        cursor = std::min( cursor, last );
+        if( cursor < scroll_offset ) {
+            scroll_offset = cursor;
+        } else if( display_height > 0 && cursor >= scroll_offset + display_height ) {
+            scroll_offset = cursor - display_height + 1;
+        }
+    };
+    const auto bound_to_phrase = [&]( const std::string & id ) {
+        return std::ranges::any_of( inp_mngr.get_action_attributes( id, category ).input_events,
+        [&]( const input_event & event ) {
+            const auto name = inp_mngr.get_keyname( event.get_first_input(), event.type );
+            return name == filter_phrase || ( filter_phrase.size() > 1 && lcequal( name, filter_phrase ) );
+        } );
+    };
+
     // do not switch IME mode now, but restore previous mode on return
     ime_sentry sentry( ime_sentry::keep );
     while( true ) {
@@ -1461,6 +1582,7 @@ action_id input_context::display_menu( const bool permit_execute_action )
             if( filter_phrase != query ) {
                 filter_phrase = query;
                 scroll_offset = 0;
+                cursor = 0;
             }
             action = ctxt.input_to_action( ctxt.get_raw_input() );
         } else {
@@ -1474,14 +1596,25 @@ action_id input_context::display_menu( const bool permit_execute_action )
         }
 
         filtered_registered_actions = filter_strings_by_phrase( org_registered_actions, filter_phrase );
+        if( modern_scheme && !filter_phrase.empty() ) {
+            auto by_key = org_registered_actions | std::views::filter( bound_to_phrase ) |
+                          std::ranges::to<std::vector>();
+            for( auto &id : filtered_registered_actions ) {
+                if( !std::ranges::contains( by_key, id ) ) {
+                    by_key.push_back( std::move( id ) );
+                }
+            }
+            filtered_registered_actions = std::move( by_key );
+        }
         if( scroll_offset > filtered_registered_actions.size() ) {
             scroll_offset = 0;
         }
 
         if( modern_scheme && action == "SELECT" &&
             ctxt.get_raw_input().type == input_event_t::mouse ) {
-            const auto mouse = ctxt.get_raw_input().mouse_pos -
-                               point( getbegx( w_help ), getbegy( w_help ) );
+            const auto pointed = ctxt.get_coordinates( w_help );
+            const auto mouse = pointed ? pointed->xy().raw() + point( getmaxx( w_help ), getmaxy( w_help ) ) / 2 :
+                               point( -1, -1 );
             if( const auto hit = scrollbar_input::click( {
             .offset = point( 0, 10 ),
                 .viewport_size = static_cast<int>( display_height ),
@@ -1490,7 +1623,18 @@ action_id input_context::display_menu( const bool permit_execute_action )
                 .scroll_to_last = false,
             }, mouse ) ) {
                 scroll_offset = static_cast<size_t>( hit->viewport_pos );
-            } else if( status != s_show ) {
+                cursor = std::clamp( cursor, scroll_offset, scroll_offset + display_height - 1 );
+            } else if( status == s_show ) {
+                const auto row = mouse.y - 10;
+                const auto index = static_cast<size_t>( std::max( 0, row ) ) + scroll_offset;
+                if( row >= 0 && row < static_cast<int>( display_height ) &&
+                    index < filtered_registered_actions.size() ) {
+                    if( index == cursor ) {
+                        raw_input_char = '\n';
+                    }
+                    cursor = index;
+                }
+            } else {
                 const auto row = mouse.y - 10;
                 const auto index = row + static_cast<int>( scroll_offset );
                 if( row >= 0 && row < static_cast<int>( display_height ) &&
@@ -1499,6 +1643,31 @@ action_id input_context::display_menu( const bool permit_execute_action )
                     raw_input_char = hotkeys[row];
                     action.clear();
                 }
+            }
+        }
+
+        if( modern_scheme && status == s_show && !filtered_registered_actions.empty() ) {
+            const auto count = filtered_registered_actions.size();
+            const auto page = std::max( size_t{ 1 }, display_height );
+            auto handled = true;
+            if( raw_input_char == '\n' || raw_input_char == KEY_ENTER || raw_input_char == KEY_DC ) {
+                status = raw_input_char == KEY_DC ? s_remove : s_add;
+                apply_to_row( cursor );
+                status = s_show;
+            } else if( action == "DOWN" || action == "SCROLL_DOWN" ) {
+                cursor = action == "DOWN" && cursor + 1 >= count ? 0 : std::min( cursor + 1, count - 1 );
+            } else if( action == "UP" || action == "SCROLL_UP" ) {
+                cursor = cursor > 0 ? cursor - 1 : action == "UP" ? count - 1 : 0;
+            } else if( action == "PAGE_DOWN" ) {
+                cursor = std::min( cursor + page, count - 1 );
+            } else if( action == "PAGE_UP" ) {
+                cursor = cursor > page ? cursor - page : 0;
+            } else {
+                handled = false;
+            }
+            if( handled ) {
+                keep_cursor_visible();
+                continue;
             }
         }
 
@@ -1574,74 +1743,7 @@ action_id input_context::display_menu( const bool permit_execute_action )
             if( action_index >= filtered_registered_actions.size() ) {
                 continue;
             }
-            const std::string &action_id = filtered_registered_actions[action_index];
-
-            // Check if this entry is local or global.
-            bool is_local = false;
-            const action_attributes &actions = inp_mngr.get_action_attributes( action_id, category, &is_local );
-            bool is_empty = actions.input_events.empty();
-            const std::string name = get_action_name( action_id );
-
-            // We don't want to completely delete a global context entry.
-            // Only attempt removal for a local context, or when there's
-            // bindings for the default context.
-            if( status == s_remove && ( is_local || !is_empty ) ) {
-                if( !get_option<bool>( "QUERY_KEYBIND_REMOVAL" ) || query_yn( is_local &&
-                        is_empty ? _( "Reset to global bindings for %s?" ) : _( "Clear keys for %s?" ), name ) ) {
-
-                    // If it's global, reset the global actions.
-                    std::string category_to_access = category;
-                    if( !is_local ) {
-                        category_to_access = default_context_id;
-                    }
-
-                    inp_mngr.remove_input_for_action( action_id, category_to_access );
-                    changed = true;
-                }
-            } else if( status == s_add_global && is_local && !is_empty ) {
-                popup( _( "There are already local keybindings defined for this action, please remove them first." ) );
-            } else if( status == s_add || status == s_add_global ) {
-                const input_event new_event = query_popup()
-                                              .message( _( "New key for %s" ), name )
-                                              .allow_anykey( true )
-                                              .query()
-                                              .evt;
-
-                if( action_uses_input( action_id, new_event ) ) {
-                    popup_getkey( _( "This key is already used for %s." ), name );
-                    status = s_show;
-                    continue;
-                }
-
-                const std::string conflicts = get_conflicts( new_event );
-                const bool has_conflicts = !conflicts.empty();
-                bool resolve_conflicts = false;
-
-                if( has_conflicts ) {
-                    resolve_conflicts = query_yn(
-                                            _( "This key conflicts with %s. Remove this key from the conflicting command(s), and continue?" ),
-                                            conflicts.c_str() );
-                }
-
-                if( !has_conflicts || resolve_conflicts ) {
-                    if( resolve_conflicts ) {
-                        clear_conflicting_keybindings( new_event );
-                    }
-
-                    // We might be adding a local or global action.
-                    std::string category_to_access = category;
-                    if( status == s_add_global ) {
-                        category_to_access = default_context_id;
-                        if( is_local ) {
-                            inp_mngr.remove_input_for_action( action_id, category );
-                        }
-                    }
-
-                    inp_mngr.add_input_for_action( action_id, category_to_access, new_event );
-                    changed = true;
-                }
-            } else if( status == s_execute && permit_execute_action ) {
-                action_to_execute = look_up_action( action_id );
+            if( apply_to_row( action_index ) ) {
                 break;
             }
             status = s_show;

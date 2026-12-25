@@ -38,6 +38,10 @@ auto move( avatar &you, map &m, const point_rel_ms &delta ) -> void;
 
 auto attack( avatar &you, map &m, const attack_options &opts ) -> std::optional<action_id>;
 
+auto locked_on_hostile( const avatar &you ) -> bool;
+
+auto can_attack( const avatar &you, const tripoint_bub_ms &p ) -> bool;
+
 auto clear() -> bool;
 
 }

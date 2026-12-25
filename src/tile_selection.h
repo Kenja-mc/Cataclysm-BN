@@ -10,6 +10,7 @@
 
 class avatar;
 class map;
+struct input_event;
 
 namespace tile_selection
 {
@@ -36,13 +37,20 @@ struct tile_actions {
     std::function<void( const tripoint_bub_ms & )> examine;
     std::function<void( const tripoint_bub_ms & )> pickup;
     std::function<void( const tripoint_bub_ms & )> butcher;
-    std::function<void( action_id )> vertical;
+    std::function<void( action_id )> move;
+    std::optional<point> anchor;
 };
 auto interact_at( avatar &you, const tripoint_bub_ms &p, const tile_actions &actions ) -> void;
 auto toggle_curtain_at( avatar &you, const tripoint_bub_ms &p ) -> void;
 auto toggle_curtain_nearby( avatar &you ) -> bool;
 auto interact_menu_at( avatar &you, const tripoint_bub_ms &p, const tile_actions &actions ) -> bool;
 auto interact_nearby( avatar &you, const tile_actions &actions ) -> bool;
+auto click_again_enabled() -> bool;
+auto go_choice( const avatar &you, const tripoint_bub_ms &p ) -> std::optional<choice>;
+auto go( avatar &you, map &m, const choice &c, const tripoint_bub_ms &p ) -> action_id;
+auto errand_pending() -> bool;
+auto run_errand( avatar &you, const tile_actions &actions ) -> void;
+auto pointer_cell( const input_event &event ) -> point;
 auto primary_choice( const avatar &you, const tripoint_bub_ms &p ) -> std::optional<choice>;
 auto has_hostile( const avatar &you, const tripoint_bub_ms &p ) -> bool;
 auto smashable_at( const avatar &you, const tripoint_bub_ms &p ) -> bool;

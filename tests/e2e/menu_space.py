@@ -3,7 +3,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from helpers import wait_until
-from menu_scrollbars import find_scrollbar, open_main_menu
+from menu_scrollbars import find_scrollbar, open_keybindings, open_main_menu
 from options_menu import bool_rows, value_at
 from tmux_game import Game
 
@@ -88,8 +88,7 @@ def test_lua_console_keeps_spaces(g):
 
 def test_keybinding_search_keeps_spaces(g):
     open_main_menu(g)
-    g.keys("4", delay=0.6)
-    g.wait_for("Keybindings", timeout=15)
+    open_keybindings(g)
     bar = find_scrollbar(g.screen())
     assert bar, "the full keybinding list must be scrollable\n" + g.screen()
     top, _, x = bar
@@ -170,13 +169,13 @@ def test_title_mouse_hover_and_click(_g):
         x, y = tab_cell(g, "Settings")
         g.hover(x + 2, y)
         g.wait_for("Autopickup")
-        assert "Unbound keys" not in g.screen(), "hover must highlight, not activate\n" + g.screen()
+        assert "Type to find a command" not in g.screen(), "hover must highlight, not activate\n" + g.screen()
         kx, ky = cell_of(g, "Keybindings")
         assert kx is not None, "the settings sub menu must be drawn\n" + g.screen()
         g.click(kx + 2, ky)
-        g.wait_for("Unbound keys", timeout=15)
+        g.wait_for("Type to find a command", timeout=15)
         g.keys("Escape", delay=0.5)
-        g.wait_gone("Unbound keys")
+        g.wait_gone("Type to find a command")
         qx, qy = tab_cell(g, "Quit")
         g.click(qx + 2, qy)
         g.wait_for("Really quit?")

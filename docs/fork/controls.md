@@ -146,8 +146,8 @@ reticle. Top-row <kbd>1</kbd>–<kbd>6</kbd> use the hotbar slots, never move yo
 | Input | On the map | In menus |
 | --- | --- | --- |
 | Hover | The Mouse View box describes the tile; the hint names what a left click would do. | Highlights the row or button under the pointer. |
-| Left click | Uses what is on a tile beside you (door, items, furniture) or attacks a hostile. Elsewhere it only selects. It never walks. Clicking your own stairs uses them. | Picks the row or button. In custom action lists the first click selects and the second acts. |
-| Right click | Selects a tile without spending time. On a hostile it locks the target; on an object it lists the object's actions. | Opens an inventory item's actions; outside a list it cancels. |
+| Left click | Uses what is on a tile beside you (door, items, furniture) or attacks a hostile. Elsewhere the first click selects and a second click goes there and uses it. Clicking your own stairs uses them. | Picks the row or button. In custom action lists the first click selects and the second acts. |
+| Right click | Lists everything you can do with the tile, near or far. On a hostile it locks the target; again unlocks it. | Opens an inventory item's actions; outside a list it cancels. |
 | Wheel | Zooms the map, Look mode and the world map. | Scrolls the list. |
 | Drag | Pans the world map (either button). | Drags a list scrollbar (tiles build). |
 | Back side button | Nothing on the map. | Does what <kbd>Esc</kbd> does: leaves the screen or answers No. |
@@ -164,7 +164,7 @@ Some screens number their choices instead of using bindings:
 | NPC dialogue | <kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd> pick a reply; <kbd>W</kbd>/<kbd>S</kbd> or the arrows move; <kbd>Enter</kbd> confirms. |
 | Item action menu | <kbd>1</kbd>–<kbd>9</kbd> pick an action; letters still work. |
 | Stance menu (<kbd>Shift</kbd>+<kbd>X</kbd>) | Walk, run, crouch and prone, each with its letter; <kbd>Shift</kbd>+<kbd>X</kbd> again cycles to the next. |
-| Hotbar | <kbd>Ctrl</kbd>+<kbd>T</kbd> assigns the slot; <kbd>1</kbd>–<kbd>6</kbd> or a click on the slot uses it. |
+| Hotbar | <kbd>Ctrl</kbd>+<kbd>T</kbd> assigns the slot; <kbd>1</kbd>–<kbd>6</kbd> or a click on the slot uses it, and a right click changes it. |
 | World page (<kbd>Shift</kbd>+<kbd>M</kbd>) | <kbd>1</kbd>–<kbd>4</kbd> or Left/Right switch tabs; <kbd>Tab</kbd> switches a tab's own pages. |
 
 <!-- BEGIN generated:screens -->

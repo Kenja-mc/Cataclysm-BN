@@ -2081,6 +2081,15 @@ void game::open_consume_item_menu()
 
 bool game::handle_action()
 {
+    const auto map_click_actions = [this]( action_id & next ) -> tile_selection::tile_actions {
+        return {
+            .examine = [this]( const tripoint_bub_ms & p ) { examine( p ); },
+            .pickup = [this]( const tripoint_bub_ms & p ) { pickup( p ); },
+            .butcher = [this]( const tripoint_bub_ms & p ) { butcher( p ); },
+            .move = [&next]( const action_id act ) { next = act; },
+            .anchor = std::nullopt
+        };
+    };
     ZoneScopedN( "handle_action" );
     std::string action;
     input_context ctxt;
@@ -2102,6 +2111,11 @@ bool game::handle_action()
             // starts destination activity after the player successfully reached his destination
             u.start_destination_activity();
             return false;
+        } else if( tile_selection::errand_pending() ) {
+            const auto before = u.moves;
+            auto errand_move = ACTION_NULL;
+            tile_selection::run_errand( u, map_click_actions( errand_move ) );
+            return u.moves != before;
         } else {
             ZoneScopedN( "handle_action_get_player_input" );
             // No auto-move, ask player for input
@@ -2244,6 +2258,11 @@ bool game::handle_action()
             if( act == ACTION_SEC_SELECT && modern && tile_selection::enabled() ) {
                 u.clear_destination();
                 destination_preview.clear();
+                if( tile_selection::click_again_enabled() && aim_reticle::pos() == mouse_target &&
+                    tile_selection::has_hostile( u, *mouse_target ) ) {
+                    aim_reticle::clear();
+                    return false;
+                }
                 if( !aim_reticle::select( u, m, *mouse_target ) ) {
                     return false;
                 }
@@ -2252,12 +2271,8 @@ bool game::handle_action()
                     return false;
                 }
                 moves_before_interaction = u.moves;
-                const auto actions = tile_selection::tile_actions{
-                    .examine = []( const tripoint_bub_ms & p ) { g->examine( p ); },
-                    .pickup = []( const tripoint_bub_ms & p ) { g->pickup( p ); },
-                    .butcher = []( const tripoint_bub_ms & p ) { g->butcher( p ); },
-                    .vertical = [&act]( const action_id vertical ) { act = vertical; }
-                };
+                auto actions = map_click_actions( act );
+                actions.anchor = tile_selection::pointer_cell( ctxt.get_raw_input() );
                 interaction_ran = tile_selection::interact_menu_at( u, *mouse_target, actions );
                 if( !interaction_ran ) {
                     return false;
@@ -2273,6 +2288,7 @@ bool game::handle_action()
             } else if( !mouse_move ) {
                 u.clear_destination();
                 destination_preview.clear();
+                const auto again = act == ACTION_SELECT && aim_reticle::pos() == mouse_target;
                 if( !aim_reticle::select( u, m, *mouse_target ) ) {
                     return false;
                 }
@@ -2290,7 +2306,13 @@ bool game::handle_action()
                     aim_reticle::clear();
                     liveview.hide();
                 } else if( modern && !tile_selection::has_hostile( u, *mouse_target ) ) {
-                    return false;
+                    const auto goal = again ? tile_selection::go_choice( u, *mouse_target ) : std::nullopt;
+                    act = goal ? tile_selection::go( u, m, *goal, *mouse_target ) : ACTION_NULL;
+                    if( act == ACTION_NULL ) {
+                        return false;
+                    }
+                    aim_reticle::clear();
+                    liveview.hide();
                 } else {
                     mouse_target.reset();
                     reticle_attack_mode = aim_reticle::attack_mode::direct;

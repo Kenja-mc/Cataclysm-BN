@@ -335,6 +335,17 @@ auto attack( avatar &you, map &m, const attack_options &opts ) -> std::optional<
     return ACTION_NULL;
 }
 
+auto locked_on_hostile( const avatar &you ) -> bool
+{
+    return reticle && hostile_at( you, *reticle ) != nullptr;
+}
+
+auto can_attack( const avatar &you, const tripoint_bub_ms &p ) -> bool
+{
+    const auto *target = hostile_at( you, p );
+    return target != nullptr && weapon_reaches( you, *target, false );
+}
+
 auto clear() -> bool
 {
     if( !reticle ) {

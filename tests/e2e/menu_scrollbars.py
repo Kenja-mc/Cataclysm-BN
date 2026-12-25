@@ -44,6 +44,12 @@ def menu_scrollbar(g, title):
     return bar
 
 
+def open_keybindings(g):
+    key = next(row.hotkey for row in menu_rows(g.screen()) if row.label == "Keybindings")
+    g.keys(key, delay=0.8)
+    g.wait_for("Type to find a command", timeout=15)
+
+
 def open_main_menu(g):
     deadline = time.time() + 20
     while "MAIN MENU" not in g.screen():
@@ -161,8 +167,7 @@ def test_options_and_keybindings_scrollbars(_g):
         close_options(g)
 
         open_main_menu(g)
-        g.keys("4", delay=0.8)
-        g.wait_for("Unbound keys", timeout=15)
+        open_keybindings(g)
         bar = find_scrollbar(g.screen())
         assert bar, "the keybindings screen should draw a list scrollbar\n" + g.screen()
         top, bottom, x = bar

@@ -23,6 +23,7 @@ auto active() -> bool;
 auto draw( const avatar &you, const catacurses::window &w_terrain ) -> void;
 
 auto clicked( avatar &you, const point &cell ) -> bool;
+auto secondary_clicked( avatar &you, const point &cell ) -> bool;
 
 auto draw_minimap( avatar &you, const catacurses::window &w ) -> void;
 auto draw_map_rule( avatar &you, const catacurses::window &w ) -> void;

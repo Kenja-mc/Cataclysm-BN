@@ -3796,7 +3796,8 @@ auto game::handle_mouseview( input_context &ctxt, std::string &action,
     const auto cursor_panning = get_option<bool>( "CURSOR_PANNING" );
     const auto edge_scroll = cursor_panning ? get_option<int>( "EDGE_SCROLL" ) : -1;
     const auto pan_timeout = edge_scroll;
-    const auto selection_locked = aim_reticle::active();
+    const auto selection_locked = tile_selection::click_again_enabled() ?
+                                  aim_reticle::locked_on_hostile( u ) : aim_reticle::active();
 
     do {
         {
@@ -3812,7 +3813,10 @@ auto game::handle_mouseview( input_context &ctxt, std::string &action,
             const auto &raw = ctxt.get_raw_input();
             const auto left = std::ranges::find( raw.sequence, MOUSE_BUTTON_LEFT ) !=
                               raw.sequence.end();
-            if( left && hud_fusion::clicked( u, map_window_cell( raw, w_terrain ) ) ) {
+            const auto right = std::ranges::find( raw.sequence, MOUSE_BUTTON_RIGHT ) !=
+                               raw.sequence.end();
+            const auto cell = map_window_cell( raw, w_terrain );
+            if( left ? hud_fusion::clicked( u, cell ) : right && hud_fusion::secondary_clicked( u, cell ) ) {
                 liveview.hide();
                 ui_manager::redraw();
                 action = "MOUSE_MOVE";
@@ -5655,7 +5659,7 @@ void game::draw_ter( const tripoint_bub_ms &center, const bool looking, const bo
     if( const auto hovered = tile_selection::hovered(); hovered && !looking &&
         u.view_offset.z() == 0 ) {
         const auto &path = tile_selection::hover_path();
-        if( get_option<bool>( "MOUSE_MOVE" ) && !path.empty() ) {
+        if( !path.empty() ) {
             draw_line( path.back(), u.bub_pos() + u.view_offset, path, true );
         }
         const auto container = std::ranges::find_if( overlays, [&]( const auto & overlay ) {
@@ -9336,7 +9340,8 @@ auto game::examine() -> action_id
             .examine = [this]( const tripoint_bub_ms & p ) { examine( p ); },
             .pickup = [this]( const tripoint_bub_ms & p ) { pickup( p ); },
             .butcher = [this]( const tripoint_bub_ms & p ) { butcher( p ); },
-            .vertical = [&deferred]( const action_id act ) { deferred = act; }
+            .move = [&deferred]( const action_id act ) { deferred = act; },
+            .anchor = std::nullopt
         };
         if( selected ) {
             tile_selection::interact_at( u, *selected, actions );
