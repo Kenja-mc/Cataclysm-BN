@@ -4,6 +4,8 @@
 // defines that clash with the constants defined in input.h (e.g. KEY_UP).
 #include "input.h"
 
+static constexpr auto game_delete_key = KEY_DC;
+
 // ncurses can define some functions as macros, but we need those identifiers
 // to be unchanged by the preprocessor, as we use them as function names.
 #define NCURSES_NOMACROS
@@ -669,6 +671,10 @@ input_event input_manager::get_input_event()
                 rval.type = input_event_t::error;
             }
         } else {
+            if( key == KEY_DC ) {
+                previously_pressed_key = game_delete_key;
+                return input_event( game_delete_key, input_event_t::keyboard );
+            }
             if( key == 127 ) { // == Unicode DELETE
                 previously_pressed_key = KEY_BACKSPACE;
                 return input_event( KEY_BACKSPACE, input_event_t::keyboard );
