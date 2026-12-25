@@ -69,15 +69,11 @@ auto add_reticle( std::vector<map_overlay::overlay> &out, const avatar &you ) ->
 
 auto add_known_locks( std::vector<map_overlay::overlay> &out, const avatar &you ) -> void
 {
-    for( const auto &abs : you.known_locked_door_positions() ) {
-        const auto kind = you.get_known_locked_door( abs );
-        if( kind == locked_door_kind::none ) {
-            continue;
-        }
+    for( const auto &door : you.known_locked_doors() ) {
         out.push_back( map_overlay::overlay{
-            .pos = abs_to_bub( abs ),
+            .pos = abs_to_bub( door.pos ),
             .kind = map_overlay::overlay_kind::known_lock,
-            .severity = static_cast<int>( kind ),
+            .severity = static_cast<int>( door.kind ),
         } );
     }
 }

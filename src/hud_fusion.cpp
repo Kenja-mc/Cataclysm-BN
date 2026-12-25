@@ -353,9 +353,12 @@ auto status_section( const catacurses::window &w, const avatar &you,
     for( auto i = 0; i < static_cast<int>( grid.size() ); ++i ) {
         const auto &bp = grid[static_cast<size_t>( i )];
         const auto at = point( 2 + ( i % 3 ) * column_step, 1 + i / 3 );
-        auto x = text( w, at, you.limb_color( bp, true, true, true ), body_part_hp_bar_ui_text( bp ) );
+        text( w, at, you.limb_color( bp, true, true, true ), body_part_hp_bar_ui_text( bp ) );
+        const auto &other = grid[static_cast<size_t>( ( i + 3 ) % 6 )];
+        const auto label_width = std::max( utf8_width( body_part_hp_bar_ui_text( bp ) ),
+                                           utf8_width( body_part_hp_bar_ui_text( other ) ) );
         const auto hp = limb_health_text( you, bp );
-        x = text( w, point( x + 1, at.y ), hp.color, hp.text );
+        const auto x = text( w, point( at.x + label_width + 1, at.y ), hp.color, hp.text );
         if( hp.pad > 0 ) {
             text( w, point( x, at.y ), c_white, std::string( static_cast<size_t>( hp.pad ), '.' ) );
         }

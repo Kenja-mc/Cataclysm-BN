@@ -4,6 +4,30 @@ Changes this fork makes on top of [Cataclysm: Bright Nights](https://github.com/
 `OVERHAUL.md` explains each feature in detail; `docs/fork/visual-changes.md` shows them.
 Upstream's own changes are in `docs/en/game/changelog`.
 
+## 2026-12-23
+
+### Changed
+
+- Turns beside a sealed-out horde cost about a third of what they did. Once two monsters find no
+  way in, the area around you is mapped once and the rest are checked against it. Monster noises
+  skip that check when there is nothing to interrupt.
+- The map is drawn once per turn instead of once more for unchanged key hints, and locked-door
+  icons come from an index instead of a scan of all map memory.
+- Auto-explore names the direction of a closed door when that door is all that stops it, instead of
+  saying only "Nothing left to explore nearby."
+- On wide screens the crafting list gives recipe names 14 more columns, so `[parts:make]` and
+  `[parts:known]` no longer cut them down to look-alikes.
+
+### Fixed
+
+- Noises from monsters that cannot reach you no longer interrupt waiting, crafting or reading. The
+  check looked for the monster where the noise was made, and most had already moved on.
+- The interruption prompt no longer doubles its punctuation ("Heard shuffling!!").
+- The compass and the AROUND list show nearby enemies on the first frame after loading a save. They
+  read "Clear" until the next turn.
+- Limb bars line up in the Fusion sidebar and the Limbs window. A cut Log headline ends with "…",
+  and search results no longer put spaces before the comma ("4 NW, seen").
+
 ## 2026-11-30
 
 ### Fixed

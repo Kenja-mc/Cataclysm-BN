@@ -218,7 +218,10 @@
     "subtype": "collection",
     "entries": [
       {
-        "distribution": [ { "item": "paperback", "count": [ 1, 2 ], "prob": 20, "variant": "novel_romance" }, { "item": "paperback", "count": [ 1, 2 ], "prob": 10, "variant": "novel_erotic" } ],
+        "distribution": [
+          { "item": "paperback", "count": [ 1, 2 ], "prob": 20, "variant": "novel_romance" },
+          { "item": "paperback", "count": [ 1, 2 ], "prob": 10, "variant": "novel_erotic" }
+        ],
         "prob": 50
       },
       {

@@ -1205,7 +1205,7 @@ def case_known_locks(session):
             "FONT_WIDTH": "8", "FONT_HEIGHT": "16", "FONT_SIZE": "16",
             "TERMINAL_X": str(columns * scale), "TERMINAL_Y": str(rows * scale),
             "TILES": "UNDEAD_PEOPLE_BASE", "SIDEBAR_POSITION": "right",
-            "MOUSE_MOVE": "false", "CURSOR_PANNING": "false",
+            "MOUSE_MOVE": "false", "CURSOR_PANNING": "false", "HUD_WINDOWS": "false",
         }
         off = session.launch(f"{label}-off", {**options, "KNOWN_LOCKED_DOOR_ICONS": "false"})
         on = session.launch(f"{label}-on", {**options, "KNOWN_LOCKED_DOOR_ICONS": "true"})

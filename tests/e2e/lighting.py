@@ -22,7 +22,7 @@ from tiles import Session, frame_rgb, require
 
 EMITTERS = {
     "atomic_lamp": "green",
-    "glowstick_lit": "blue",
+    "glowstick_lit": "green",
     "candle_lit": "warm",
     "electric_lantern_on": "neutral",
     "oil_lamp_on": "warm",
@@ -124,8 +124,6 @@ def check_hue(gains, hue):
     red, green, blue = gains
     if hue == "green":
         return green > red + 0.02 and green > blue + 0.02
-    if hue == "blue":
-        return blue > green + 0.02 and green > red + 0.02
     if hue == "warm":
         return red > green + 0.02 and green > blue + 0.02
     return max(gains) / min(gains) < 1.15

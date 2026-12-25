@@ -107,6 +107,8 @@ def test_ctrl_f_puts_the_cursor_on_a_detected_creature(_g):
         game.wait_for(PALETTE)
         game.type("zombie")
         game.wait_for(", seen")
+        assert re.search(r"\d+ [NSEW]{1,2}, seen", game.screen()), \
+            "the direction must sit right before the comma:\n" + game.screen()
         game.keys("Enter", delay=1.0)
         game.wait_gone(PALETTE)
 

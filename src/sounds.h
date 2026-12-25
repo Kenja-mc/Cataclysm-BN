@@ -16,6 +16,7 @@
 #include "coordinates.h"
 #include "calendar.h"
 #include "enum_traits.h"
+#include "memory_fast.h"
 #include "units_angle.h"
 
 class Character;
@@ -619,6 +620,7 @@ struct sound_event {
     faction_id faction = faction_id( "no_faction" );
     mfaction_str_id monfaction = mfaction_str_id( "" );
     time_point created_at;
+    weak_ptr_fast<monster> source;
 };
 
 

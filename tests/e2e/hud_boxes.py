@@ -1,6 +1,6 @@
 import re
 
-from helpers import HELPERS, action_menu, arena, bub_pos, settle
+from helpers import HELPERS, action_menu, arena, bub_pos, settle, wait_until
 from tmux_game import Game, start_new_game
 
 SKY_BODIES = "☼○☽◑◕●◐☾"
@@ -152,11 +152,16 @@ def test_readable_map_glyphs(g):
     arena(g)
     g.lua("M:set_ter_at(here(-1,-1), TerId.new('t_tree'):int_id()) M:set_ter_at(here(1,-1), TerId.new('t_tree_young'):int_id()) out('ok')")
     settle(g)
+
+    def row_above_avatar():
+        lines = g.screen().splitlines()
+        y = next((i for i, line in enumerate(lines) if "@" in line), 1)
+        return lines[y - 1]
+
+    shown = wait_until(lambda: "♣" in row_above_avatar() and "τ" in row_above_avatar(), timeout=5)
     s = g.screen()
     g.lua("M:set_ter_at(here(-1,-1), TerId.new('t_floor'):int_id()) M:set_ter_at(here(1,-1), TerId.new('t_floor'):int_id()) out('ok')")
-    y = next(i for i, line in enumerate(s.splitlines()) if "@" in line)
-    row = s.splitlines()[y - 1]
-    assert "♣" in row and "τ" in row, "\n".join(s.splitlines()[y - 2:y + 2])
+    assert shown, "both tree glyphs belong in the row above the avatar:\n" + s
 
 
 def test_stance_toggle(g):

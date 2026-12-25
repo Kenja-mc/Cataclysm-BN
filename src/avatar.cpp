@@ -307,9 +307,9 @@ auto avatar::get_known_locked_door( const tripoint_abs_ms &p ) const -> locked_d
     return player_map_memory->get_locked_door( p );
 }
 
-auto avatar::known_locked_door_positions() const -> std::vector<tripoint_abs_ms>
+auto avatar::known_locked_doors() const -> const std::vector<known_locked_door> & // *NOPAD*
 {
-    return player_map_memory->locked_door_positions();
+    return player_map_memory->locked_doors();
 }
 
 auto avatar::remember_locked_door( const tripoint_abs_ms &p, const bool vehicle ) -> void

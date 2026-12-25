@@ -917,6 +917,7 @@ const recipe *select_crafting_recipe( int &batch_size_out, Character &crafter )
     int dataHalfLines = 0;
     int dataHeight = 0;
     int item_info_width = 0;
+    int extra_name_width = 0;
     const bool highlight_unread_recipes = get_option<bool>( "HIGHLIGHT_UNREAD_RECIPES" );
     const bool enable_nested_categories = get_option<bool>( "ENABLE_NESTED_CATEGORIES" );
     const bool modern = get_option<std::string>( "CONTROL_SCHEME" ) == "modern";
@@ -991,7 +992,11 @@ const recipe *select_crafting_recipe( int &batch_size_out, Character &crafter )
                                      headHeight + subHeadHeight ) );
 
         if( isWide ) {
-            item_info_width = width - FULL_SCREEN_WIDTH - 1;
+            constexpr auto readable_info_width = 65;
+            constexpr auto part_marker_room = 14;
+            const auto spare_width = width - FULL_SCREEN_WIDTH - 1 - readable_info_width;
+            extra_name_width = std::clamp( spare_width, 0, part_marker_room );
+            item_info_width = width - FULL_SCREEN_WIDTH - 1 - extra_name_width;
             const int item_info_height = dataHeight - tailHeight;
             const point item_info( wStart + width - item_info_width, headHeight + subHeadHeight );
 
@@ -999,6 +1004,7 @@ const recipe *select_crafting_recipe( int &batch_size_out, Character &crafter )
                                              item_info );
         } else {
             item_info_width = 0;
+            extra_name_width = 0;
             w_iteminfo = {};
         }
 
@@ -1138,7 +1144,7 @@ const recipe *select_crafting_recipe( int &batch_size_out, Character &crafter )
         mvwputch( w_data, point( 0, dataHeight - 1 ), BORDER_COLOR, LINE_XXOO ); // |_
         mvwputch( w_data, point( width - 1, dataHeight - 1 ), BORDER_COLOR, LINE_XOOX ); // _|
 
-        const int max_recipe_name_width = 27;
+        const int max_recipe_name_width = 27 + extra_name_width;
         recipe_list_click_end = 1 + 1 + max_recipe_name_width + 3;
         int recmax = current.size();
 
@@ -1236,7 +1242,7 @@ const recipe *select_crafting_recipe( int &batch_size_out, Character &crafter )
                 const availability &avail = available[line];
                 // border + padding + name + padding
                 const int xpos = 1 + 1 + max_recipe_name_width + 3;
-                const int fold_width = FULL_SCREEN_WIDTH - xpos - 2;
+                const int fold_width = FULL_SCREEN_WIDTH + extra_name_width - xpos - 2;
                 const nc_color color = avail.color( true );
                 const std::string qry = trim( filterstring );
                 std::string qry_comps;

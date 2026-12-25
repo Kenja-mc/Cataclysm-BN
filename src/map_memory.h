@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -30,6 +31,11 @@ enum class locked_door_kind : std::uint8_t {
     none = 0,
     terrain = 1,
     vehicle = 2,
+};
+
+struct known_locked_door {
+    tripoint_abs_ms pos;
+    locked_door_kind kind;
 };
 
 struct memorized_tile {
@@ -301,7 +307,7 @@ class map_memory
 
         auto clear_locked_door( const tripoint_abs_ms &pos ) -> void;
 
-        auto locked_door_positions() const -> std::vector<tripoint_abs_ms>;
+        auto locked_doors() const -> const std::vector<known_locked_door> &; // *NOPAD*
 
         auto get_container_seen( const tripoint_abs_ms &pos ) -> bool;
 
@@ -312,6 +318,7 @@ class map_memory
 
     private:
         std::map<tripoint_abs_sm, shared_ptr_fast<mm_submap>> submaps;
+        mutable std::optional<std::vector<known_locked_door>> locked_door_index;
 
         std::vector<shared_ptr_fast<mm_submap>> cached;
         tripoint_abs_sm cache_pos;

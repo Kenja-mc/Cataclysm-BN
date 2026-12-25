@@ -93,7 +93,18 @@ jobs:
           has_keys=false
           has_openrouter=false
           or_only=false
-          if [ -n "${OPENROUTER_API_KEY:-}" ]; then has_openrouter=true; fi
+          skip_reason="no model key is configured as a repository secret"
+          if [ -n "${OPENROUTER_API_KEY:-}" ]; then
+            status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 20 \
+              --header "Authorization: Bearer $OPENROUTER_API_KEY" \
+              https://openrouter.ai/api/v1/key || true)
+            if [ "$status" = 401 ]; then
+              skip_reason="OpenRouter rejected OPENROUTER_API_KEY with HTTP 401; rotate that secret"
+              echo "::warning title=OpenRouter key rejected::$skip_reason"
+            else
+              has_openrouter=true
+            fi
+          fi
           if [ "$has_openrouter" = true ] \
              || { [ -n "${XPL_SK_AGENT:-}" ] && [ -n "${OC_SK_AGENT:-}" ]; }; then
             has_keys=true
@@ -112,8 +123,8 @@ jobs:
             {
               echo "### Live playtest skipped"
               echo
-              echo "The live playtest did not run: no model key is configured as a repository"
-              echo "secret. Set \`OPENROUTER_API_KEY\` (enough on its own: the free OpenRouter"
+              echo "The live playtest did not run: $skip_reason."
+              echo "Set \`OPENROUTER_API_KEY\` (enough on its own: the free OpenRouter"
               echo "pools), or \`XPL_SK_AGENT\` and \`OC_SK_AGENT\` together. The feature screenshots"
               echo "and one dry playtest leg still run when selected. The separate fork-promote"
               echo "workflow owns nightly deterministic E2E and stable promotion."
@@ -487,7 +498,7 @@ jobs:
           SCENARIO_OVERRIDE: ${{ inputs.scenario }}
           PYTHONPATH: tests/e2e
         run: |
-          set -uo pipefail
+          set +e -uo pipefail
           scenarios="${SCENARIO_OVERRIDE:-$CONTENT}"
           mkdir -p "reports/$LEG"
           worst=0
