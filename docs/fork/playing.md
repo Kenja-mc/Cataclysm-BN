@@ -246,10 +246,12 @@ Long-form write-ups should follow
   opens Butcher.
   Ctrl+WASD/QEZC physically peeks for the normal 200 moves, then returns without clearing selection.
   In Modern curses, Ctrl+C/Z are game chords. Classic keeps normal terminal signals.
-- **Mouse:** right click locks a hostile or opens an object's actions without running one;
-  closing that list keeps the selection. Hover does not replace a locked target.
-  Left click uses an adjacent door, item or furniture, attacks a hostile, or selects other tiles.
-  Default Modern clicks do not walk. Classic keeps upstream mouse behavior.
+- **Mouse:** right click lists everything you can do with a tile without running anything, or
+  locks and unlocks a hostile; closing that list keeps the selection. Hover does not replace a locked target.
+  Left click uses an adjacent door, item or furniture, or attacks a hostile. On a distant tile the
+  first click selects it and shows the path, and a second click goes there and uses it. With a
+  hostile in view you take one step per click. Turn off Options → Interface → Click again to go
+  and clicks never walk. Classic keeps upstream mouse behavior.
   A mouse's back button does what Escape does where Escape cancels: it leaves a screen, closes a
   list, answers No to a Yes/No prompt, declines to cancel an activity, or cancels a text prompt.
   It does nothing on the map and nothing on the title screen, so a stray press cannot open the

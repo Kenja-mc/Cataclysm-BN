@@ -413,7 +413,7 @@ are kept in both schemes, because the game now saves only the keys you changed. 
 lives in `data/raw/control_schemes/modern.json` on top of the untouched upstream keybindings, so
 other schemes can be added the same way. Quick stack, sort pile,
 directional attack, auto-explore and body status have no key in classic; bind them or use the Enter action
-menu. Modern groups actions under Enter, inventory and Space; right clicks select,
+menu. Modern groups actions under Enter, inventory and Space; right clicks list a tile's actions,
 Ctrl+direction peeks, Ctrl+X waits/rests, Shift+X opens the stance menu and Shift+direction
 selects a tile.
 
@@ -452,7 +452,7 @@ one early tip says that the game saves for you, since new players look for a sav
 exist. Each tip shows once per character; Options → Interface → Show first-time tips turns them off.
 
 With mouse tile selection, the hover hint names what a left click on that tile does, such as
-"left: open the door", and that a right click selects. When mouse movement is explicitly enabled,
+"left: open the door", and that a right click lists its actions. When mouse movement is explicitly enabled,
 hints name the suggested click action and its key instead.
 
 Yes/No prompts are selectable buttons. They open on **No**: move with the arrow keys (or `y`/`n`),

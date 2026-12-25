@@ -329,7 +329,7 @@ LAYERS = (
 )
 MOUSE_NOTES = (
     ("Left click", "use or attack beside you"),
-    ("Right click", "select a tile, free"),
+    ("Right click", "list a tile's actions"),
     ("Wheel", "zoom; scroll lists"),
     ("Hover", "describe the tile"),
     ("Back button", "cancel, like Esc"),
@@ -478,7 +478,7 @@ class Keyboard:
             line_y = y + 22 + index * 34
             self.add(f'<text x="{text_x}" y="{line_y}" font-size="13" font-weight="700" fill="{INK}">{esc(what)}</text>')
             self.add(f'<text x="{text_x}" y="{line_y + 16}" font-size="12.5" fill="{MUTED}">{esc(does)}</text>')
-        self.add(f'<text x="{x}" y="{y + 206}" font-size="12.5" fill="{MUTED}">Clicks never walk you.</text>')
+        self.add(f'<text x="{x}" y="{y + 206}" font-size="12.5" fill="{MUTED}">Far tile: click again to go there.</text>')
 
 
 def render_guide(classic, modern, current):

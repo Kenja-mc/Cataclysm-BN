@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Verify that clicks on HUD windows land on the window under the pointer in the tiles build."""
 import time
 
 import playtest
