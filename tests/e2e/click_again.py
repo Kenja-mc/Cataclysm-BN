@@ -124,7 +124,51 @@ def test_a_blocked_tile_says_so(_g):
         assert bub_pos(game) == start
 
 
+def test_walking_goes_around_visible_fire(_g):
+    with quiet_game("bn-e2e-again-fire") as game:
+        assert game.lua("M:add_field_at(here(2,0),FieldTypeId.new('fd_fire'):int_id(),1,"
+                        "TimeDuration.from_turns(500)) out('ok')") == ["ok"]
+        settle(game)
+        start = abs_x(game)
+        click(game, 4)
+        assert "again: walk here" in game.screen(), game.screen()
+        click(game, 4)
+        assert wait_until(lambda: "Really step into" in game.screen() or "Auto-move canceled" in game.screen()
+                          or "again:" not in game.screen(), 10), game.screen()
+        game.settle_screen()
+        assert "Really step into" not in game.screen(), \
+            "open floor surrounds the fire, so the walk must not lead into it:\n" + game.screen()
+        assert wait_until(lambda: abs_x(game) == start + 4), game.screen()
+
+
+def test_fire_filling_the_only_way_still_asks(_g):
+    with quiet_game("bn-e2e-again-corridor") as game:
+        assert game.lua("for dx=1,3 do for _,dy in ipairs({-1,1}) do "
+                        "M:set_ter_at(here(dx,dy),TerId.new('t_rock'):int_id()) end end "
+                        "for dy=-13,13 do if dy~=0 then M:set_ter_at(here(2,dy),TerId.new('t_rock'):int_id()) end end "
+                        "M:add_field_at(here(2,0),FieldTypeId.new('fd_fire'):int_id(),1,"
+                        "TimeDuration.from_turns(500)) out('ok')") == ["ok"]
+        settle(game)
+        start = abs_x(game)
+        click(game, 3)
+        click(game, 3)
+        game.wait_for("Really step into")
+        game.keys("Escape", delay=0.6)
+        assert abs_x(game) == start + 1, "declining must stop beside the fire"
+
+
+def test_bare_floor_beside_you_has_one_hint(_g):
+    with quiet_game("bn-e2e-again-floor") as game:
+        x, y = game.find("@")
+        game.hover(x + 1, y)
+        assert "click: select" in game.screen(), game.screen()
+        click(game, 1)
+        assert "again: step here" in game.screen(), game.screen()
+
+
 TESTS = [test_second_click_goes_and_opens_a_far_door, test_second_click_goes_and_picks_up,
          test_clicking_two_different_tiles_never_walks, test_second_click_takes_one_step_near_a_hostile,
          test_hover_stays_live_after_selecting_ground, test_right_click_unlocks_a_locked_enemy,
-         test_right_click_menu_walks_over, test_a_blocked_tile_says_so]
+         test_right_click_menu_walks_over, test_a_blocked_tile_says_so,
+         test_walking_goes_around_visible_fire, test_fire_filling_the_only_way_still_asks,
+         test_bare_floor_beside_you_has_one_hint]

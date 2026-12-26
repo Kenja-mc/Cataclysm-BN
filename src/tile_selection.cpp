@@ -102,8 +102,25 @@ auto bashable_field_at( const tripoint_bub_ms &p ) -> bool
 
 auto route_to( avatar &you, map &m, const tripoint_bub_ms &p ) -> std::vector<tripoint_bub_ms>
 {
-    return m.route( you.bub_pos(), p, you.get_legacy_pathfinding_settings(),
-                    you.get_legacy_path_avoid() );
+    const auto &settings = you.get_legacy_pathfinding_settings();
+    auto avoid = you.get_legacy_path_avoid();
+    auto direct = m.route( you.bub_pos(), p, settings, avoid );
+    const auto seen_danger = [&]( const tripoint_bub_ms & tile ) {
+        return tile != p && g->is_dangerous_tile( tile ) && you.sees( tile );
+    };
+    if( std::ranges::none_of( direct, seen_danger ) ) {
+        return direct;
+    }
+    constexpr auto detour_margin = 10;
+    const auto reach = square_dist( you.bub_pos().xy(), p.xy() ) + detour_margin;
+    for( const auto &tile : m.points_in_radius( you.bub_pos(), reach ) ) {
+        if( m.inbounds( tile ) && seen_danger( tile ) ) {
+            avoid.insert( tile );
+        }
+    }
+    auto detour = m.route( you.bub_pos(), p, settings, avoid );
+    const auto worth_walking = !detour.empty() && detour.size() <= direct.size() + 2 * detour_margin;
+    return worth_walking ? detour : direct;
 }
 
 auto confirm_hint( const size_t n ) -> std::string
@@ -952,7 +969,7 @@ auto hover( avatar &you, map &m, const std::optional<tripoint_bub_ms> &p ) -> vo
                 const auto danger = goal->travel && dangerous_dest( m, you, *p );
                 hovered_hint = string_format( _( "again: %s" ),
                                               danger ? std::string( _( "walk into danger" ) ) : go_label( *goal ) );
-            } else if( goal ) {
+            } else if( goal && ( !in_reach || !actions.empty() ) ) {
                 hovered_hint = string_format( _( "left: select; %s" ), right );
             } else if( !actions.empty() ) {
                 hovered_hint = right;
