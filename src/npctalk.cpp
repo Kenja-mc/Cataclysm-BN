@@ -2421,6 +2421,10 @@ talk_topic dialogue::opt( dialogue_window &d_win, const std::string &npc_name,
         response_lines.push_back( responses[i].create_option_line( *this, label_for( i ) ) );
     }
     auto selected_response = size_t{ 0 };
+    const auto says_goodbye = [this]( const talk_response & reply ) {
+        return reply.success.next_topic.id == "TALK_DONE" && reply.trial.calc_chance( *this ) >= 100 &&
+               reply.get_consequences( *this ) == std::set<dialogue_consequence> { dialogue_consequence::none };
+    };
 
 #if defined(__ANDROID__)
     input_context ctxt( "DIALOGUE_CHOOSE_RESPONSE" );
@@ -2482,7 +2486,10 @@ talk_topic dialogue::opt( dialogue_window &d_win, const std::string &npc_name,
             if( st.id != "TALK_NONE" ) {
                 return st;
             }
-            if( ch == KEY_ENTER || ch == '\n' || ch == '\r' ) {
+            if( modern && ch == KEY_ESCAPE ) {
+                const auto goodbye = std::ranges::find_if( responses, says_goodbye );
+                ch = goodbye == responses.end() ? -1 : static_cast<int>( goodbye - responses.begin() );
+            } else if( ch == KEY_ENTER || ch == '\n' || ch == '\r' || ( modern && ch == ' ' ) ) {
                 ch = static_cast<int>( selected_response );
             } else {
                 ch = index_for( ch );
