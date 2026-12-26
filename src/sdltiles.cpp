@@ -134,6 +134,7 @@ static int WindowHeight;       //Height of the actual window, not the curses win
 // the actual input value (key pressed, mouse button clicked, ...)
 // This value is finally returned by input_manager::get_input_event.
 static input_event last_input;
+static auto latest_mouse_press = mouse_press{};
 
 static constexpr int ERR = -1;
 static int inputdelay;         //How long getch will wait for a character to be typed
@@ -3529,7 +3530,16 @@ static void CheckMessages()
 
                     // Only monitor motion when cursor is visible
                     last_input = input_event( MOUSE_MOVE, input_event_t::mouse );
+                } else if( ev.motion.state != 0 ) {
+                    last_input = input_event( MOUSE_MOVE, input_event_t::mouse );
                 }
+                break;
+
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                latest_mouse_press = {
+                    .pos = point( static_cast<int>( ev.button.x ), static_cast<int>( ev.button.y ) ),
+                    .count = latest_mouse_press.count + 1
+                };
                 break;
 
             case SDL_EVENT_MOUSE_BUTTON_UP:
@@ -4206,6 +4216,8 @@ window_dimensions get_window_dimensions( point pos, point size )
 {
     return get_window_dimensions( {}, pos, size );
 }
+
+auto last_mouse_press() -> mouse_press { return latest_mouse_press; }
 
 auto get_sdl_display_buffer_size() -> point
 {

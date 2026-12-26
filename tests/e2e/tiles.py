@@ -926,13 +926,15 @@ def case_overmap(session):
     state_path.write_text(json.dumps(state))
     add_keybinding(session, "quicksave", "F6")
     checks, observations = [], {}
-    for scale, columns, rows in ((1, 166, 60), (2, 90, 30)):
-        label = f"overmap-{scale}x"
+    for scale, columns, rows, cursor, tile_map in ((1, 166, 60, "show", True), (2, 90, 30, "show", True),
+                                                   (1, 166, 60, "hide", True), (1, 166, 60, "show", False)):
+        label = f"overmap-{scale}x" + ("-hidden" if cursor == "hide" else "") + ("" if tile_map else "-text")
         options = {
             "CONTROL_SCHEME": "modern", "SCALING_FACTOR": str(scale),
             "FONT_WIDTH": "8", "FONT_HEIGHT": "16", "FONT_SIZE": "16",
             "TERMINAL_X": str(columns * scale), "TERMINAL_Y": str(rows * scale),
-            "USE_TILES_OVERMAP": "true", "OVERMAP_TILES": "UNDEAD_PEOPLE_BASE",
+            "USE_TILES_OVERMAP": str(tile_map).lower(), "OVERMAP_TILES": "UNDEAD_PEOPLE_BASE",
+            "OVERMAP_FONT_WIDTH": "8", "OVERMAP_FONT_HEIGHT": "16", "HIDE_CURSOR": cursor,
             "EDGE_SCROLL": "-1", "CURSOR_PANNING": "false",
         }
         with session.running_game(label, options) as live:
@@ -963,9 +965,9 @@ def case_overmap(session):
                 before = settled("before", reference=world)
                 legend = min(55, max(28, columns // 5))
                 map_width = (columns - legend) * 8 * scale
-                tile = 32 * scale
-                center_x = ((map_width + tile - 1) // tile // 2) * tile + tile // 2
-                center_y = ((height + tile - 1) // tile // 2) * tile + tile // 2
+                wide, tall = (32 * scale, 32 * scale) if tile_map else (8 * scale, 16 * scale)
+                center_x = ((map_width + wide - 1) // wide // 2) * wide + wide // 2
+                center_y = ((height + tall - 1) // tall // 2) * tall + tall // 2
                 x11.focus_local(window, center_x, center_y)
                 x11.click(1)
                 clicked = settled("clicked")
@@ -975,7 +977,7 @@ def case_overmap(session):
                 after = settled("after")
                 changed = sum(before[2][i:i + 3] != after[2][i:i + 3]
                               for i in range(0, len(before[2]), 3))
-                checks.append(Check(f"{scale}x cursor click does not pan",
+                checks.append(Check(f"{label} cursor click does not pan",
                                     changed == 0, f"{changed} pixels changed"))
 
                 def place_note(text, reference):
@@ -985,26 +987,46 @@ def case_overmap(session):
                     x11.key("Return")
                     return settled(f"note-{text}", reference=popup)
 
+                def differing(one, other):
+                    return sum(one[2][i:i + 3] != other[2][i:i + 3] for i in range(0, len(one[2]), 3))
+
                 noted = place_note("a", after)
-                x11.drag(window, (center_x, center_y), (center_x + 2 * tile, center_y + tile))
+                x11.drag(window, (center_x, center_y), (center_x + 2 * wide, center_y + tall))
                 dragged = settled("dragged", reference=noted)
                 panned = sum(before[2][i:i + 3] != dragged[2][i:i + 3]
                              for i in range(0, len(before[2]), 3))
-                checks.append(Check(f"{scale}x right-drag pans the overmap",
+                checks.append(Check(f"{label} right-drag pans the overmap",
                                     panned > 0, f"{panned} pixels changed"))
-                x11.drag(window, (center_x, center_y), (center_x - 3 * tile, center_y - tile), button=1)
+                x11.drag(window, (center_x, center_y), (center_x - 3 * wide, center_y - tall), button=1)
                 left = settled("left-dragged", reference=dragged)
                 moved = sum(dragged[2][i:i + 3] != left[2][i:i + 3] for i in range(0, len(left[2]), 3))
-                checks.append(Check(f"{scale}x left-drag pans the overmap", moved > 0, f"{moved} pixels changed"))
-                x11.drag(window, (center_x - 3 * tile, center_y - tile), (center_x, center_y), button=1)
+                checks.append(Check(f"{label} left-drag pans the overmap", moved > 0, f"{moved} pixels changed"))
+                x11.drag(window, (center_x - 3 * wide, center_y - tall), (center_x, center_y), button=1)
                 back = settled("left-dragged-back", reference=left)
                 undone = sum(dragged[2][i:i + 3] != back[2][i:i + 3] for i in range(0, len(back[2]), 3))
-                checks.append(Check(f"{scale}x dragging back restores the view (release does not select)",
+                checks.append(Check(f"{label} dragging back restores the view (release does not select)",
                                     undone == 0, f"{undone} pixels differ"))
-                place_note("b", back)
+                last = place_note("b", back)
+                if cursor == "hide":
+                    x11.drag(window, (center_x, center_y), (center_x + 2 * wide, center_y + tall))
+                    last = place_note("c", settled("dragged-again", reference=last))
+                legend_x = map_width + 40 * scale
+                x11.drag(window, (legend_x, center_y), (legend_x + 3 * wide, center_y + 2 * tall))
+                legend_drag = settled("legend-dragged")
+                checks.append(Check(f"{label} a drag on the legend does not pan",
+                                    differing(last, legend_drag) == 0,
+                                    f"{differing(last, legend_drag)} pixels changed"))
+                x11.drag(window, (center_x, center_y), (center_x + 3 * wide, center_y))
+                redragged = settled("right-dragged-before-click", reference=legend_drag)
+                x11.focus_local(window, center_x + 4 * wide, center_y)
+                x11.click(1)
+                time.sleep(1)
+                selected = settled("clicked-after-right-drag")
+                checks.append(Check(f"{label} the first left click after a right-drag selects",
+                                    differing(redragged, selected) > 0, "the click was ignored"))
                 x11.key("m")
                 returned = wait_for_frame(session, live.proc, live.run, session.timeout)
-                checks.append(Check(f"{scale}x m closes the overmap",
+                checks.append(Check(f"{label} m closes the overmap",
                                     frame_shows_world(frame_rgb(returned)), str(returned)))
                 save_dir = live.run / "userdir" / "save" / session.world
                 save = next(save_dir.glob("*.sav"), None)
@@ -1018,13 +1040,18 @@ def case_overmap(session):
                 notes = saved_overmap_notes(save_dir)
                 shift = (tuple(b - a for a, b in zip(notes["a"], notes["b"]))
                          if {"a", "b"} <= notes.keys() else None)
-                checks.append(Check(f"{scale}x a two-by-one tile right-drag moves the cursor two by one",
+                checks.append(Check(f"{label} a two-by-one tile right-drag moves the cursor two by one",
                                     shift == (-2, -1), f"saved notes {notes}"))
+                if cursor == "hide":
+                    again = (tuple(b - a for a, b in zip(notes["b"], notes["c"]))
+                             if {"b", "c"} <= notes.keys() else None)
+                    checks.append(Check(f"{label} a second hidden-cursor drag starts where it is pressed",
+                                        again == (-2, -1), f"saved notes {notes}"))
                 observations[label] = {"cursor": [center_x, center_y], "changed_pixels": changed,
                                        "drag_shift": shift}
             finally:
                 x11.close()
-    return [check.detail for check in checks if not check.ok], {
+    return [f"{check.name}: {check.detail}" for check in checks if not check.ok], {
         "checks": [check.__dict__ for check in checks], "views": observations,
     }
 

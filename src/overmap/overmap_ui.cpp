@@ -2078,8 +2078,31 @@ static auto display(const tripoint_abs_omt& orig, const draw_data_t& data = draw
     std::optional<point> drag_anchor;
     point drag_remainder{};
     bool dragged = false;
-    Uint32 drag_buttons = 0;
-    std::optional<point> last_pointer;
+    auto pressed_on_map = true;
+    auto seen_press = last_mouse_press().count;
+    const auto drag_to = [&](const point& pointer) {
+        if (const auto press = last_mouse_press(); press.count != seen_press) {
+            const auto map_size = point(OVERMAP_WINDOW_TERM_WIDTH, OVERMAP_WINDOW_TERM_HEIGHT);
+            const auto cell = get_sdl_font_size() * get_scaling_factor();
+            pressed_on_map = press.pos.x < map_size.x * cell.x && press.pos.y < map_size.y * cell.y;
+            seen_press = press.count;
+            drag_anchor = pressed_on_map ? std::optional<point>(press.pos) : std::nullopt;
+            drag_remainder = point_zero;
+            dragged = false;
+        }
+        if (!drag_anchor) { return; }
+        const auto pitch = get_window_dimensions(g->w_overmap).scaled_font_size;
+        const auto cell_w = std::max(1, pitch.x);
+        const auto cell_h = std::max(1, pitch.y);
+        drag_remainder += pointer - *drag_anchor;
+        drag_anchor = pointer;
+        const auto steps = point(drag_remainder.x / cell_w, drag_remainder.y / cell_h);
+        if (steps != point_zero) {
+            curs -= steps;
+            drag_remainder -= point(steps.x * cell_w, steps.y * cell_h);
+            dragged = true;
+        }
+    };
 #endif
     std::chrono::time_point<std::chrono::steady_clock> last_blink =
         std::chrono::steady_clock::now();
@@ -2110,34 +2133,10 @@ static auto display(const tripoint_abs_omt& orig, const draw_data_t& data = draw
 #if defined(TILES)
             const auto raw = ictxt.get_raw_input();
             const auto buttons = SDL_GetMouseState(nullptr, nullptr) & (SDL_BUTTON_RMASK | SDL_BUTTON_LMASK);
-            const bool held = action == "MOUSE_MOVE" && raw.type == input_event_t::mouse && buttons != 0;
-            if (held && buttons != drag_buttons) {
-                drag_anchor = drag_buttons == 0 && last_pointer ? last_pointer : std::optional<point>(raw.mouse_pos);
-                drag_remainder = point_zero;
-            }
-            if (action == "MOUSE_MOVE" && raw.type == input_event_t::mouse) {
-                drag_buttons = buttons;
-                last_pointer = raw.mouse_pos;
-            }
+            const auto held = action == "MOUSE_MOVE" && raw.type == input_event_t::mouse && buttons != 0;
             if (held) {
-                if (drag_anchor) {
-                    const auto pitch = get_window_dimensions(g->w_overmap).scaled_font_size;
-                    const int cell_w = std::max(1, pitch.x);
-                    const int cell_h = std::max(1, pitch.y);
-                    drag_remainder += raw.mouse_pos - *drag_anchor;
-                    const point steps(drag_remainder.x / cell_w, drag_remainder.y / cell_h);
-                    if (steps != point_zero) {
-                        curs -= steps;
-                        drag_remainder -= point(steps.x * cell_w, steps.y * cell_h);
-                        dragged = true;
-                    }
-                }
-                drag_anchor = raw.mouse_pos;
-            } else if (buttons == 0 && action == "MOUSE_MOVE") {
-                drag_anchor.reset();
-                drag_remainder = point_zero;
-            }
-            if (!held) {
+                drag_to(raw.mouse_pos);
+            } else {
 #endif
                 auto edge_scroll = g->mouse_edge_scrolling_overmap(ictxt);
                 if (edge_scroll != tripoint_rel_omt::zero()) {
@@ -2149,13 +2148,9 @@ static auto display(const tripoint_abs_omt& orig, const draw_data_t& data = draw
 #endif
         } else if (action == "SELECT" && (mouse_pos = ictxt.get_coordinates(g->w_overmap))) {
 #if defined(TILES)
+            drag_to(ictxt.get_raw_input().mouse_pos);
             drag_anchor.reset();
-            drag_buttons = 0;
-            last_pointer = ictxt.get_raw_input().mouse_pos;
-            drag_remainder = point_zero;
-            if (std::exchange(dragged, false)) {
-                continue;
-            }
+            if (std::exchange(dragged, false) || !std::exchange(pressed_on_map, true)) { continue; }
 #endif
             curs += mouse_pos->xy().raw();
         } else if (action == "CENTER") {
