@@ -749,7 +749,8 @@ def case_mouse(session):
                     def row(frame, y):
                         return frame[3 * y * width:3 * (y * width + sidebar_width)]
                     def ruled(y):
-                        stretch = {bytes(rgb[3 * (y * width + x):3 * (y * width + x) + 3]) for x in range(30, 200)}
+                        left_of_hint = range(24, 80)
+                        stretch = {bytes(rgb[3 * (y * width + x):3 * (y * width + x) + 3]) for x in left_of_hint}
                         return len(stretch) == 1 and stretch != {b"\x00\x00\x00"}
                     rules = [y for y in range(height // 2) if ruled(y)]
                     bottom = next((y for y in rules if rules and y > rules[0] + 32), None)
