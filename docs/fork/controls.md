@@ -199,8 +199,8 @@ The common list menus, such as the Enter menu and item actions.
 | --- | --- | --- |
 | Scroll up | <kbd>Wheel up</kbd> | <kbd>Wheel up</kbd> |
 | Scroll down | <kbd>Wheel down</kbd> | <kbd>Wheel down</kbd> |
-| Pan up | <kbd>W</kbd>, <kbd>↑</kbd>, <kbd>Numpad 8</kbd> | <kbd>↑</kbd>, <kbd>Numpad 8</kbd> |
-| Pan down | <kbd>S</kbd>, <kbd>↓</kbd>, <kbd>Numpad 2</kbd> | <kbd>↓</kbd>, <kbd>Numpad 2</kbd> |
+| Move up | <kbd>W</kbd>, <kbd>↑</kbd>, <kbd>Numpad 8</kbd> | <kbd>↑</kbd>, <kbd>Numpad 8</kbd> |
+| Move down | <kbd>S</kbd>, <kbd>↓</kbd>, <kbd>Numpad 2</kbd> | <kbd>↓</kbd>, <kbd>Numpad 2</kbd> |
 | Filter | <kbd>/</kbd> | <kbd>/</kbd> |
 | Cancel menu | <kbd>Esc</kbd>, <kbd>Mouse back button</kbd> | <kbd>Esc</kbd> |
 
@@ -306,8 +306,8 @@ The `i` inventory and the action menu of a selected item.
 | Mark/unmark non-favorite items in multidrop menu | <kbd>,</kbd> | <kbd>,</kbd> |
 | Scroll up | <kbd>Wheel up</kbd> | <kbd>Wheel up</kbd> |
 | Scroll down | <kbd>Wheel down</kbd> | <kbd>Wheel down</kbd> |
-| Pan up | <kbd>W</kbd>, <kbd>↑</kbd>, <kbd>Numpad 8</kbd> | <kbd>↑</kbd>, <kbd>Numpad 8</kbd> |
-| Pan down | <kbd>S</kbd>, <kbd>↓</kbd>, <kbd>Numpad 2</kbd> | <kbd>↓</kbd>, <kbd>Numpad 2</kbd> |
+| Move up | <kbd>W</kbd>, <kbd>↑</kbd>, <kbd>Numpad 8</kbd> | <kbd>↑</kbd>, <kbd>Numpad 8</kbd> |
+| Move down | <kbd>S</kbd>, <kbd>↓</kbd>, <kbd>Numpad 2</kbd> | <kbd>↓</kbd>, <kbd>Numpad 2</kbd> |
 | Filter | <kbd>/</kbd> | <kbd>/</kbd> |
 | Cancel menu | <kbd>Esc</kbd>, <kbd>Mouse back button</kbd> | <kbd>Esc</kbd> |
 | Sew | <kbd>Shift</kbd>+<kbd>S</kbd> | <kbd>S</kbd> |
@@ -368,8 +368,8 @@ Two panes for moving items between places.
 | --- | --- | --- |
 | Page down | <kbd>PgDn</kbd> | <kbd>PgDn</kbd> |
 | Page up | <kbd>PgUp</kbd> | <kbd>PgUp</kbd> |
-| Pan up | <kbd>W</kbd>, <kbd>K</kbd>, <kbd>↑</kbd> | <kbd>K</kbd>, <kbd>↑</kbd> |
-| Pan down | <kbd>S</kbd>, <kbd>J</kbd>, <kbd>↓</kbd> | <kbd>J</kbd>, <kbd>↓</kbd> |
+| Move up | <kbd>W</kbd>, <kbd>K</kbd>, <kbd>↑</kbd> | <kbd>K</kbd>, <kbd>↑</kbd> |
+| Move down | <kbd>S</kbd>, <kbd>J</kbd>, <kbd>↓</kbd> | <kbd>J</kbd>, <kbd>↓</kbd> |
 | Select left inventory | <kbd>A</kbd>, <kbd>H</kbd>, <kbd>←</kbd> | <kbd>H</kbd>, <kbd>←</kbd> |
 | Select right inventory | <kbd>D</kbd>, <kbd>L</kbd>, <kbd>→</kbd> | <kbd>L</kbd>, <kbd>→</kbd> |
 | Toggle tab | <kbd>Tab</kbd> | <kbd>Tab</kbd> |
