@@ -92,11 +92,12 @@ the map.
   mode; the fire mode itself is in **Enter → Combat**. Smashing and pulping keep their normal
   moves and can ruin a brittle weapon.
 - **NPC dialogue** numbers its replies in Modern: `1`–`9` and `0` pick a reply, `W`/`S` (or the
-  arrows) move the highlight and Enter confirms; beyond ten replies the rest use letters. Classic
-  keeps lettered replies.
+  arrows) move the highlight and Enter or Space confirms; beyond ten replies the rest use letters.
+  Escape says goodbye when a goodbye without consequences is on offer. Classic keeps lettered
+  replies.
 - **Tab** pulls the view toward a hostile that is past the edge of the screen. **Look** and the
   **overmap** zoom with the mouse wheel; the overmap also pans by dragging with either mouse
-  button. Hovering fog of war shows the terrain you remember there.
+  button, also with the cursor hidden. A drag that starts on the legend does nothing. Hovering fog of war shows the terrain you remember there.
 - **Shift+WASD/QEZC — select a tile.** The eight **Select tile** actions move the selection marker
   one tile per press, starting at your position and accumulating, so Shift+direction looks around
   without entering Look mode. Wear, apply, eat, drop-adjacent, chat and save have no key of their
@@ -164,8 +165,8 @@ generator reports keys bound to two map actions.
 
 `n` **auto-explores**: each press walks you to the nearest spot you can reach that borders ground
 you have not seen yet, on your current floor. It goes around walls, closed doors, known traps and
-dangerous fields rather than through them, so open a door yourself to explore past it. It refuses to
-start while a hostile is in view, it stops like any other auto-travel (danger, or any keypress), and
+dangerous fields rather than through them, so open a door yourself to explore past it. It does not
+head for a spot where someone is standing. It refuses to start while a hostile is in view, it stops like any other auto-travel (danger, or any keypress), and
 when nothing unexplored is left nearby it says "Nothing left to explore nearby." If a closed door is
 what blocks it, the message gives the door's direction. The classic scheme gives it no key; bind one
 yourself, or pick it from the Enter action menu, which lists every action.
@@ -264,7 +265,9 @@ itself. Some desktop input methods claim Ctrl+Space; Ctrl+F always works.
   picks up items, or examines furniture, without walking. On a hostile it attacks: an adjacent
   melee swing, or the normal ranged aiming flow with a gun. Anywhere else the first click selects
   the tile and shows the path, and a second click on the same tile goes there and opens the door,
-  picks up the items or examines the furniture. With a hostile in view you take one step per click.
+  picks up the items or examines the furniture. The path goes around fire, traps and other danger
+  you can see unless the way around is much longer. With a hostile in view you take one step per
+  click.
   Clicking a different tile only moves the selection.
 - **Firing screen:** right click targets, the wheel cycles targets, and left click fires in Modern.
   Classic retains its upstream left-select/right-fire mapping.

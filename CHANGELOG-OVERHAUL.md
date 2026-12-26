@@ -4,6 +4,25 @@ Changes this fork makes on top of [Cataclysm: Bright Nights](https://github.com/
 `OVERHAUL.md` explains each feature in detail; `docs/fork/visual-changes.md` shows them.
 Upstream's own changes are in `docs/en/game/changelog`.
 
+## 2026-12-26
+
+### Changed
+
+- Clicking a distant tile, and the path it previews, goes around fire and other danger you can see
+  when the way around is short. If danger blocks the only short way, the game asks before each
+  dangerous step as before.
+- In Modern, Escape says goodbye in an NPC conversation when a plain goodbye is on offer.
+- List menus in Modern call their keys "Move up" and "Move down" instead of "Pan up" and "Pan down".
+
+### Fixed
+
+- Space answers with the highlighted reply in an NPC conversation, as it does in other Modern menus.
+- Auto-explore no longer picks the spot where someone is standing, which stopped it at once beside
+  the survivor in your starting shelter.
+- Overmap (tiles): the first left click after a right-drag selects again, a drag that starts on the
+  legend no longer pans the map, dragging works with the mouse cursor hidden, and a drag always
+  starts where you pressed.
+
 ## 2026-12-25
 
 ### Added
