@@ -64,6 +64,22 @@ class MenuObserverTests(unittest.TestCase):
         self.assertEqual(actions["press_O"].keys, ("O",))
         self.assertNotIn("click_O", actions)
 
+    def test_dialogue_offers_replies_instead_of_map_actions(self):
+        screen = "\n".join([
+            "map │Dialogue: Kendall Lake              [L] Look at│pick up",
+            "map │──────────────────────┬───────────────────────│",
+            "map │                      │ Your response:        │",
+            "map │                      │ 1 What's the matter?  │",
+            "map │                      │ 2 I don't care.       │",
+            "map ╰──────────────────────┴───────────────────────╯",
+        ])
+        self.assertEqual(classify_screen(screen), "dialogue")
+        self.assertEqual([(row.hotkey, row.label) for row in menu_rows(screen)],
+                         [("1", "What's the matter?"), ("2", "I don't care.")])
+        actions = {action.id for action in actions_for(screen, mode="curses", scheme="modern")}
+        self.assertIn("press_2", actions)
+        self.assertNotIn("move_west", actions)
+
     def test_title_screen_brackets_read_the_real_colored_shortcut(self):
         screen = "Cataclysm: Bright Nights\n[New Game] [MOTD]"
         colored = "Cataclysm: Bright Nights\n[\x1b[32mN\x1b[37mew Game] [MOTD]"

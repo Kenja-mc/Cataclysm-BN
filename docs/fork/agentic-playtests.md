@@ -62,8 +62,8 @@ Content scenarios, all listed by `python3 tests/e2e/playtest.py --list`:
 
 | Pool                | Models, in order                                                                                                                                                             | For                                            |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `text`              | `clef-flash`, `jev-latest`, `jev-1.13-free`, `deepseek-v4.1-flash-free`, `glm-5.3-flash-free`                                                                                | Curses surfaces, where the state is text       |
-| `vision`            | `gpt-6-luna-decisions`, `deepseek-v4.1-flash-1017`, `clef`, `clef-flash`, `jev-latest`, `jev-1.13-free`, `deepseek-v4.1-flash-free`, `glm-5.3-flash-free`                    | Tiles surfaces, where a frame image helps      |
+| `text`              | `clef-flash`, `jev-latest:free`, `jev-1.13-free`, `deepseek-v4.1-flash-free`, `glm-5.3-flash-free`                                                                           | Curses surfaces, where the state is text       |
+| `vision`            | `gpt-6-luna-decisions:free`, `deepseek-v4.1-flash-1017`, `clef`, `clef-flash`, `jev-latest:free`, `jev-1.13-free`, `deepseek-v4.1-flash-free`, `glm-5.3-flash-free`          | Tiles surfaces, where a frame image helps      |
 | `openrouter-text`   | `nvidia/nemotron-3-ultra-550b-a55b:free`, `poolside/laguna-xs-2.1:free`, `openrouter/free`, `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`, `liquid/lfm-2.5-2.6b:free` | Curses surfaces with only `OPENROUTER_API_KEY` |
 | `openrouter-vision` | `dots-studio/dots-3-note-preview:free`, `openrouter/free`, `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`                                                              | Tiles surfaces with only `OPENROUTER_API_KEY`  |
 
@@ -74,8 +74,8 @@ dropped from the pool before the run starts.
 | ---------------------------------------------------- | ---------- | ---- | ----- | -------------------------------------------------- |
 | `clef-flash`                                         | System One | yes  | no    | Free without a card                                |
 | `clef`                                               | System One | yes  | yes   | Free without a card                                |
-| `jev-latest`                                         | System One | yes  | no    | 32,000 tokens shared by state and questions        |
-| `gpt-6-luna-decisions`                               | Decisions  | yes  | yes   | Billed on input tokens only; free until 2026-11-14 |
+| `jev-latest:free`                                    | System One | yes  | no    | 32,000 tokens shared by state and questions        |
+| `gpt-6-luna-decisions:free`                          | Decisions  | yes  | yes   | Refused, never billed, once the allowance is spent |
 | `deepseek-v4.1-flash-1017`                           | Chat       | yes  | yes   | 3.75M in and 750k out per day                      |
 | `jev-1.13-free`                                      | System One | yes  | no    | OpenCode publishes no context size                 |
 | `deepseek-v4.1-flash-free`                           | Chat       | yes  | no    | OpenCode publishes no context size                 |
@@ -135,12 +135,12 @@ refuses is not pooled, even though the catalog lists it.
 
 Verified 2026-10-17.
 
-| Model                      | Requirement for the free daily tier                                           |
-| -------------------------- | ----------------------------------------------------------------------------- |
-| `clef`, `clef-flash`       | Free, no card on file                                                         |
-| `jev-latest`               | A saved card and one settled charge of $1 or more                             |
-| `gpt-6-luna-decisions`     | A saved card and one settled charge of $1 or more; free only until 2026-11-14 |
-| `deepseek-v4.1-flash-1017` | A saved card and one settled charge of $1 or more                             |
+| Model                       | Requirement for the free daily tier               |
+| --------------------------- | ------------------------------------------------- |
+| `clef`, `clef-flash`        | Free, no card on file                             |
+| `jev-latest:free`           | A saved card and one settled charge of $1 or more |
+| `gpt-6-luna-decisions:free` | A saved card and one settled charge of $1 or more |
+| `deepseek-v4.1-flash-1017`  | A saved card and one settled charge of $1 or more |
 
 Keep **credits overflow off** at the org, so a spent free tier fails the call instead of billing the
 card. With overflow on, a run that has used up its free tokens quietly starts spending.
@@ -154,7 +154,7 @@ the value never reaches a command line. The repository secret `OPENROUTER_API_KE
 key until they are added under **Settings → Secrets and variables → Actions**.
 
 ```sh
-export XPL_SK_AGENT=...    # api.experientiallabs.ai: clef, clef-flash, jev-latest, gpt-6-luna-decisions
+export XPL_SK_AGENT=...    # api.experientiallabs.ai: clef, clef-flash, jev-latest:free, gpt-6-luna-decisions:free
 export OC_SK_AGENT=...     # opencode.ai: jev-1.13-free, deepseek-v4.1-flash-free, glm-5.3-flash-free
 export OPENROUTER_ENV_FILE=~/.config/free-pool/env   # openrouter.ai: the openrouter-* pools
 ```
@@ -199,7 +199,7 @@ records the claim with the state behind it and plays on to the turn budget.
 
 ## Quick loop with Jev
 
-`bin/playtest-jev` is the fast local loop: curses, the modern scheme, `jev-latest` on
+`bin/playtest-jev` is the fast local loop: curses, the modern scheme, `jev-latest:free` on
 api.experientiallabs.ai, six turns, a fifteen minute wall clock, and a fresh report under
 `out/playtests/`. The key comes from `XPL_SK_AGENT`, from the file `OPENROUTER_ENV_FILE` names, or
 from `~/.omp/agent/provider-keys/experiential-labs` (point `BNO_XPL_KEY_FILE` elsewhere to
@@ -320,7 +320,7 @@ the game state, so every answer is scored as reached, first step or missed.
 
 ```sh
 python3 tests/e2e/keyguess.py --validate                       # which offered keys reach each goal
-XPL_SK_AGENT=... python3 tests/e2e/keyguess.py --models jev-latest,gpt-6-luna-decisions \
+XPL_SK_AGENT=... python3 tests/e2e/keyguess.py --models jev-latest:free,gpt-6-luna-decisions:free \
     --trials 3 --out /tmp/keyguess
 ```
 
