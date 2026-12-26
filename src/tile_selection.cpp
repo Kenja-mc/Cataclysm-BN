@@ -3,8 +3,10 @@
 #include <algorithm>
 #include <optional>
 #include <ranges>
+#include <utility>
 
 #include "action.h"
+#include "aim_reticle.h"
 #include "avatar.h"
 #include "creature.h"
 #include "map/field.h"
@@ -21,6 +23,7 @@
 #include "mtype.h"
 #include "npc.h"
 #include "options.h"
+#include "output.h"
 #include "player_activity.h"
 #include "smart_safemode.h"
 #include "string_formatter.h"
@@ -33,6 +36,10 @@
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 
+#if defined(TILES)
+#include "sdltiles.h"
+#endif
+
 namespace
 {
 
@@ -44,6 +51,14 @@ auto hovered_turn = std::optional<time_point>();
 auto hovered_mouse_move = false;
 auto hovered_hint = std::string();
 auto pending_click = std::optional<tripoint_bub_ms>();
+auto hovered_selected = false;
+
+struct errand {
+    tripoint_abs_ms stand;
+    tripoint_abs_ms target;
+    tile_selection::choice what;
+};
+auto pending_errand = std::optional<errand>();
 
 auto hostile_in_view( avatar &you ) -> bool
 {
@@ -182,6 +197,22 @@ namespace tile_selection
 
 auto enabled() -> bool { return get_option<bool>( "MOUSE_TILE_SELECTION" ); }
 
+auto click_again_enabled() -> bool
+{
+    return enabled() && get_option<bool>( "CLICK_AGAIN_TO_GO" ) &&
+           get_option<std::string>( "CONTROL_SCHEME" ) == "modern";
+}
+
+auto pointer_cell( const input_event &event ) -> point
+{
+#if defined(TILES)
+    const auto cell = get_window_dimensions( point_zero, point( 1, 1 ) ).scaled_font_size;
+    return point( event.mouse_pos.x / std::max( 1, cell.x ), event.mouse_pos.y / std::max( 1, cell.y ) );
+#else
+    return event.mouse_pos;
+#endif
+}
+
 auto choices_at( const avatar &you, const tripoint_bub_ms &p ) -> std::vector<choice>
 {
     auto &m = get_map();
@@ -303,7 +334,7 @@ auto run_interaction( avatar &you, const interaction &what ) -> void
     switch( what.c.act ) {
         case ACTION_MOVE_DOWN:
         case ACTION_MOVE_UP:
-            what.actions.vertical( what.c.act );
+            what.actions.move( what.c.act );
             break;
         case ACTION_OPEN:
             open_at( p );
@@ -403,6 +434,16 @@ auto clicked_choices_at( const avatar &you, const tripoint_bub_ms &p ) -> std::v
     return out;
 }
 
+auto walk_choice( const avatar &you, const tripoint_bub_ms &p ) -> std::optional<choice>
+{
+    const auto *critter = g->critter_at<Creature>( p, true );
+    if( p == you.bub_pos() || !get_map().passable( p ) || ( critter != nullptr && you.sees( *critter ) ) ) {
+        return std::nullopt;
+    }
+    const auto adjacent = square_dist( p.xy(), you.bub_pos().xy() ) <= 1;
+    return choice{ .label = adjacent ? _( "step here" ) : _( "walk here" ), .travel = true };
+}
+
 auto distant_choices_at( const avatar &you, const tripoint_bub_ms &p ) -> std::vector<choice>
 {
     auto &m = get_map();
@@ -427,23 +468,80 @@ auto distant_choices_at( const avatar &you, const tripoint_bub_ms &p ) -> std::v
     return out;
 }
 
+auto go_label( const choice &c ) -> std::string
+{
+    //~ %s: an action on a distant map tile, e.g. "go and open the wooden door".
+    return c.travel ? c.label : string_format( _( "go and %s" ), c.label );
+}
+
+auto seen_creature_at( const avatar &you, const tripoint_bub_ms &p ) -> bool
+{
+    const auto *critter = g->critter_at<Creature>( p, true );
+    return critter != nullptr && you.sees( *critter );
+}
+
+auto stand_beside( avatar &you, map &m, const tripoint_bub_ms &p ) -> std::vector<tripoint_bub_ms>
+{
+    auto spots = std::vector<tripoint_bub_ms>();
+    for( const auto &spot : m.points_in_radius( p, 1 ) ) {
+        if( spot != p && m.inbounds( spot ) && m.passable( spot ) && !dangerous_dest( m, you, spot ) &&
+            !m.obstructed_by_vehicle_rotation( spot, p ) && !seen_creature_at( you, spot ) ) {
+            spots.push_back( spot );
+        }
+    }
+    std::ranges::stable_sort( spots, {}, [&]( const tripoint_bub_ms & spot ) {
+        return rl_dist_exact( you.bub_pos().raw(), spot.raw() ) + rl_dist_exact( spot.raw(), p.raw() );
+    } );
+    for( const auto &spot : spots ) {
+        if( auto route = route_to( you, m, spot ); !route.empty() ) {
+            return route;
+        }
+    }
+    return {};
+}
+
+auto go_route( avatar &you, map &m, const choice &c,
+               const tripoint_bub_ms &p ) -> std::vector<tripoint_bub_ms>
+{
+    return c.travel ? route_to( you, m, p ) : stand_beside( you, m, p );
+}
+
 auto show_interaction_menu( avatar &you, const tripoint_bub_ms &p, const tile_actions &actions,
                             std::vector<choice> choices, const bool in_reach ) -> bool
 {
+    const auto going = !in_reach && click_again_enabled();
+    const auto usable = in_reach || going;
     auto menu = uilist();
     menu.text = string_format( _( "Interact with the %s" ), get_map().name( p ) );
-    if( !in_reach ) {
+    if( !usable ) {
         menu.text += "\n" + std::string( _( "You can't reach that tile." ) );
+    } else if( going && hostile_in_view( you ) ) {
+        menu.text += "\n" + std::string( _( "Hostile in view: you will take one step at a time." ) );
+    }
+    if( actions.anchor ) {
+        const auto at = *actions.anchor;
+        menu.w_x_setup = [at]( const int width ) { return std::clamp( at.x + 3, 0, std::max( 0, TERMX - width ) ); };
+        menu.w_y_setup = [at]( const int height ) { return std::clamp( at.y - 1, 0, std::max( 0, TERMY - height ) ); };
     }
     for( auto index = 0; const auto &c : choices ) {
-        menu.addentry( index++, in_reach, hotkey_for( c.act ), c.label );
+        menu.addentry( index++, usable, c.travel ? 'h' : hotkey_for( c.act ),
+                       going ? go_label( c ) : c.label );
     }
     menu.query();
-    if( in_reach && menu.ret >= 0 && static_cast<size_t>( menu.ret ) < choices.size() ) {
-        run_interaction( you, { .c = choices[menu.ret], .pos = p, .actions = actions } );
+    if( !usable || menu.ret < 0 || static_cast<size_t>( menu.ret ) >= choices.size() ) {
+        return false;
+    }
+    const auto &picked = choices[menu.ret];
+    if( going || picked.travel ) {
+        const auto step = go( you, get_map(), picked, p );
+        if( step == ACTION_NULL ) {
+            return false;
+        }
+        actions.move( step );
         return true;
     }
-    return false;
+    run_interaction( you, { .c = picked, .pos = p, .actions = actions } );
+    return true;
 }
 
 }
@@ -599,6 +697,11 @@ auto interact_menu_at( avatar &you, const tripoint_bub_ms &p, const tile_actions
         return false;
     }
     auto choices = in_reach ? clicked_choices_at( you, p ) : distant_choices_at( you, p );
+    if( click_again_enabled() && ( !in_reach || !choices.empty() ) ) {
+        if( auto walk = walk_choice( you, p ) ) {
+            choices.push_back( std::move( *walk ) );
+        }
+    }
     if( choices.empty() ) {
         return false;
     }
@@ -647,6 +750,63 @@ auto interact_nearby( avatar &you, const tile_actions &actions ) -> bool
         run_interaction( you, { .c = picked.c, .pos = picked.pos, .actions = actions } );
     }
     return true;
+}
+
+auto go_choice( const avatar &you, const tripoint_bub_ms &p ) -> std::optional<choice>
+{
+    if( !click_again_enabled() || p == you.bub_pos() || p.z() != you.bub_pos().z() ||
+        !you.sees( p ) || has_hostile( you, p ) ) {
+        return std::nullopt;
+    }
+    auto walk = walk_choice( you, p );
+    if( reachable( you, p ) ) {
+        return walk;
+    }
+    const auto blocked = !get_map().passable( p );
+    const auto worth_going = [&]( const choice & c ) {
+        return c.act == ACTION_OPEN || c.act == ACTION_PICKUP || ( c.act == ACTION_EXAMINE && blocked );
+    };
+    const auto choices = distant_choices_at( you, p );
+    const auto found = std::ranges::find_if( choices, worth_going );
+    return found == choices.end() ? walk : std::optional<choice>( *found );
+}
+
+auto go( avatar &you, map &m, const choice &c, const tripoint_bub_ms &p ) -> action_id
+{
+    pending_errand.reset();
+    const auto route = go_route( you, m, c, p );
+    if( route.empty() ) {
+        add_msg( m_info, _( "You can't find a way there." ) );
+        return ACTION_NULL;
+    }
+    const auto one_step = hostile_in_view( you );
+    you.set_destination( route );
+    const auto step = you.get_next_auto_move_direction();
+    if( one_step && route.size() > 1 ) {
+        add_msg( m_info, _( "Hostile in view: you take one step.  Click again for the next." ) );
+    }
+    if( one_step || step == ACTION_NULL ) {
+        you.clear_destination();
+    } else if( !c.travel ) {
+        pending_errand = errand{ .stand = bub_to_abs( route.back() ), .target = bub_to_abs( p ), .what = c };
+    }
+    return step;
+}
+
+auto errand_pending() -> bool { return pending_errand.has_value(); }
+
+auto run_errand( avatar &you, const tile_actions &actions ) -> void
+{
+    const auto todo = std::exchange( pending_errand, std::nullopt );
+    if( !todo || you.abs_pos() != todo->stand || hostile_in_view( you ) ) {
+        return;
+    }
+    const auto p = abs_to_bub( todo->target );
+    const auto offered = interact_choices( you, p, false );
+    const auto still_there = std::ranges::find( offered, todo->what.act, &choice::act );
+    if( still_there != offered.end() ) {
+        run_interaction( you, { .c = *still_there, .pos = p, .actions = actions } );
+    }
 }
 
 auto primary_choice( const avatar &you, const tripoint_bub_ms &p ) -> std::optional<choice>
@@ -750,13 +910,16 @@ auto hover( avatar &you, map &m, const std::optional<tripoint_bub_ms> &p ) -> vo
     if( hovered_tile != p ) {
         pending_click.reset();
     }
-    if( hovered_tile == p && hovered_turn == calendar::turn && hovered_mouse_move == mouse_move ) {
+    const auto selected = aim_reticle::pos() == p;
+    if( hovered_tile == p && hovered_turn == calendar::turn && hovered_mouse_move == mouse_move &&
+        hovered_selected == selected ) {
         return;
     }
     const auto changed = hovered_tile != p;
     hovered_tile = p;
     hovered_turn = calendar::turn;
     hovered_mouse_move = mouse_move;
+    hovered_selected = selected;
     if( changed && test_state::enabled() ) {
         test_state::refresh_overlays( you );
     }
@@ -766,15 +929,31 @@ auto hover( avatar &you, map &m, const std::optional<tripoint_bub_ms> &p ) -> vo
         if( get_option<std::string>( "CONTROL_SCHEME" ) != "modern" ) {
             hovered_hint = _( "left: attack; right: select" );
         } else if( has_hostile( you, *p ) ) {
-            hovered_hint = _( "left: attack; right: lock" );
+            const auto left = aim_reticle::can_attack( you, *p ) ? _( "left: attack" ) : _( "out of reach" );
+            hovered_hint = string_format( "%s; %s", left, selected ? _( "right: unlock" ) : _( "right: lock" ) );
         } else {
-            const auto actions = reachable( you, *p ) ? clicked_choices_at( you, *p ) :
-                                 distant_choices_at( you, *p );
-            const auto right = actions.empty() ? std::string( _( "right: select" ) ) :
+            const auto in_reach = reachable( you, *p );
+            const auto actions = in_reach ? clicked_choices_at( you, *p ) : distant_choices_at( you, *p );
+            const auto goal = go_choice( you, *p );
+            const auto primary = primary_choice( you, *p );
+            if( !primary && goal && selected ) {
+                hovered_route = go_route( you, m, *goal, *p );
+            }
+            const auto right = actions.empty() && ( in_reach || !goal ) ? std::string( _( "right: select" ) ) :
                                std::string( _( "right: actions" ) );
-            if( const auto primary = primary_choice( you, *p ) ) {
+            if( primary ) {
                 //~ Mouse hint: what a left click does on the hovered tile, e.g. "left: open the door".
                 hovered_hint = string_format( _( "left: %1$s; %2$s" ), primary->label, right );
+            } else if( goal && selected && hovered_route.empty() ) {
+                hovered_hint = string_format( _( "no way there; %s" ), right );
+            } else if( goal && selected && hovered_route.size() > 1 && hostile_in_view( you ) ) {
+                hovered_hint = _( "again: one step (hostile in view)" );
+            } else if( goal && selected ) {
+                const auto danger = goal->travel && dangerous_dest( m, you, *p );
+                hovered_hint = string_format( _( "again: %s" ),
+                                              danger ? std::string( _( "walk into danger" ) ) : go_label( *goal ) );
+            } else if( goal ) {
+                hovered_hint = string_format( _( "left: select; %s" ), right );
             } else if( !actions.empty() ) {
                 hovered_hint = right;
             } else {

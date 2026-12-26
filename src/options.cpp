@@ -185,6 +185,7 @@ auto scheme_companions( const bool classic ) -> std::vector<scheme_companion>
     return { { .id = "BUMP_ATTACK", .value = true }, { .id = "FORCE_CAPITAL_YN", .value = classic },
         { .id = "YN_HOTKEYS", .value = classic }, { .id = "MOUSE_TILE_SELECTION", .value = !classic },
         { .id = "MOUSE_MOVE", .value = classic },
+        { .id = "CLICK_AGAIN_TO_GO", .value = !classic },
         { .id = "ARROW_KEY_AIM", .value = !classic },
         { .id = "SHOT_PREVIEW", .value = !classic },
         { .id = "CONTEXTUAL_INTERACT", .value = !classic },
@@ -2151,6 +2152,11 @@ void options_manager::add_options_interface()
     add( "MOUSE_MOVE", interface, translate_marker( "Mouse movement" ),
          translate_marker( "Allow map mouse clicks to move your character.  Off in Modern: right click selects and left click attacks without walking.  On in Classic to preserve upstream click-to-walk." ),
          false
+       );
+
+    add( "CLICK_AGAIN_TO_GO", interface, translate_marker( "Click again to go" ),
+         translate_marker( "Only applies in Modern with Mouse movement off.  If true, the first click on a distant tile selects it and shows the path, and a second click goes there and opens, picks up or examines what you clicked.  Right click lists the same actions.  With a hostile in view you take one step at a time.  If false, map clicks never move your character." ),
+         true
        );
 
     add( "MODERN_LIST_MOUSE", interface, translate_marker( "Modern list mouse" ),

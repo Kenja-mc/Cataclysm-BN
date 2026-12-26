@@ -32,7 +32,7 @@ to triage; reference the session commit SHA (shown by `--version` in the game's 
 - [ ] Modern curses Ctrl+C/Z are game chords; Classic still quits/suspends through normal signals
 - [ ] Tab/Shift+Tab cycle visible hostiles freely by distance/position, wrapping in both directions
 - [ ] Arrow keys move the aim reticle; `f` attacks the selection, with normal gun aiming
-- [ ] Map right click selects freely; left click attacks; no Modern single/double/near/far click walks
+- [ ] Map: left click uses or attacks, a second click on a far tile goes there, right click lists actions
 - [ ] Modern aiming RMB selects without firing; LMB fires; Classic keeps upstream mouse buttons
 - [ ] `n` auto-explore avoids walls/closed doors/traps and refuses to start near hostiles
 - [ ] Space uses the RMB-selected tile and offers applicable Open/Close/Examine/Pickup/Jump/Smash

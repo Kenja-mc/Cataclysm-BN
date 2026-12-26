@@ -438,6 +438,25 @@ auto draw_minimap( avatar &, const catacurses::window &w ) -> void
     wnoutrefresh( inner );
 }
 
+auto secondary_clicked( avatar &you, const point &cell ) -> bool
+{
+    if( !active() ) {
+        return false;
+    }
+    const auto on_slot = [&cell]( const hit_area & hit ) {
+        const auto &r = hit.at;
+        return hit.slot >= 0 && cell.x >= r.at.x && cell.x < r.at.x + r.width && cell.y >= r.at.y &&
+               cell.y < r.at.y + r.height;
+    };
+    for( const auto *areas : { &loadout_hits, &hits } ) {
+        if( const auto hit = std::ranges::find_if( *areas, on_slot ); hit != areas->end() ) {
+            hotbar::assign_slot( you, hit->slot );
+            return true;
+        }
+    }
+    return false;
+}
+
 auto clicked( avatar &you, const point &cell ) -> bool
 {
     if( !active() ) {
