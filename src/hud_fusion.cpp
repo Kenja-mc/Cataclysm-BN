@@ -26,6 +26,7 @@
 #include "output.h"
 #include "panels.h"
 #include "string_formatter.h"
+#include "tile_selection.h"
 #include "translations.h"
 
 namespace hud_fusion
@@ -477,6 +478,7 @@ auto clicked( avatar &you, const point &cell ) -> bool
                 const auto &r = hit.at;
                 if( cell.x >= r.at.x && cell.x < r.at.x + r.width && cell.y >= r.at.y &&
                     cell.y < r.at.y + r.height ) {
+                    tile_selection::clear_go_goal();
                     hotbar::use( you, hit.slot );
                     return true;
                 }
@@ -491,6 +493,7 @@ auto clicked( avatar &you, const point &cell ) -> bool
             continue;
         }
         if( hit.slot >= 0 ) {
+            tile_selection::clear_go_goal();
             hotbar::use( you, hit.slot );
         }
         return true;
