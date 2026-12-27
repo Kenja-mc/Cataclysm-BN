@@ -2080,6 +2080,7 @@ static auto display(const tripoint_abs_omt& orig, const draw_data_t& data = draw
     bool dragged = false;
     auto pressed_on_map = true;
     auto seen_press = last_mouse_press().count;
+    auto suppress_edge_scroll = false;
     const auto drag_to = [&](const point& pointer) {
         if (const auto press = last_mouse_press(); press.count != seen_press) {
             const auto map_size = point(OVERMAP_WINDOW_TERM_WIDTH, OVERMAP_WINDOW_TERM_HEIGHT);
@@ -2133,17 +2134,25 @@ static auto display(const tripoint_abs_omt& orig, const draw_data_t& data = draw
 #if defined(TILES)
             const auto raw = ictxt.get_raw_input();
             const auto buttons = SDL_GetMouseState(nullptr, nullptr) & (SDL_BUTTON_RMASK | SDL_BUTTON_LMASK);
-            const auto held = action == "MOUSE_MOVE" && raw.type == input_event_t::mouse && buttons != 0;
-            if (held) {
-                drag_to(raw.mouse_pos);
-            } else {
-#endif
-                auto edge_scroll = g->mouse_edge_scrolling_overmap(ictxt);
-                if (edge_scroll != tripoint_rel_omt::zero()) {
-                    if (action == "MOUSE_MOVE") { edge_scroll += edge_scroll; }
-                    curs += edge_scroll;
+            const auto mouse_move = action == "MOUSE_MOVE" && raw.type == input_event_t::mouse;
+            if (buttons != 0) {
+                suppress_edge_scroll = true;
+                if (mouse_move) {
+                    drag_to(raw.mouse_pos);
                 }
+            } else {
+                if (mouse_move) {
+                    suppress_edge_scroll = false;
+                }
+                if (!suppress_edge_scroll) {
+#endif
+                    auto edge_scroll = g->mouse_edge_scrolling_overmap(ictxt);
+                    if (edge_scroll != tripoint_rel_omt::zero()) {
+                        if (action == "MOUSE_MOVE") { edge_scroll += edge_scroll; }
+                        curs += edge_scroll;
+                    }
 #if defined(TILES)
+                }
             }
 #endif
         } else if (action == "SELECT" && (mouse_pos = ictxt.get_coordinates(g->w_overmap))) {

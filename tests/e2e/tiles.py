@@ -935,7 +935,7 @@ def case_overmap(session):
             "TERMINAL_X": str(columns * scale), "TERMINAL_Y": str(rows * scale),
             "USE_TILES_OVERMAP": str(tile_map).lower(), "OVERMAP_TILES": "UNDEAD_PEOPLE_BASE",
             "OVERMAP_FONT_WIDTH": "8", "OVERMAP_FONT_HEIGHT": "16", "HIDE_CURSOR": cursor,
-            "EDGE_SCROLL": "-1", "CURSOR_PANNING": "false",
+            "EDGE_SCROLL": "100", "CURSOR_PANNING": "false",
         }
         with session.running_game(label, options) as live:
             x11 = X11(session.display)
@@ -1024,6 +1024,52 @@ def case_overmap(session):
                 selected = settled("clicked-after-right-drag")
                 checks.append(Check(f"{label} the first left click after a right-drag selects",
                                     differing(redragged, selected) > 0, "the click was ignored"))
+                x11.key("0", delay=0.3)
+                x11.focus_local(window, center_x, 2)
+                if cursor == "show":
+                    for step in range(8):
+                        x11.focus_local(window, center_x + step % 2, 2)
+                        time.sleep(0.06)
+                x11.press(3)
+                time.sleep(0.15)
+                x11.focus_local(window, center_x + 2, 2)
+                time.sleep(0.1)
+                x11.focus_local(window, center_x, 48)
+                time.sleep(0.2)
+                x11.key("0", delay=0.3)
+                held_before = frame_rgb(capture(session.display, window,
+                                                session.artifacts / f"{label}-held-before.png"))
+                time.sleep(1.2)
+                held_after = frame_rgb(capture(session.display, window,
+                                               session.artifacts / f"{label}-held-after.png"))
+                held_moved = differing(held_before, held_after)
+                checks.append(Check(f"{label} holding a drag button stops edge scrolling",
+                                    held_moved == 0, f"{held_moved} pixels changed"))
+                x11.key("0", delay=0.3)
+                x11.release(3)
+                time.sleep(0.2)
+                released_before = frame_rgb(capture(session.display, window,
+                                                    session.artifacts / f"{label}-released-before.png"))
+                time.sleep(1.2)
+                released_after = frame_rgb(capture(session.display, window,
+                                                   session.artifacts / f"{label}-released-after.png"))
+                released_moved = differing(released_before, released_after)
+                checks.append(Check(f"{label} releasing a drag button does not restart edge scrolling",
+                                    released_moved == 0, f"{released_moved} pixels changed"))
+                if cursor == "show":
+                    x11.key("0", delay=0.3)
+                    x11.focus_local(window, center_x, 2)
+                    for step in range(8):
+                        x11.focus_local(window, center_x + step % 2, 2)
+                        time.sleep(0.06)
+                    edge_before = frame_rgb(capture(session.display, window,
+                                                    session.artifacts / f"{label}-edge-before.png"))
+                    time.sleep(1.2)
+                    edge_after = frame_rgb(capture(session.display, window,
+                                                   session.artifacts / f"{label}-edge-after.png"))
+                    edge_moved = differing(edge_before, edge_after)
+                    checks.append(Check(f"{label} edge scrolling works with no button held",
+                                        edge_moved > 0, f"{edge_moved} pixels changed"))
                 x11.key("m")
                 returned = wait_for_frame(session, live.proc, live.run, session.timeout)
                 checks.append(Check(f"{label} m closes the overmap",

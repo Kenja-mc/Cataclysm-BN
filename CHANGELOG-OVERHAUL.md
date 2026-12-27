@@ -12,6 +12,8 @@ Upstream's own changes are in `docs/en/game/changelog`.
   is off.
 - With a hostile in view, each further click on the same tile takes one more step. Before, every
   second click only selected the tile again.
+- Dragging the overmap no longer keeps it sliding while the button is held still or just after
+  release; edge scrolling resumes when the mouse moves with no button held.
 
 ## 2026-12-26
 
