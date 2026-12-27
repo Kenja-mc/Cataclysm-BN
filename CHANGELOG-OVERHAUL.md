@@ -4,6 +4,15 @@ Changes this fork makes on top of [Cataclysm: Bright Nights](https://github.com/
 `OVERHAUL.md` explains each feature in detail; `docs/fork/visual-changes.md` shows them.
 Upstream's own changes are in `docs/en/game/changelog`.
 
+## 2026-12-27
+
+### Fixed
+
+- Right clicking a locked enemy unlocks it even when **Options → Interface → Click again to go**
+  is off.
+- With a hostile in view, clicking again keeps the selected tile, so each later click takes one
+  more step.
+
 ## 2026-12-26
 
 ### Changed
