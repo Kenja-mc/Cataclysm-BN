@@ -17,6 +17,8 @@ from typing import Any
 
 DEFAULT_TIMEOUT = 30.0
 RETRY_SLEEP = 1.0
+THROTTLE_SLEEP = 20.0
+THROTTLE_WAITS = 4
 CHARS_PER_TOKEN = 4
 QUOTA_STATUSES = (402, 429)
 SYSTEMONE_MAX_OPTIONS = 64
@@ -86,13 +88,13 @@ REGISTRY: dict[str, ModelSpec] = {
             note="16,384 context with images; multimodal per description, text per catalog row",
         ),
         ModelSpec(
-            "jev-latest", "xplabs", "systemone", 32_000, False, True,
-            note="context shared by state and questions; needs a card and a settled $1",
+            "jev-latest:free", "xplabs", "systemone", 32_000, False, True,
+            note="context shared by state and questions; free-only spelling, needs a card and a settled $1",
         ),
         ModelSpec(
-            "gpt-6-luna-decisions", "xplabs", "decisions", 922_000, True, True,
-            usd_per_mtok_in=0.10, free_until="2026-11-14",
-            note="billed on input tokens only; free until 2026-11-14",
+            "gpt-6-luna-decisions:free", "xplabs", "decisions", 922_000, True, True,
+            usd_per_mtok_in=0.10,
+            note="free-only spelling: refused, never billed, once the allowance is spent",
         ),
         ModelSpec(
             "deepseek-v4.1-flash-1017", "xplabs", "chat", 1_048_576, True, True,
@@ -158,18 +160,18 @@ ENV_FILE_VAR = "OPENROUTER_ENV_FILE"
 
 POOLS: dict[str, list[str]] = {
     "vision": [
-        "gpt-6-luna-decisions",
+        "gpt-6-luna-decisions:free",
         "deepseek-v4.1-flash-1017",
         "clef",
         "clef-flash",
-        "jev-latest",
+        "jev-latest:free",
         "jev-1.13-free",
         "deepseek-v4.1-flash-free",
         "glm-5.3-flash-free",
     ],
     "text": [
         "clef-flash",
-        "jev-latest",
+        "jev-latest:free",
         "jev-1.13-free",
         "deepseek-v4.1-flash-free",
         "glm-5.3-flash-free",
@@ -508,6 +510,10 @@ def _is_quota(status: int, code: str, message: str) -> bool:
     return "quota" in haystack or "free limit" in haystack
 
 
+def _is_throttle(status: int, message: str) -> bool:
+    return status == 429 and "per minute" in message.lower()
+
+
 def _data_url(image: bytes) -> str:
     if image.startswith(b"\x89PNG"):
         mime = "image/png"
@@ -540,7 +546,8 @@ def _post(client: "Client", body: dict[str, Any], *, timeout: float, attempts: i
         headers=headers,
     )
     last = "no attempt made"
-    for attempt in range(attempts):
+    attempt, waits = -1, 0
+    while (attempt := attempt + 1) < attempts:
         raw: str | None = None
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -548,6 +555,11 @@ def _post(client: "Client", body: dict[str, Any], *, timeout: float, attempts: i
         except urllib.error.HTTPError as error:
             payload = error.read().decode("utf-8", "replace")
             code, message = _error_fields(payload)
+            if _is_throttle(error.code, message) and waits < THROTTLE_WAITS:
+                waits += 1
+                attempt -= 1
+                time.sleep(THROTTLE_SLEEP)
+                continue
             if _is_quota(error.code, code, message):
                 raise _Quota(f"HTTP {error.code} {code or 'error'}: {message}") from error
             if not 500 <= error.code < 600:
@@ -958,7 +970,7 @@ def _self_test() -> int:
         )
 
     catalog = {
-        "clef-flash", "clef", "jev-latest", "gpt-6-luna-decisions",
+        "clef-flash", "clef", "jev-latest:free", "gpt-6-luna-decisions:free",
         "deepseek-v4.1-flash-1017", "jev-1.13-free", "deepseek-v4.1-flash-free",
         "glm-5.3-flash-free",
         "nvidia/nemotron-3-ultra-550b-a55b:free", "poolside/laguna-xs-2.1:free",
@@ -976,13 +988,11 @@ def _self_test() -> int:
               and client_for(model).endpoint == "https://openrouter.ai/api/v1/chat/completions"
               for model in POOLS["openrouter-text"] + POOLS["openrouter-vision"]))
 
-    vision = ["gpt-6-luna-decisions", "deepseek-v4.1-flash-1017", "clef", "clef-flash",
-              "jev-latest", "jev-1.13-free", "deepseek-v4.1-flash-free", "glm-5.3-flash-free"]
-    if not usable(REGISTRY["gpt-6-luna-decisions"]):
-        vision.remove("gpt-6-luna-decisions")
+    vision = ["gpt-6-luna-decisions:free", "deepseek-v4.1-flash-1017", "clef", "clef-flash",
+              "jev-latest:free", "jev-1.13-free", "deepseek-v4.1-flash-free", "glm-5.3-flash-free"]
     check("vision pool ordering", pool("vision") == vision, f"{pool('vision')}")
     check("text pool ordering",
-          pool("text") == ["clef-flash", "jev-latest", "jev-1.13-free",
+          pool("text") == ["clef-flash", "jev-latest:free", "jev-1.13-free",
                            "deepseek-v4.1-flash-free", "glm-5.3-flash-free"],
           f"{pool('text')}")
     check("OpenRouter text pool ordering",
@@ -1005,9 +1015,10 @@ def _self_test() -> int:
         check("unknown pool name raises", False)
     except ValueError:
         check("unknown pool name raises", True)
-    luna = REGISTRY["gpt-6-luna-decisions"]
+    luna = REGISTRY["gpt-6-luna-decisions:free"]
+    promo = replace(luna, free_until="2026-11-14")
     check("a promo window past its date is not usable",
-          usable(luna, today=date(2026, 10, 17)) and not usable(luna, today=date(2026, 11, 15)))
+          usable(promo, today=date(2026, 10, 17)) and not usable(promo, today=date(2026, 11, 15)))
 
     first = decide(Gateway(models=pool("vision"), dry_run=True), "Turn 1: dry.")
     check("dry run picks deterministically from the choices", first.action_id == "run")
@@ -1063,6 +1074,9 @@ def _self_test() -> int:
     except BudgetExceeded:
         check("budget_usd raises BudgetExceeded", True)
 
+    check("a per-minute limit is waited out, a daily one is not",
+          _is_throttle(429, "Free allowance of 10 requests per minute")
+          and not _is_throttle(429, "free_limit_reached: resets at 00:00 UTC"))
     check("a free model costs 0", cost_usd(luna, 10_000, 10_000) == 0.0)
     paid = replace(luna, free=False)
     check("a paid model is priced on input tokens only",

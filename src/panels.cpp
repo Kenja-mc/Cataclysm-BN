@@ -3088,6 +3088,12 @@ void panel_manager::show_adm()
     ctxt.register_action( "RIGHT" );
     ctxt.register_action( "MOVE_PANEL" );
     ctxt.register_action( "TOGGLE_PANEL" );
+    const auto modern = get_option<std::string>( "CONTROL_SCHEME" ) == "modern";
+    if( modern ) {
+        ctxt.register_action( "SELECT" );
+        ctxt.register_action( "SEC_SELECT" );
+        ctxt.register_action( "ANY_INPUT" );
+    }
 
     const std::vector<int> column_widths = { 17, 37, 17 };
     const auto hud_entries = hud_windows::entries();
@@ -3205,6 +3211,10 @@ void panel_manager::show_adm()
         mvwprintz( w, point( col_offset, 5 ), c_light_green, trunc_ellipse( ctxt.get_desc( "QUIT" ),
                 col_width ) + ":" );
         mvwprintz( w, point( col_offset, 6 ), c_white, _( "Exit" ) );
+        if( modern ) {
+            fold_and_print( w, point( col_offset, 8 ), col_width, c_light_gray,
+                            _( "Click a row to select it.  Click it again, or press Space, to show or hide it.  On a layout, that switches to the layout." ) );
+        }
 
         wnoutrefresh( w );
     } );
@@ -3230,7 +3240,29 @@ void panel_manager::show_adm()
 
         ui_manager::redraw();
 
-        const std::string action = ctxt.handle_input();
+        auto action = ctxt.handle_input();
+        if( modern && !swapping ) {
+            const auto &raw = ctxt.get_raw_input();
+            auto activate = raw.type == input_event_t::keyboard && raw.get_first_input() == ' ';
+            if( const auto pointed = action == "SELECT" ? ctxt.get_coordinates( w ) : std::nullopt ) {
+                const auto cell = pointed->xy().raw() + point( getmaxx( w ), getmaxy( w ) ) / 2;
+                const auto layouts_x = column_widths[0] + column_widths[1];
+                const auto left = cell.x < column_widths[0];
+                const auto rows = left ? row_indices.size() : layout_rows + hud_section_rows();
+                if( ( left || cell.x > layouts_x ) && cell.y >= 1 && cell.y <= static_cast<int>( rows ) ) {
+                    const auto col = left ? size_t{ 0 } : size_t{ 2 };
+                    const auto row = static_cast<size_t>( cell.y - 1 );
+                    activate = col == current_col && row == current_row;
+                    current_col = col;
+                    current_row = row;
+                }
+            }
+            if( activate ) {
+                action = current_col == 2 && current_row < layout_rows ? "MOVE_PANEL" : "TOGGLE_PANEL";
+            } else if( action == "SEC_SELECT" ) {
+                action = "QUIT";
+            }
+        }
         if( action == "UP" ) {
             if( current_row > 0 ) {
                 current_row -= 1;

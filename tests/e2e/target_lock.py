@@ -79,7 +79,7 @@ def test_right_click_door_lists_free_actions_and_keeps_selection(_g):
 
 
 def test_right_click_distant_door_shows_unreachable_actions(_g):
-    with no_mouse_movement_game("bn-e2e-target-door-far") as game:
+    with no_mouse_movement_game("bn-e2e-target-door-far", CLICK_AGAIN_TO_GO="false") as game:
         settle(game)
         empty_inventory(game)
         arena(game)

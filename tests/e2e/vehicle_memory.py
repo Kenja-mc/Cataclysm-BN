@@ -31,7 +31,7 @@ def vehicle_game(name, **options):
     (userdir / "config/default_mods.json").write_text(json.dumps([*defaults, "e2e_vehicle_memory"]))
     game = Game(name=name, userdir=userdir, owns_userdir=True,
                 options={"SAFEMODE": "false", "ANIMATIONS": "false", "HUD_WINDOWS": "false",
-                         **options})
+                         "VEHICLE_SPAWNRATE": "0.0", **options})
     try:
         start_new_game(game)
         game.define_lua(HELPERS)

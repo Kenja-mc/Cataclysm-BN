@@ -24,6 +24,7 @@ struct slot_view {
 auto view( const avatar &you, int slot ) -> slot_view;
 
 auto use( avatar &you, int slot ) -> void;
+auto assign_slot( avatar &you, int slot ) -> void;
 auto assign( avatar &you ) -> void;
 auto use_item( avatar &you, item *loc ) -> void;
 

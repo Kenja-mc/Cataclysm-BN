@@ -26,7 +26,7 @@ shift
 args=()
 
 if ! has_arg --mode "$@"; then args+=(--mode curses); fi
-if ! has_arg --models "$@"; then args+=(--models jev-latest); fi
+if ! has_arg --models "$@"; then args+=(--models jev-latest:free); fi
 if ! has_arg --turns "$@"; then args+=(--turns 6); fi
 if ! has_arg --defect-policy "$@"; then args+=(--defect-policy note); fi
 if ! has_arg --max-wall-s "$@"; then args+=(--max-wall-s 900); fi

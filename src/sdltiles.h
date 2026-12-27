@@ -53,6 +53,11 @@ window_dimensions get_window_dimensions( const catacurses::window &win );
 // Get dimensional info of an imaginary normal catacurses::window with the given
 // position and size. Unlike real catacurses::window, size can be zero.
 window_dimensions get_window_dimensions( point pos, point size );
+struct mouse_press {
+    point pos;
+    int count = 0;
+};
+auto last_mouse_press() -> mouse_press;
 auto get_sdl_display_buffer_size() -> point;
 auto get_sdl_window_size() -> point;
 auto get_sdl_font_size() -> point;

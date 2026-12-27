@@ -171,6 +171,10 @@ def menu_rows(screen: str, limit: int = MAX_MENU_ROWS, colored: str = "") -> tup
     left, right, top, bottom = 0, None, -1, len(lines)
     if frame:
         left, right, top, bottom, _title = frame
+    else:
+        top = next((y for y, line in enumerate(lines) if "Your response:" in line), top)
+        if top >= 0:
+            left = max(0, lines[top].rfind("│", 0, lines[top].index("Your response:")))
     for y in range(top + 1, bottom):
         line = lines[y]
         match = _ROW_RE.match(line[left:right])
@@ -199,6 +203,7 @@ _SCREEN_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("welcome_card", ("Welcome to Bright Nights",)),
     ("world_gen", ("Finalize World",)),
     ("ingame_menu", ("MAIN MENU",)),
+    ("dialogue", ("Dialogue: ", "Your response:")),
     ("create_character", ("Points left:",)),
     ("missions", ("ACTIVE MISSIONS",)),
     ("body_status", ("Bandages stop bleeding",)),

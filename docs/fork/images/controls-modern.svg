@@ -232,14 +232,14 @@
 <text x="656" y="756" font-size="13" font-weight="700" fill="#1a202c">Left click</text>
 <text x="656" y="772" font-size="12.5" fill="#4a5568">use or attack beside you</text>
 <text x="656" y="790" font-size="13" font-weight="700" fill="#1a202c">Right click</text>
-<text x="656" y="806" font-size="12.5" fill="#4a5568">select a tile, free</text>
+<text x="656" y="806" font-size="12.5" fill="#4a5568">list a tile's actions</text>
 <text x="656" y="824" font-size="13" font-weight="700" fill="#1a202c">Wheel</text>
 <text x="656" y="840" font-size="12.5" fill="#4a5568">zoom; scroll lists</text>
 <text x="656" y="858" font-size="13" font-weight="700" fill="#1a202c">Hover</text>
 <text x="656" y="874" font-size="12.5" fill="#4a5568">describe the tile</text>
 <text x="656" y="892" font-size="13" font-weight="700" fill="#1a202c">Back button</text>
 <text x="656" y="908" font-size="12.5" fill="#4a5568">cancel, like Esc</text>
-<text x="534" y="940" font-size="12.5" fill="#4a5568">Clicks never walk you.</text>
+<text x="534" y="940" font-size="12.5" fill="#4a5568">Far tile: click again to go there.</text>
 <rect x="860" y="734" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
 <text x="868" y="755" font-size="16.0" font-weight="700" fill="#4a5568">Num</text>
 <rect x="936" y="734" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>

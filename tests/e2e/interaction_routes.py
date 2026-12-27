@@ -37,7 +37,7 @@ def test_contextual_left_click_pickup_without_walking(_g):
 
 
 def test_contextual_empty_and_distant_clicks_only_select(_g):
-    with contextual_game("bn-e2e-click-select") as game:
+    with contextual_game("bn-e2e-click-select", CLICK_AGAIN_TO_GO="false") as game:
         doors(game, selected_dx=3)
         position, clock = bub_pos(game), action_clock(game)
         for dx, dy in ((1, 0), (3, 0), (0, -3)):

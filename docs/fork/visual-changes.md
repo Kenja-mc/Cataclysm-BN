@@ -139,8 +139,9 @@ python3 tests/e2e/run.py --serial dashboard
 
 ![Obsolete Modern click-to-walk hint: an earlier Mouse View capture](images/hover.png)
 
-Modern uses keyboard-only movement. Hovering inspects a tile; right click selects it freely,
-and left click uses an adjacent door, item or furniture, or attacks the clicked hostile.
+Hovering inspects a tile. Right click lists its actions beside the pointer, and left click uses an
+adjacent door, item or furniture, or attacks the clicked hostile. On a distant tile the first click
+selects it and shows the path, and a second click goes there.
 Space offers actions for the selected tile, including explicit Jump and Smash choices.
 With nothing selected, Space lists nearby actions and highlights their tiles. Classic retains upstream mouse movement.
 

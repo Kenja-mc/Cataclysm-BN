@@ -6,6 +6,8 @@
 #include <vector>
 
 #include "avatar.h"
+#include "creature.h"
+#include "game.h"
 #include "game_constants.h"
 #include "line.h"
 #include "map/map.h"
@@ -115,7 +117,14 @@ auto set_route_to_frontier( const frontier_options &opts ) -> bool
 {
     auto &you = opts.you;
     constexpr auto attempts = size_t{ 8 };
+    const auto taken = [&you]( const tripoint_bub_ms & p ) {
+        const auto *critter = g->critter_at<Creature>( p, true );
+        return critter != nullptr && you.sees( *critter );
+    };
     for( const auto &target : frontiers( opts, attempts ) ) {
+        if( taken( target ) ) {
+            continue;
+        }
         const auto route = opts.here.route( you.bub_pos(), target, you.get_legacy_pathfinding_settings(),
                                             you.get_legacy_path_avoid() );
         if( !route.empty() ) {

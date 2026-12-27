@@ -119,7 +119,7 @@ def exercise_no_mouse_movement(game):
 def test_map_clicks_never_move(_g):
     for safe, mouse_move in (("true", None), ("false", "false")):
         with no_mouse_movement_game(f"bn-e2e-map-no-move-{safe}", mouse_move=mouse_move,
-                                    SAFE_CLICK_WALK=safe) as game:
+                                    SAFE_CLICK_WALK=safe, CLICK_AGAIN_TO_GO="false") as game:
             exercise_no_mouse_movement(game)
 
 

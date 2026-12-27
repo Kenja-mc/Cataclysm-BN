@@ -99,8 +99,8 @@ auto use( avatar &you, const int slot ) -> void
                 return;
             }
         }
-        add_msg( m_info, _( "Hotbar slot %d is empty.  Assign an item to it from the hotbar menu." ),
-                 slot + 1 );
+        add_msg( m_info, _( "Hotbar slot %1$d is empty.  %2$s to put an item in it." ),
+                 slot + 1, press_x( ACTION_HOTBAR_ASSIGN ) );
         return;
     }
     auto *const it = find( you, type );
@@ -123,6 +123,30 @@ auto use( avatar &you, const int slot ) -> void
     use_item( you, it );
 }
 
+auto assign_slot( avatar &you, const int slot ) -> void
+{
+    if( const auto current = view( you, slot ); current.assigned ) {
+        auto menu = uilist();
+        menu.text = string_format( _( "Hotbar slot %1$d: %2$s" ), slot + 1, current.name );
+        menu.addentry( 0, true, 'p', _( "Put another item here" ) );
+        menu.addentry( 1, true, 'c', _( "Clear the slot" ) );
+        menu.query();
+        if( menu.ret == 1 ) {
+            you.set_value( key_of( slot ), "" );
+            add_msg( m_info, _( "Hotbar slot %d cleared." ), slot + 1 );
+        }
+        if( menu.ret != 0 ) {
+            return;
+        }
+    }
+    item *const chosen = game_menus::inv::titled_menu( you, _( "Put which item in the slot?" ) );
+    if( chosen == nullptr ) {
+        return;
+    }
+    you.set_value( key_of( slot ), chosen->typeId().str() );
+    add_msg( m_info, _( "Hotbar slot %d: %s." ), slot + 1, chosen->type_name( 1 ) );
+}
+
 auto assign( avatar &you ) -> void
 {
     auto menu = uilist();
@@ -133,19 +157,9 @@ auto assign( avatar &you ) -> void
                        string_format( "%d  %s", i + 1, v.assigned ? v.name : std::string( _( "(empty)" ) ) ) );
     }
     menu.query();
-    if( menu.ret < 0 ) {
-        return;
+    if( menu.ret >= 0 ) {
+        assign_slot( you, menu.ret );
     }
-    const auto slot = menu.ret;
-    item *const chosen = game_menus::inv::titled_menu( you,
-                         _( "Put which item in the slot?  (Esc clears it)" ) );
-    if( chosen == nullptr ) {
-        you.set_value( key_of( slot ), "" );
-        add_msg( m_info, _( "Hotbar slot %d cleared." ), slot + 1 );
-        return;
-    }
-    you.set_value( key_of( slot ), chosen->typeId().str() );
-    add_msg( m_info, _( "Hotbar slot %d: %s." ), slot + 1, chosen->type_name( 1 ) );
 }
 
 }

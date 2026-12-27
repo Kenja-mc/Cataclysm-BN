@@ -134,6 +134,7 @@ static int WindowHeight;       //Height of the actual window, not the curses win
 // the actual input value (key pressed, mouse button clicked, ...)
 // This value is finally returned by input_manager::get_input_event.
 static input_event last_input;
+static auto latest_mouse_press = mouse_press{};
 
 static constexpr int ERR = -1;
 static int inputdelay;         //How long getch will wait for a character to be typed
@@ -3529,7 +3530,16 @@ static void CheckMessages()
 
                     // Only monitor motion when cursor is visible
                     last_input = input_event( MOUSE_MOVE, input_event_t::mouse );
+                } else if( ev.motion.state != 0 ) {
+                    last_input = input_event( MOUSE_MOVE, input_event_t::mouse );
                 }
+                break;
+
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                latest_mouse_press = {
+                    .pos = point( static_cast<int>( ev.button.x ), static_cast<int>( ev.button.y ) ),
+                    .count = latest_mouse_press.count + 1
+                };
                 break;
 
             case SDL_EVENT_MOUSE_BUTTON_UP:
@@ -4153,15 +4163,15 @@ static window_dimensions get_window_dimensions( const catacurses::window &win,
         point pos, point size )
 {
     window_dimensions dim;
-    if( use_tiles && g && win == g->w_terrain ) {
+    if( use_tiles && g && win && win == g->w_terrain ) {
         // tiles might have different dimensions than standard font
         dim.scaled_font_size.x = tilecontext->get_tile_width();
         dim.scaled_font_size.y = tilecontext->get_tile_height();
-    } else if( map_font && g && win == g->w_terrain ) {
+    } else if( map_font && g && win && win == g->w_terrain ) {
         // map font (if any) might differ from standard font
         dim.scaled_font_size.x = map_font->width;
         dim.scaled_font_size.y = map_font->height;
-    } else if( overmap_font && g && win == g->w_overmap ) {
+    } else if( overmap_font && g && win && win == g->w_overmap ) {
         if( use_tiles && use_tiles_overmap ) {
             // tiles might have different dimensions than standard font
             dim.scaled_font_size.x = overmap_tilecontext->get_tile_width();
@@ -4206,6 +4216,8 @@ window_dimensions get_window_dimensions( point pos, point size )
 {
     return get_window_dimensions( {}, pos, size );
 }
+
+auto last_mouse_press() -> mouse_press { return latest_mouse_press; }
 
 auto get_sdl_display_buffer_size() -> point
 {

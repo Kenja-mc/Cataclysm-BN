@@ -1050,7 +1050,7 @@
     "type": "keybinding",
     "id": "UP",
     "category": "UILIST",
-    "name": "Pan up",
+    "name": "Move up",
     "bindings": [
       { "input_method": "keyboard", "key": "w" },
       { "input_method": "keyboard", "key": "UP" },
@@ -1061,7 +1061,7 @@
     "type": "keybinding",
     "id": "DOWN",
     "category": "UILIST",
-    "name": "Pan down",
+    "name": "Move down",
     "bindings": [
       { "input_method": "keyboard", "key": "s" },
       { "input_method": "keyboard", "key": "DOWN" },
@@ -1116,7 +1116,7 @@
     "type": "keybinding",
     "id": "UP",
     "category": "MELEE_STYLE_PICKER",
-    "name": "Pan up",
+    "name": "Move up",
     "bindings": [
       { "input_method": "keyboard", "key": "w" },
       { "input_method": "keyboard", "key": "UP" },
@@ -1127,7 +1127,7 @@
     "type": "keybinding",
     "id": "DOWN",
     "category": "MELEE_STYLE_PICKER",
-    "name": "Pan down",
+    "name": "Move down",
     "bindings": [
       { "input_method": "keyboard", "key": "s" },
       { "input_method": "keyboard", "key": "DOWN" },
@@ -1137,7 +1137,7 @@
   {
     "type": "keybinding",
     "id": "UP",
-    "name": "Pan up",
+    "name": "Move up",
     "bindings": [
       { "input_method": "keyboard", "key": "w" },
       { "input_method": "keyboard", "key": "k" },
@@ -1151,7 +1151,7 @@
   {
     "type": "keybinding",
     "id": "DOWN",
-    "name": "Pan down",
+    "name": "Move down",
     "bindings": [
       { "input_method": "keyboard", "key": "s" },
       { "input_method": "keyboard", "key": "j" },
@@ -1165,7 +1165,7 @@
   {
     "type": "keybinding",
     "id": "LEFT",
-    "name": "Pan left",
+    "name": "Move left",
     "bindings": [
       { "input_method": "keyboard", "key": "a" },
       { "input_method": "keyboard", "key": "h" },
@@ -1179,7 +1179,7 @@
   {
     "type": "keybinding",
     "id": "RIGHT",
-    "name": "Pan right",
+    "name": "Move right",
     "bindings": [
       { "input_method": "keyboard", "key": "d" },
       { "input_method": "keyboard", "key": "l" },
@@ -1430,7 +1430,7 @@
     "type": "keybinding",
     "id": "UP",
     "category": "MUTATIONS",
-    "name": "Pan up",
+    "name": "Move up",
     "bindings": [
       { "input_method": "keyboard", "key": "w" },
       { "input_method": "keyboard", "key": "UP" },
@@ -1443,7 +1443,7 @@
     "type": "keybinding",
     "id": "DOWN",
     "category": "MUTATIONS",
-    "name": "Pan down",
+    "name": "Move down",
     "bindings": [
       { "input_method": "keyboard", "key": "s" },
       { "input_method": "keyboard", "key": "DOWN" },
@@ -1456,14 +1456,14 @@
     "type": "keybinding",
     "id": "UP",
     "category": "HELP_KEYBINDINGS",
-    "name": "Pan up",
+    "name": "Move up",
     "bindings": [ { "input_method": "keyboard", "key": "UP" }, { "input_method": "keyboard", "key": "NUMPAD_8" } ]
   },
   {
     "type": "keybinding",
     "id": "DOWN",
     "category": "HELP_KEYBINDINGS",
-    "name": "Pan down",
+    "name": "Move down",
     "bindings": [ { "input_method": "keyboard", "key": "DOWN" }, { "input_method": "keyboard", "key": "NUMPAD_2" } ]
   },
   {
@@ -1491,7 +1491,7 @@
     "type": "keybinding",
     "id": "UP",
     "category": "ADVANCED_INVENTORY",
-    "name": "Pan up",
+    "name": "Move up",
     "bindings": [
       { "input_method": "keyboard", "key": "w" },
       { "input_method": "keyboard", "key": "k" },
@@ -1503,7 +1503,7 @@
     "type": "keybinding",
     "id": "DOWN",
     "category": "ADVANCED_INVENTORY",
-    "name": "Pan down",
+    "name": "Move down",
     "bindings": [
       { "input_method": "keyboard", "key": "s" },
       { "input_method": "keyboard", "key": "j" },
@@ -1567,7 +1567,7 @@
     "type": "keybinding",
     "id": "UP",
     "category": "ITEM_ACTIONS",
-    "name": "Pan up",
+    "name": "Move up",
     "bindings": [
       { "input_method": "keyboard", "key": "w" },
       { "input_method": "keyboard", "key": "UP" },
@@ -1578,7 +1578,7 @@
     "type": "keybinding",
     "id": "DOWN",
     "category": "ITEM_ACTIONS",
-    "name": "Pan down",
+    "name": "Move down",
     "bindings": [
       { "input_method": "keyboard", "key": "s" },
       { "input_method": "keyboard", "key": "DOWN" },

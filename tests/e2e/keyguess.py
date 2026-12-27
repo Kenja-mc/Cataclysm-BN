@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Key-guessing survey: a decision model sees a screen without control hints and names the key.
 
-    python3 tests/e2e/keyguess.py --models jev-latest --out /tmp/keyguess
-    python3 tests/e2e/keyguess.py --models jev-latest,gpt-6-luna-decisions --trials 2 --out /tmp/keyguess
+    python3 tests/e2e/keyguess.py --models jev-latest:free --out /tmp/keyguess
+    python3 tests/e2e/keyguess.py --models jev-latest:free,gpt-6-luna-decisions:free --trials 2 --out /tmp/keyguess
     python3 tests/e2e/keyguess.py --validate          # which offered keys actually reach each goal
 
 Each scenario puts the game on a screen where a goal is reachable, states the goal, and asks the
@@ -305,7 +305,7 @@ def validate(scenario_id, scenario):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--models", default="jev-latest",
+    parser.add_argument("--models", default="jev-latest:free",
                         help="comma-separated gateway model ids (see agent_models.REGISTRY)")
     parser.add_argument("--scenarios", nargs="*", default=None,
                         help=f"scenario ids (default: all): {', '.join(SCENARIOS)}")
