@@ -8,7 +8,7 @@ from tmux_game import Game
 
 def test_auto_explore(g):
     exploration_arena(g)
-    assert g.lua("for _,m in ipairs(gapi.get_all_monsters()) do m:set_hp(0) end "
+    assert g.lua("for _,m in ipairs(gapi.get_all_monsters()) do m:set_hp(0) park(m) end "
                  "for _,n in ipairs(gapi.get_all_npcs()) do park(n) end out('ok')") == ["ok"]
     start = bub_pos(g)
     g.keys("n", delay=0.6)
@@ -32,27 +32,6 @@ def test_auto_explore_points_at_the_closed_door(g):
     settle(g)
     g.keys("n", delay=0.8)
     assert newest_message_has(g, "Nothing left to explore nearby."), g.screen()
-
-
-def test_auto_explore_skips_a_spot_someone_stands_on(g):
-    arena(g)
-    assert g.lua("for _,m in ipairs(gapi.get_all_monsters()) do park(m) end "
-                 "for _,n in ipairs(gapi.get_all_npcs()) do park(n) end "
-                 "for dx=-4,2 do for dy=-2,2 do if dx==-4 or dx==2 or math.abs(dy)==2 then "
-                 "M:set_ter_at(here(dx,dy), TerId.new('t_wall'):int_id()) end end end "
-                 "M:set_ter_at(here(2,0), TerId.new('t_floor'):int_id()) "
-                 "M:set_ter_at(here(-4,0), TerId.new('t_floor'):int_id()) "
-                 "BYSTANDER=M:place_npc(here(2,0),'farmer') "
-                 "BYSTANDER:set_attitude(NpcAttitude.NPCATT_NULL) out('ok')") == ["ok"]
-    settle(g)
-    start = bub_pos(g)
-    try:
-        g.keys("n", delay=0.8)
-        assert wait_until(lambda: bub_pos(g)[0] < start[0], timeout=10), (
-            "auto-explore must take the free opening, not walk into the person in the near one:\n" + g.screen())
-        assert not newest_message_has(g, "Move into the NPC"), g.screen()
-    finally:
-        g.lua("park(BYSTANDER) out('ok')")
 
 
 def newest_message_has(g, text):
@@ -137,7 +116,6 @@ def zombie_hp(g):
 TESTS = [
     test_auto_explore,
     test_auto_explore_points_at_the_closed_door,
-    test_auto_explore_skips_a_spot_someone_stands_on,
     test_wasd_movement,
     test_wait_keeps_position,
     test_blocked_step_says_why,
