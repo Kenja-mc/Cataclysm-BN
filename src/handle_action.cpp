@@ -2123,6 +2123,11 @@ bool game::handle_action()
         }
     }
 
+    if( action != "SELECT" && action != "SEC_SELECT" && action != "MOUSE_MOVE" &&
+        action != "TIMEOUT" && action != "lua_console" ) {
+        tile_selection::clear_go_goal();
+    }
+
     const optional_vpart_position vp = m.veh_at( u.bub_pos() );
     const auto player_vehicle = vp ? &vp->vehicle() : nullptr;
     const bool local_vehicle_in_control = vp && vp->vehicle().player_in_control( u );
@@ -2231,6 +2236,7 @@ bool game::handle_action()
         }
 
         if( act == ACTION_SELECT || act == ACTION_SEC_SELECT ) {
+            const auto remembered_goal = tile_selection::take_go_goal();
             // Mouse button click
             if( veh_ctrl ) {
                 // No mouse use in vehicle
@@ -2289,7 +2295,10 @@ bool game::handle_action()
             } else if( !mouse_move ) {
                 u.clear_destination();
                 destination_preview.clear();
-                const auto again = act == ACTION_SELECT && aim_reticle::pos() == mouse_target;
+                const auto again = act == ACTION_SELECT &&
+                                   ( aim_reticle::pos() == mouse_target ||
+                                     ( !aim_reticle::active() && remembered_goal &&
+                                       *remembered_goal == bub_to_abs( *mouse_target ) ) );
                 if( !aim_reticle::select( u, m, *mouse_target ) ) {
                     return false;
                 }
@@ -2312,10 +2321,8 @@ bool game::handle_action()
                     if( act == ACTION_NULL ) {
                         return false;
                     }
-                    if( !tile_selection::go_keeps_selection() ) {
-                        aim_reticle::clear();
-                        liveview.hide();
-                    }
+                    aim_reticle::clear();
+                    liveview.hide();
                 } else {
                     mouse_target.reset();
                     reticle_attack_mode = aim_reticle::attack_mode::direct;
@@ -3713,9 +3720,8 @@ bool game::handle_action()
 
     const auto action_moves_spent = u.moves > moves_before_debug_restore ? 0 :
                                     before_action_moves - u.moves;
-    const auto keep_selection = tile_selection::take_go_keeps_selection();
     u.movecounter = ( !u.is_dead_state() ? action_moves_spent : 0 );
-    if( action_moves_spent > 0 && act != ACTION_PEEK && !keep_selection && aim_reticle::clear() ) {
+    if( action_moves_spent > 0 && act != ACTION_PEEK && aim_reticle::clear() ) {
         liveview.hide();
     }
     dbg( DL::Info ) << string_format( "%s: [%d] %d - %d = %d", action_ident( act ),

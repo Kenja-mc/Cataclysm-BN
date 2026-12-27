@@ -59,7 +59,7 @@ struct errand {
     tile_selection::choice what;
 };
 auto pending_errand = std::optional<errand>();
-auto keeps_selection = false;
+auto remembered_goal = std::optional<tripoint_abs_ms>();
 
 auto hostile_in_view( avatar &you ) -> bool
 {
@@ -792,7 +792,7 @@ auto go_choice( const avatar &you, const tripoint_bub_ms &p ) -> std::optional<c
 auto go( avatar &you, map &m, const choice &c, const tripoint_bub_ms &p ) -> action_id
 {
     pending_errand.reset();
-    keeps_selection = false;
+    remembered_goal.reset();
     const auto route = go_route( you, m, c, p );
     if( route.empty() ) {
         add_msg( m_info, _( "You can't find a way there." ) );
@@ -809,13 +809,18 @@ auto go( avatar &you, map &m, const choice &c, const tripoint_bub_ms &p ) -> act
     } else if( !c.travel ) {
         pending_errand = errand{ .stand = bub_to_abs( route.back() ), .target = bub_to_abs( p ), .what = c };
     }
-    keeps_selection = one_step && route.size() > 1 && step != ACTION_NULL;
+    if( one_step && route.size() > 1 && step != ACTION_NULL ) {
+        remembered_goal = bub_to_abs( p );
+    }
     return step;
 }
 
-auto go_keeps_selection() -> bool { return keeps_selection; }
+auto clear_go_goal() -> void { remembered_goal.reset(); }
 
-auto take_go_keeps_selection() -> bool { return std::exchange( keeps_selection, false ); }
+auto take_go_goal() -> std::optional<tripoint_abs_ms>
+{
+    return std::exchange( remembered_goal, std::nullopt );
+}
 
 auto errand_pending() -> bool { return pending_errand.has_value(); }
 
@@ -934,7 +939,10 @@ auto hover( avatar &you, map &m, const std::optional<tripoint_bub_ms> &p ) -> vo
     if( hovered_tile != p ) {
         pending_click.reset();
     }
-    const auto selected = aim_reticle::pos() == p;
+    const auto reticle_here = aim_reticle::pos() == p;
+    const auto goal_here = !reticle_here && !aim_reticle::active() && remembered_goal &&
+                           *remembered_goal == bub_to_abs( *p );
+    const auto selected = reticle_here || goal_here;
     if( hovered_tile == p && hovered_turn == calendar::turn && hovered_mouse_move == mouse_move &&
         hovered_selected == selected ) {
         return;
@@ -954,7 +962,8 @@ auto hover( avatar &you, map &m, const std::optional<tripoint_bub_ms> &p ) -> vo
             hovered_hint = _( "left: attack; right: select" );
         } else if( has_hostile( you, *p ) ) {
             const auto left = aim_reticle::can_attack( you, *p ) ? _( "left: attack" ) : _( "out of reach" );
-            hovered_hint = string_format( "%s; %s", left, selected ? _( "right: unlock" ) : _( "right: lock" ) );
+            const auto right = reticle_here ? _( "right: unlock" ) : _( "right: lock" );
+            hovered_hint = string_format( "%s; %s", left, right );
         } else {
             const auto in_reach = reachable( you, *p );
             const auto actions = in_reach ? clicked_choices_at( you, *p ) : distant_choices_at( you, *p );

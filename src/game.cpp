@@ -846,6 +846,7 @@ void game::setup( bool load_world_modfiles )
     loading_ui ui( true );
     aim_reticle::clear();
     tile_selection::clear_hover();
+    tile_selection::clear_go_goal();
 
     // Clear all dimension overmapbuffers before reloading JSON data.
     // Each overmapbuffer holds raw `settings` pointers into region_settings_map,

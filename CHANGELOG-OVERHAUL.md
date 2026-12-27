@@ -10,7 +10,7 @@ Upstream's own changes are in `docs/en/game/changelog`.
 
 - Right clicking a locked enemy unlocks it even when **Options → Interface → Click again to go**
   is off.
-- With a hostile in view, clicking again keeps the selected tile, so each later click takes one
+- With a hostile in view, clicking again remembers the clicked tile, so each later click takes one
   more step.
 
 ## 2026-12-26

@@ -1,5 +1,6 @@
 from contextlib import contextmanager
 
+from aim_reticle import action_clock
 from contextual_hub import contextual_game
 from helpers import bub_pos, count_carried, settle, spawn, wait_until
 from map_mouse import mouse_view
@@ -76,6 +77,50 @@ def test_second_click_takes_one_step_near_a_hostile(_g):
         click(game, 3)
         assert wait_until(lambda: abs_x(game) == start + 2), game.screen()
         assert ter_at(game, 2) == "t_door_c", "the next click keeps the selected target"
+        click(game, 2)
+        assert wait_until(lambda: abs_x(game) == start + 3), game.screen()
+        assert ter_at(game, 1) == "t_door_c", "a third click keeps taking one step"
+
+
+def test_escape_or_another_tile_cancels_the_next_step(_g):
+    with quiet_game("bn-e2e-again-cancel") as game:
+        far_door(game)
+        assert game.lua("local m=gapi.place_monster_at(MonsterTypeId.new('mon_zombie'),here(-4,3)) "
+                        "m:set_moves(-100000) out(m ~= nil)") == ["true"]
+        start = abs_x(game)
+        click(game, 4)
+        click(game, 4)
+        assert wait_until(lambda: abs_x(game) == start + 1), game.screen()
+        game.settle_screen()
+        click(game, 0, 2)
+        assert abs_x(game) == start + 1, "selecting another tile must not walk"
+        click(game, 3)
+        assert abs_x(game) == start + 1, \
+            "one click on the old goal after another tile must only select"
+        click(game, 3)
+        assert wait_until(lambda: abs_x(game) == start + 2), game.screen()
+        game.settle_screen()
+        game.keys("Escape", delay=0.6)
+        game.wait_for("MAIN MENU")
+        game.keys("Escape", delay=0.6)
+        game.wait_gone("MAIN MENU")
+        click(game, 2)
+        assert abs_x(game) == start + 2, "one click on the old goal after Escape must only select"
+
+
+def test_f_after_a_hostile_step_attacks_the_adjacent_enemy(_g):
+    with quiet_game("bn-e2e-again-hostile-f") as game:
+        assert game.lua("local m=gapi.place_monster_at(MonsterTypeId.new('mon_zombie'),here(1,1)) "
+                        "m:set_moves(-100000) out(m ~= nil)") == ["true"]
+        start = abs_x(game)
+        click(game, 4)
+        click(game, 4)
+        assert wait_until(lambda: abs_x(game) == start + 1), game.screen()
+        game.settle_screen()
+        clock = action_clock(game)
+        game.keys("f", delay=1)
+        assert action_clock(game) > clock, "f must attack the adjacent zombie:\n" + game.screen()
+        assert "nothing there to attack" not in game.screen().lower(), game.screen()
 
 
 def test_hover_stays_live_after_selecting_ground(_g):
@@ -171,6 +216,8 @@ def test_bare_floor_beside_you_has_one_hint(_g):
 
 TESTS = [test_second_click_goes_and_opens_a_far_door, test_second_click_goes_and_picks_up,
          test_clicking_two_different_tiles_never_walks, test_second_click_takes_one_step_near_a_hostile,
+         test_f_after_a_hostile_step_attacks_the_adjacent_enemy,
+         test_escape_or_another_tile_cancels_the_next_step,
          test_hover_stays_live_after_selecting_ground, test_right_click_unlocks_a_locked_enemy,
          test_right_click_menu_walks_over, test_a_blocked_tile_says_so,
          test_walking_goes_around_visible_fire, test_fire_filling_the_only_way_still_asks,
