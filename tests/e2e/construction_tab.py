@@ -13,10 +13,10 @@ def construction_names():
 
 def list_pane(screen):
     lines = screen.splitlines()
-    top = next((l for l in lines if "┴" in l), None)
+    top = next((below for tabs, below in zip(lines, lines[1:]) if "<│" in tabs and "│>" in tabs), None)
     if top is None:
         return ""
-    left = top.index("╭")
+    left = top.rindex("╭", 0, top.index("┴"))
     rows = []
     for line in lines:
         if len(line) > left + 1 and line[left] == "│":
