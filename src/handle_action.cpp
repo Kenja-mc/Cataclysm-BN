@@ -2124,7 +2124,7 @@ bool game::handle_action()
     }
 
     if( action != "SELECT" && action != "SEC_SELECT" && action != "MOUSE_MOVE" &&
-        action != "TIMEOUT" && action != "lua_console" ) {
+        action != "TIMEOUT" ) {
         tile_selection::clear_go_goal();
     }
 

@@ -19,7 +19,9 @@ def abs_x(game):
 
 
 def far_door(game):
-    assert game.lua("M:set_ter_at(here(4,0),TerId.new('t_door_c'):int_id()) out('ok')") == ["ok"]
+    assert game.lua("for dx=1,3 do M:set_ter_at(here(dx,0),TerId.new('t_floor'):int_id()) "
+                    "M:set_furn_at(here(dx,0),FurnId.new('f_null'):int_id()) end "
+                    "M:set_ter_at(here(4,0),TerId.new('t_door_c'):int_id()) out('ok')") == ["ok"]
 
 
 def ter_at(game, dx):
@@ -29,6 +31,17 @@ def ter_at(game, dx):
 def click(game, dx, dy=0, button=0):
     x, y = game.find("@")
     game.click(x + dx, y + dy, button=button)
+
+
+def door_distance(game):
+    for line in game.screen().splitlines():
+        x = line.find("@", 0, 95)
+        if x < 0:
+            continue
+        door = line.find("+", x + 1)
+        assert door > x, "the closed door must stay east of the avatar:\n" + game.screen()
+        return door - x
+    raise AssertionError("the avatar is not on the map:\n" + game.screen())
 
 
 def test_second_click_goes_and_opens_a_far_door(_g):
@@ -67,19 +80,19 @@ def test_second_click_takes_one_step_near_a_hostile(_g):
         assert game.lua("local m=gapi.place_monster_at(MonsterTypeId.new('mon_zombie'),here(-4,3)) "
                         "m:set_moves(-100000) out(m ~= nil)") == ["true"]
         start = abs_x(game)
+        assert door_distance(game) == 4
         click(game, 4)
         assert "again: one step (hostile in view)" in game.screen(), game.screen()
         click(game, 4)
-        assert wait_until(lambda: abs_x(game) == start + 1), game.screen()
+        assert wait_until(lambda: door_distance(game) == 3), game.screen()
         game.settle_screen()
-        assert abs_x(game) == start + 1, "a hostile in view must stop the walk after one step"
-        assert ter_at(game, 3) == "t_door_c"
+        assert door_distance(game) == 3, "a hostile in view must stop the walk after one step"
         click(game, 3)
-        assert wait_until(lambda: abs_x(game) == start + 2), game.screen()
-        assert ter_at(game, 2) == "t_door_c", "the next click keeps the selected target"
+        assert wait_until(lambda: door_distance(game) == 2), game.screen()
         click(game, 2)
-        assert wait_until(lambda: abs_x(game) == start + 3), game.screen()
-        assert ter_at(game, 1) == "t_door_c", "a third click keeps taking one step"
+        assert wait_until(lambda: door_distance(game) == 1), game.screen()
+        assert abs_x(game) == start + 3
+        assert ter_at(game, 1) == "t_door_c", "each further click takes one more step"
 
 
 def test_escape_or_another_tile_cancels_the_next_step(_g):
@@ -88,24 +101,27 @@ def test_escape_or_another_tile_cancels_the_next_step(_g):
         assert game.lua("local m=gapi.place_monster_at(MonsterTypeId.new('mon_zombie'),here(-4,3)) "
                         "m:set_moves(-100000) out(m ~= nil)") == ["true"]
         start = abs_x(game)
+        assert door_distance(game) == 4
         click(game, 4)
         click(game, 4)
-        assert wait_until(lambda: abs_x(game) == start + 1), game.screen()
+        assert wait_until(lambda: door_distance(game) == 3), game.screen()
         game.settle_screen()
         click(game, 0, 2)
-        assert abs_x(game) == start + 1, "selecting another tile must not walk"
+        assert door_distance(game) == 3, "selecting another tile must not walk"
         click(game, 3)
-        assert abs_x(game) == start + 1, \
+        assert door_distance(game) == 3, \
             "one click on the old goal after another tile must only select"
         click(game, 3)
-        assert wait_until(lambda: abs_x(game) == start + 2), game.screen()
+        assert wait_until(lambda: door_distance(game) == 2), game.screen()
         game.settle_screen()
         game.keys("Escape", delay=0.6)
         game.wait_for("MAIN MENU")
         game.keys("Escape", delay=0.6)
         game.wait_gone("MAIN MENU")
         click(game, 2)
-        assert abs_x(game) == start + 2, "one click on the old goal after Escape must only select"
+        assert door_distance(game) == 2, "one click on the old goal after Escape must only select"
+        assert abs_x(game) == start + 2
+        assert ter_at(game, 2) == "t_door_c"
 
 
 def test_f_after_a_hostile_step_attacks_the_adjacent_enemy(_g):
