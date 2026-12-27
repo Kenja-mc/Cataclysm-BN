@@ -59,6 +59,7 @@ struct errand {
     tile_selection::choice what;
 };
 auto pending_errand = std::optional<errand>();
+auto keeps_selection = false;
 
 auto hostile_in_view( avatar &you ) -> bool
 {
@@ -791,6 +792,7 @@ auto go_choice( const avatar &you, const tripoint_bub_ms &p ) -> std::optional<c
 auto go( avatar &you, map &m, const choice &c, const tripoint_bub_ms &p ) -> action_id
 {
     pending_errand.reset();
+    keeps_selection = false;
     const auto route = go_route( you, m, c, p );
     if( route.empty() ) {
         add_msg( m_info, _( "You can't find a way there." ) );
@@ -807,8 +809,13 @@ auto go( avatar &you, map &m, const choice &c, const tripoint_bub_ms &p ) -> act
     } else if( !c.travel ) {
         pending_errand = errand{ .stand = bub_to_abs( route.back() ), .target = bub_to_abs( p ), .what = c };
     }
+    keeps_selection = one_step && route.size() > 1 && step != ACTION_NULL;
     return step;
 }
+
+auto go_keeps_selection() -> bool { return keeps_selection; }
+
+auto take_go_keeps_selection() -> bool { return std::exchange( keeps_selection, false ); }
 
 auto errand_pending() -> bool { return pending_errand.has_value(); }
 

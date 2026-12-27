@@ -48,6 +48,8 @@ auto interact_nearby( avatar &you, const tile_actions &actions ) -> bool;
 auto click_again_enabled() -> bool;
 auto go_choice( const avatar &you, const tripoint_bub_ms &p ) -> std::optional<choice>;
 auto go( avatar &you, map &m, const choice &c, const tripoint_bub_ms &p ) -> action_id;
+auto go_keeps_selection() -> bool;
+auto take_go_keeps_selection() -> bool;
 auto errand_pending() -> bool;
 auto run_errand( avatar &you, const tile_actions &actions ) -> void;
 auto pointer_cell( const input_event &event ) -> point;

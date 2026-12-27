@@ -73,6 +73,9 @@ def test_second_click_takes_one_step_near_a_hostile(_g):
         game.settle_screen()
         assert abs_x(game) == start + 1, "a hostile in view must stop the walk after one step"
         assert ter_at(game, 3) == "t_door_c"
+        click(game, 3)
+        assert wait_until(lambda: abs_x(game) == start + 2), game.screen()
+        assert ter_at(game, 2) == "t_door_c", "the next click keeps the selected target"
 
 
 def test_hover_stays_live_after_selecting_ground(_g):

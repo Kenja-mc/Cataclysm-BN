@@ -101,6 +101,23 @@ def test_right_click_distant_door_shows_unreachable_actions(_g):
             "an unreachable action must not open the door"
 
 
+def test_right_click_unlocks_a_locked_enemy_with_click_again_off(_g):
+    with no_mouse_movement_game("bn-e2e-target-unlock-option-off", CLICK_AGAIN_TO_GO="false") as game:
+        settle(game)
+        empty_inventory(game)
+        arena(game)
+        see_everything(game, True)
+        assert game.lua("local m=gapi.place_monster_at(MonsterTypeId.new('mon_zombie'),here(2,0)) "
+                        "m:set_moves(-100000) out(m ~= nil)") == ["true"]
+        x, y = game.find("@")
+        game.click(x + 2, y, button=2)
+        game.hover(x, y + 3)
+        assert "zombie" in mouse_view(game), "the first right click locks the enemy"
+        game.click(x + 2, y, button=2)
+        game.hover(x, y + 3)
+        assert "zombie" not in mouse_view(game), "the second right click releases the lock"
+
+
 def test_f_without_selection_attacks_an_adjacent_enemy(_g):
     with no_mouse_movement_game("bn-e2e-target-auto-attack") as game:
         settle(game)
@@ -155,6 +172,7 @@ TESTS = [
     test_locked_enemy_freezes_hover_and_fire_targets_it,
     test_right_click_door_lists_free_actions_and_keeps_selection,
     test_right_click_distant_door_shows_unreachable_actions,
+    test_right_click_unlocks_a_locked_enemy_with_click_again_off,
     test_f_without_selection_attacks_an_adjacent_enemy,
     test_f_without_a_reachable_enemy_does_nothing,
     test_locked_selection_stops_edge_panning,

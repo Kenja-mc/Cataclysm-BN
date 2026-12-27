@@ -2258,9 +2258,10 @@ bool game::handle_action()
             if( act == ACTION_SEC_SELECT && modern && tile_selection::enabled() ) {
                 u.clear_destination();
                 destination_preview.clear();
-                if( tile_selection::click_again_enabled() && aim_reticle::pos() == mouse_target &&
+                if( aim_reticle::pos() == mouse_target &&
                     tile_selection::has_hostile( u, *mouse_target ) ) {
                     aim_reticle::clear();
+                    liveview.hide();
                     return false;
                 }
                 if( !aim_reticle::select( u, m, *mouse_target ) ) {
@@ -2311,8 +2312,10 @@ bool game::handle_action()
                     if( act == ACTION_NULL ) {
                         return false;
                     }
-                    aim_reticle::clear();
-                    liveview.hide();
+                    if( !tile_selection::go_keeps_selection() ) {
+                        aim_reticle::clear();
+                        liveview.hide();
+                    }
                 } else {
                     mouse_target.reset();
                     reticle_attack_mode = aim_reticle::attack_mode::direct;
@@ -3710,8 +3713,9 @@ bool game::handle_action()
 
     const auto action_moves_spent = u.moves > moves_before_debug_restore ? 0 :
                                     before_action_moves - u.moves;
+    const auto keep_selection = tile_selection::take_go_keeps_selection();
     u.movecounter = ( !u.is_dead_state() ? action_moves_spent : 0 );
-    if( action_moves_spent > 0 && act != ACTION_PEEK && aim_reticle::clear() ) {
+    if( action_moves_spent > 0 && act != ACTION_PEEK && !keep_selection && aim_reticle::clear() ) {
         liveview.hide();
     }
     dbg( DL::Info ) << string_format( "%s: [%d] %d - %d = %d", action_ident( act ),
