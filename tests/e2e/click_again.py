@@ -1,3 +1,4 @@
+import time
 from contextlib import contextmanager
 
 from aim_reticle import action_clock
@@ -42,6 +43,13 @@ def door_distance(game):
         assert door > x, "the closed door must stay east of the avatar:\n" + game.screen()
         return door - x
     raise AssertionError("the avatar is not on the map:\n" + game.screen())
+
+
+def screen_char(game, ch):
+    for y, line in enumerate(game.screen().splitlines()):
+        if ch in line[:95]:
+            return line.index(ch), y
+    return None
 
 
 def test_second_click_goes_and_opens_a_far_door(_g):
@@ -221,6 +229,81 @@ def test_fire_filling_the_only_way_still_asks(_g):
         assert abs_x(game) == start + 1, "declining must stop beside the fire"
 
 
+def test_swap_character_forgets_the_click_again_goal(_g):
+    with contextual_game("bn-e2e-246-control", PROMPT_ON_CHARACTER_DEATH="false",
+                         DEATHCAM="never", YN_HOTKEYS="true") as game:
+        pos = game.lua(
+            "for _,m in ipairs(gapi.get_all_monsters()) do m:set_hp(0) end "
+            "local a=gapi.get_avatar() local p=a:get_pos_ms() "
+            "local N=M:place_npc(here(0,-1),'farmer') N.name='Pal' "
+            "N:set_attitude(NpcAttitude.NPCATT_WAIT) "
+            "N:set_faction_id(FactionId.new('your_followers')) N:clear_bionics() "
+            "gapi.add_npc_follower(N) "
+            "a:set_all_parts_hp_cur(1) "
+            "local z=gapi.place_monster_at(MonsterTypeId.new('mon_zombie'),here(2,1)) "
+            "z:set_moves(1000) out(p.x, p.y)")[0].split(",")
+        x0, y0 = (int(v) for v in pos)
+        a = game.find("@")
+        game.click(a[0] + 3, a[1])
+        game.click(a[0] + 3, a[1])
+        deadline = time.time() + 60
+        answered = False
+        while time.time() < deadline:
+            screen = game.screen()
+            if "Continue as one of your followers?" in screen:
+                break
+            if "Your character is dead" in screen and not answered:
+                game.keys("y", delay=0.8)
+                answered = True
+                time.sleep(0.8)
+            else:
+                time.sleep(0.2)
+        assert "Continue as one of your followers?" in game.screen(), game.screen()
+        game.keys("1", delay=1.5)
+        if not wait_until(lambda: "Continue as one of your followers?" not in game.screen(), timeout=5):
+            game.keys("Enter", delay=1.5)
+        game.settle_screen()
+        a = game.find("@")
+        assert a is not None, "the controlled follower must be on the map:\n" + game.screen()
+        px, py = a[0] + 3, a[1] + 1
+        game.hover(px, py)
+        hovered = game.screen()
+        game.click(px, py)
+        game.settle_screen()
+        time.sleep(0.3)
+        new_pos = [int(v) for v in game.lua(
+            "local p=gapi.get_avatar():get_pos_ms() out(p.x,p.y)")[0].split(",")]
+        assert new_pos == [x0, y0 - 1], \
+            f"one click on the old goal moved the new character to {new_pos}:\n" + hovered
+        assert "again:" not in hovered, \
+            "the old goal must not be offered after the character swap:\n" + hovered
+
+
+def test_locking_a_hostile_on_the_remembered_goal_offers_unlock(_g):
+    with quiet_game("bn-e2e-246-hint") as game:
+        assert game.lua(
+            "for _,d in ipairs({{5,-1},{5,0},{5,1},{4,1},{4,-1},{3,1},{3,-1}}) do "
+            "M:set_ter_at(here(d[1],d[2]),TerId.new('t_rock'):int_id()) end "
+            "local m=gapi.place_monster_at(MonsterTypeId.new('mon_zombie'),here(4,0)) "
+            "m:set_moves(-50) out(m ~= nil)") == ["true"]
+        a = game.find("@")
+        game.click(a[0] + 3, a[1])
+        game.click(a[0] + 3, a[1])
+        assert wait_until(lambda: screen_char(game, "Z") ==
+                          (game.find("@")[0] + 2, game.find("@")[1])), \
+            "the zombie must move onto the remembered goal:\n" + game.screen()
+        z = screen_char(game, "Z")
+        game.hover(z[0], z[1])
+        assert "right: lock" in game.screen(), game.screen()
+        game.click(z[0], z[1], button=2)
+        assert "right: unlock" in game.screen(), \
+            "after locking the hostile the hint must offer to unlock:\n" + game.screen()
+        assert "zombie" in mouse_view(game)
+        game.click(z[0], z[1], button=2)
+        assert "Mouse View" not in game.screen(), \
+            "the second right click must unlock and close the inspector:\n" + game.screen()
+
+
 def test_bare_floor_beside_you_has_one_hint(_g):
     with quiet_game("bn-e2e-again-floor") as game:
         x, y = game.find("@")
@@ -237,4 +320,6 @@ TESTS = [test_second_click_goes_and_opens_a_far_door, test_second_click_goes_and
          test_hover_stays_live_after_selecting_ground, test_right_click_unlocks_a_locked_enemy,
          test_right_click_menu_walks_over, test_a_blocked_tile_says_so,
          test_walking_goes_around_visible_fire, test_fire_filling_the_only_way_still_asks,
+         test_swap_character_forgets_the_click_again_goal,
+         test_locking_a_hostile_on_the_remembered_goal_offers_unlock,
          test_bare_floor_beside_you_has_one_hint]

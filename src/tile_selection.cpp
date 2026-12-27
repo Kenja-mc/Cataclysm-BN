@@ -52,6 +52,7 @@ auto hovered_mouse_move = false;
 auto hovered_hint = std::string();
 auto pending_click = std::optional<tripoint_bub_ms>();
 auto hovered_selected = false;
+auto hovered_reticle = false;
 
 struct errand {
     tripoint_abs_ms stand;
@@ -944,7 +945,7 @@ auto hover( avatar &you, map &m, const std::optional<tripoint_bub_ms> &p ) -> vo
                            *remembered_goal == bub_to_abs( *p );
     const auto selected = reticle_here || goal_here;
     if( hovered_tile == p && hovered_turn == calendar::turn && hovered_mouse_move == mouse_move &&
-        hovered_selected == selected ) {
+        hovered_selected == selected && hovered_reticle == reticle_here ) {
         return;
     }
     const auto changed = hovered_tile != p;
@@ -952,6 +953,7 @@ auto hover( avatar &you, map &m, const std::optional<tripoint_bub_ms> &p ) -> vo
     hovered_turn = calendar::turn;
     hovered_mouse_move = mouse_move;
     hovered_selected = selected;
+    hovered_reticle = reticle_here;
     if( changed && test_state::enabled() ) {
         test_state::refresh_overlays( you );
     }

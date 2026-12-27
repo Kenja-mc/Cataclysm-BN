@@ -61,6 +61,7 @@
 #include "stomach.h"
 #include "string_formatter.h"
 #include "string_id.h"
+#include "tile_selection.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
@@ -147,6 +148,7 @@ void avatar::control_npc( npc &np )
         debugmsg( "control_npc() called on non-allied npc %s", np.name );
         return;
     }
+    tile_selection::clear_go_goal();
     // Cancel activities before swap to prevent issues with stale references
     // Avatar's activity would transfer to NPC and reference invalid items/state
     cancel_activity();

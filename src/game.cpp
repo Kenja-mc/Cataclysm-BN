@@ -16242,6 +16242,7 @@ auto game::travel_to_dimension( const dimension_id &dim_id,
     }
     map &here = get_map();
     avatar &player = get_avatar();
+    tile_selection::clear_go_goal();
 
     // Each dimension lives in its own MAPBUFFER_REGISTRY slot permanently.
     // There is no "primary slot swap" — we save the current slot, rebind the map
