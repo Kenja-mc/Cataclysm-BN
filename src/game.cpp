@@ -846,6 +846,7 @@ void game::setup( bool load_world_modfiles )
     loading_ui ui( true );
     aim_reticle::clear();
     tile_selection::clear_hover();
+    tile_selection::clear_go_goal();
 
     // Clear all dimension overmapbuffers before reloading JSON data.
     // Each overmapbuffer holds raw `settings` pointers into region_settings_map,
@@ -16241,6 +16242,7 @@ auto game::travel_to_dimension( const dimension_id &dim_id,
     }
     map &here = get_map();
     avatar &player = get_avatar();
+    tile_selection::clear_go_goal();
 
     // Each dimension lives in its own MAPBUFFER_REGISTRY slot permanently.
     // There is no "primary slot swap" — we save the current slot, rebind the map

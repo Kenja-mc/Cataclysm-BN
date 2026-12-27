@@ -4,6 +4,17 @@ Changes this fork makes on top of [Cataclysm: Bright Nights](https://github.com/
 `OVERHAUL.md` explains each feature in detail; `docs/fork/visual-changes.md` shows them.
 Upstream's own changes are in `docs/en/game/changelog`.
 
+## 2026-12-27
+
+### Fixed
+
+- Right clicking a locked enemy unlocks it even when **Options → Interface → Click again to go**
+  is off.
+- With a hostile in view, each further click on the same tile takes one more step. Before, every
+  second click only selected the tile again.
+- Dragging the overmap no longer keeps it sliding while the button is held still or just after
+  release; edge scrolling resumes when the mouse moves with no button held.
+
 ## 2026-12-26
 
 ### Changed

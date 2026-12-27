@@ -2123,6 +2123,11 @@ bool game::handle_action()
         }
     }
 
+    if( action != "SELECT" && action != "SEC_SELECT" && action != "MOUSE_MOVE" &&
+        action != "TIMEOUT" ) {
+        tile_selection::clear_go_goal();
+    }
+
     const optional_vpart_position vp = m.veh_at( u.bub_pos() );
     const auto player_vehicle = vp ? &vp->vehicle() : nullptr;
     const bool local_vehicle_in_control = vp && vp->vehicle().player_in_control( u );
@@ -2231,6 +2236,7 @@ bool game::handle_action()
         }
 
         if( act == ACTION_SELECT || act == ACTION_SEC_SELECT ) {
+            const auto remembered_goal = tile_selection::take_go_goal();
             // Mouse button click
             if( veh_ctrl ) {
                 // No mouse use in vehicle
@@ -2258,9 +2264,10 @@ bool game::handle_action()
             if( act == ACTION_SEC_SELECT && modern && tile_selection::enabled() ) {
                 u.clear_destination();
                 destination_preview.clear();
-                if( tile_selection::click_again_enabled() && aim_reticle::pos() == mouse_target &&
+                if( aim_reticle::pos() == mouse_target &&
                     tile_selection::has_hostile( u, *mouse_target ) ) {
                     aim_reticle::clear();
+                    liveview.hide();
                     return false;
                 }
                 if( !aim_reticle::select( u, m, *mouse_target ) ) {
@@ -2288,7 +2295,10 @@ bool game::handle_action()
             } else if( !mouse_move ) {
                 u.clear_destination();
                 destination_preview.clear();
-                const auto again = act == ACTION_SELECT && aim_reticle::pos() == mouse_target;
+                const auto again = act == ACTION_SELECT &&
+                                   ( aim_reticle::pos() == mouse_target ||
+                                     ( !aim_reticle::active() && remembered_goal &&
+                                       *remembered_goal == bub_to_abs( *mouse_target ) ) );
                 if( !aim_reticle::select( u, m, *mouse_target ) ) {
                     return false;
                 }

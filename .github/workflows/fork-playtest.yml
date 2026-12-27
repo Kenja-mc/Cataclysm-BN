@@ -523,13 +523,12 @@ jobs:
             echo "playtest $scenario: exit code $code"
             # One line per scenario, machine readable for the verdict step below.
             printf '%s\t%s\n' "$scenario" "$code" >> "reports/$LEG/results.txt"
-            if [ "$code" -eq 1 ]; then
-              worst=1
-            elif [ "$code" -eq 2 ] && [ "$worst" -ne 1 ]; then
-              worst=2
-            elif [ "$code" -eq 3 ] && [ "$worst" -eq 0 ]; then
-              worst=3
-            fi
+            case "$code" in
+              0) ;;
+              1) [ "$worst" -eq 2 ] || worst=1 ;;
+              3) [ "$worst" -eq 0 ] && worst=3 ;;
+              *) worst=2 ;;
+            esac
           done
           echo "exit_code=$worst" >> "$GITHUB_OUTPUT"
           echo "leg $LEG exit code $worst"
