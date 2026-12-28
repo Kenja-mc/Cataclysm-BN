@@ -2132,6 +2132,7 @@ bool game::cleanup_at_end()
 
     // Clear dimension tracking state before clearing MAPBUFFER and item types.
     // Metadata must be cleared so stale pointers are not accessed after unload_data().
+    submap_loader.drain_lazy_loads();
     fire_loader.clear( submap_loader );
     kept_pocket_dimension_id_ = dimension_id();
     loaded_dimensions_.clear();
