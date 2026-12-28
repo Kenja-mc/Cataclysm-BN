@@ -191,7 +191,7 @@ def test_right_click_menu_walks_over(_g):
 def test_a_blocked_tile_says_so(_g):
     with quiet_game("bn-e2e-again-blocked") as game:
         assert game.lua("for dx=2,4 do for dy=-1,1 do if not (dx==3 and dy==0) then "
-                        "M:set_ter_at(here(dx,dy),TerId.new('t_window_no_curtains'):int_id()) end end end "
+                        "M:set_ter_at(here(dx,dy),TerId.new('t_wall_glass'):int_id()) end end end "
                         "out('ok')") == ["ok"]
         start = bub_pos(game)
         click(game, 3)
