@@ -509,7 +509,7 @@ TEST_CASE("gunmod_weight_volume_test", "[item][gunmod]") {
 }
 
 /// Checks that a new disposable battery stacks with one that got its charge through ammo_set.
-/// `test_disposable_cell` has NO_UNLOAD, so ammo_set marks their charge IRREMOVABLE.
+/// Light disposable cells have NO_UNLOAD, so ammo_set marks their charge IRREMOVABLE.
 /// Before the fix, a new cell got its default charge without this flag, and the two cells did not
 /// stack. A welding tank is also NO_UNLOAD. Its gas must keep its weight in a new and a refilled
 /// tank.
