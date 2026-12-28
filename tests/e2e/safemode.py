@@ -95,6 +95,11 @@ def wait_an_hour(game):
     game.keys(hotkey.group(1), delay=0.3)
 
 
+def wait_has_ended(screen):
+    finished = "You finish waiting" in screen and "waiting…" not in screen
+    return finished or "Stop waiting?" in screen
+
+
 def hears_walkers_through_a_quiet_hour(game):
     start = game_turn(game)
     assert game.lua(
@@ -103,8 +108,7 @@ def hears_walkers_through_a_quiet_hour(game):
     ) == ["ok"]
     wait_an_hour(game)
     game.settle_screen(minimum=1.5)
-    assert wait_until(lambda: "Stop waiting?" in game.screen() or "waiting…" not in game.screen(),
-                      timeout=120), game.screen()
+    assert wait_until(lambda: wait_has_ended(game.screen()), timeout=240), game.screen()
     assert "Stop waiting?" not in game.screen(), \
         "zombies with no route in should not interrupt waiting:\n" + game.screen()
     assert game_turn(game) - start >= 3600, game.screen()

@@ -91,7 +91,7 @@ jobs:
         uses: lukka/run-cmake@v10
         with:
           configurePreset: ci
-          configurePresetAdditionalArgs: "['-DUSE_PREFIX_DATA_DIR=OFF', '-DCATA_FORMAT_TARGETS=OFF']"
+          configurePresetAdditionalArgs: "['-DUSE_PREFIX_DATA_DIR=OFF', '-DCATA_FORMAT_TARGETS=OFF', '-DSOUND=OFF']"
           buildPreset: ci
           buildPresetAdditionalArgs: "['--target', 'cataclysm-bn', '-j', '2']"
 

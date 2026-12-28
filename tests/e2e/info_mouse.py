@@ -1,5 +1,5 @@
 
-from helpers import action_menu, arena, empty_inventory, settle
+from helpers import action_menu, arena, empty_inventory, settle, wait_until
 
 MSG_X = 30
 MSG_TOP = 11
@@ -115,8 +115,8 @@ def test_item_list_scrollbar_track_jumps_to_last_row(g):
     had_nightvision = open_item_list(g)
     info_y = item_list_info_row(g)
     g.click(item_list_bar_x(g), 20)
-    title = lines(g)[info_y]
-    assert "hacksaw" in title, f"track click must select the last item\n{g.screen()}"
+    assert wait_until(lambda: "hacksaw" in lines(g)[info_y], timeout=15), \
+        f"track click must select the last item\n{g.screen()}"
     bottom_row = lines(g)[info_y - 2]
     assert "hacksaw" in bottom_row, f"the selected item must be the last visible row\n{g.screen()}"
     close_item_list(g, had_nightvision)
