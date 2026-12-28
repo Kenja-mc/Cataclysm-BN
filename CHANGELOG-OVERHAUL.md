@@ -18,6 +18,10 @@ Upstream's own changes are in `docs/en/game/changelog`.
     aim at next.
 - The fork's item folds, Modern controls, HUD and sound markers are kept.
 
+### Fixed
+
+- Starting the game without a working audio device no longer reports errors in the sound pack.
+
 ## 2026-12-27
 
 ### Fixed
