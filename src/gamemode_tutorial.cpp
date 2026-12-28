@@ -68,7 +68,6 @@ namespace
 {
 const auto f_water_dispenser = furn_str_id( "f_water_dispenser" );
 const auto mon_rabbit = mtype_id( "mon_rabbit" );
-const auto mon_zombie = mtype_id( "mon_zombie" );
 } // namespace
 
 namespace io
@@ -92,7 +91,6 @@ std::string enum_to_string<tut_lesson>( tut_lesson data )
         case tut_lesson::LESSON_INTERACT: return "LESSON_INTERACT";
         case tut_lesson::LESSON_GOT_ARMOR: return "LESSON_GOT_ARMOR";
         case tut_lesson::LESSON_GOT_WEAPON: return "LESSON_GOT_WEAPON";
-        case tut_lesson::LESSON_GOT_WEAPON_ALONE: return "LESSON_GOT_WEAPON_ALONE";
         case tut_lesson::LESSON_GOT_FOOD: return "LESSON_GOT_FOOD";
         case tut_lesson::LESSON_GOT_TOOL: return "LESSON_GOT_TOOL";
         case tut_lesson::LESSON_GOT_GUN: return "LESSON_GOT_GUN";
@@ -138,27 +136,6 @@ std::string enum_to_string<tut_lesson>( tut_lesson data )
 }
 } // namespace io
 
-namespace
-{
-
-auto spawn_tutorial_zombies( const tripoint_bub_ms &near, const int count ) -> int
-{
-    map &here = get_map();
-    int placed = 0;
-    for( const tripoint_bub_ms &p : closest_points_first( near, 8 ) ) {
-        if( placed >= count || rl_dist( near, p ) < 2 || !here.inbounds( p ) ||
-            here.impassable( p ) || !here.sees( near, p, 8 ) ) {
-            continue;
-        }
-        if( g->place_critter_at( mon_zombie, p ) ) {
-            placed++;
-        }
-    }
-    return placed;
-}
-
-}
-
 bool tutorial_game::init()
 {
     // TODO: clean up old tutorial
@@ -167,7 +144,6 @@ bool tutorial_game::init()
     // Start at noon at the end of the spring to prevent freezing
     calendar::turn = calendar::start_of_cataclysm + 8_weeks + 12_hours;
     tutorials_seen.clear();
-    gun_reload_pending = false;
     g->scent.reset();
     // We use a Z-factor of 10 so that we don't plop down tutorial rooms in the
     // middle of the "real" game world
@@ -263,17 +239,6 @@ void tutorial_game::per_turn()
         }
     }
 
-    if( gun_reload_pending && !tutorials_seen[tut_lesson::LESSON_GUN_FIRE] ) {
-        const item &gun = g->u.primary_weapon();
-        if( gun.is_gun() && gun.ammo_remaining() > 0 ) {
-            gun_reload_pending = false;
-            spawn_tutorial_zombies( g->u.bub_pos(), 3 );
-            add_message( tut_lesson::LESSON_GUN_FIRE );
-        } else if( !gun.is_gun() ) {
-            gun_reload_pending = false;
-        }
-    }
-
     map &here = get_map();
     if( !tutorials_seen[tut_lesson::LESSON_BUTCHER] ) {
         for( const item * const &it : here.i_at( g->u.bub_pos() ) ) {
@@ -286,29 +251,42 @@ void tutorial_game::per_turn()
 
     for( const auto &p : here.points_in_radius( g->u.bub_pos(), 1 ) ) {
         if( here.ter( p ) == t_door_c ) {
-            add_message( tut_lesson::LESSON_OPEN );
-            break;
+            if( tutorials_seen[tut_lesson::LESSON_OPEN] &&
+                tutorials_seen[tut_lesson::LESSON_CLOSE] ) {
+                if( add_message( tut_lesson::LESSON_SMASH ) ) {
+                    break;
+                }
+            } else if( add_message( tut_lesson::LESSON_OPEN ) ) {
+                break;
+            }
         } else if( here.ter( p ) == t_door_o ) {
-            add_message( tut_lesson::LESSON_CLOSE );
-            break;
+            if( add_message( tut_lesson::LESSON_CLOSE ) ) {
+                break;
+            }
         } else if( here.ter( p ) == t_door_locked_interior ) {
-            add_message( tut_lesson::LESSON_LOCKED_DOOR );
-            break;
+            if( add_message( tut_lesson::LESSON_LOCKED_DOOR ) ) {
+                break;
+            }
         } else if( here.ter( p ) == t_window ) {
-            add_message( tut_lesson::LESSON_WINDOW );
-            break;
+            if( add_message( tut_lesson::LESSON_WINDOW ) ) {
+                break;
+            }
         } else if( here.furn( p ) == f_rack ) {
-            add_message( tut_lesson::LESSON_EXAMINE );
-            break;
+            if( add_message( tut_lesson::LESSON_EXAMINE ) ) {
+                break;
+            }
         } else if( here.ter( p ) == t_stairs_down ) {
-            add_message( tut_lesson::LESSON_STAIRS );
-            break;
+            if( add_message( tut_lesson::LESSON_STAIRS ) ) {
+                break;
+            }
         } else if( here.furn( p ) == f_water_dispenser ) {
-            add_message( tut_lesson::LESSON_PICKUP_WATER );
-            break;
+            if( add_message( tut_lesson::LESSON_PICKUP_WATER ) ) {
+                break;
+            }
         } else if( here.tr_at( p ).id == trap_str_id( "tr_bubblewrap" ) ) {
-            add_message( tut_lesson::LESSON_ACT_BUBBLEWRAP );
-            break;
+            if( add_message( tut_lesson::LESSON_ACT_BUBBLEWRAP ) ) {
+                break;
+            }
         }
     }
 
@@ -373,13 +351,6 @@ void tutorial_game::pre_action( action_id &act )
 void tutorial_game::post_action( action_id act )
 {
     switch( act ) {
-        case ACTION_RELOAD_ITEM:
-        case ACTION_RELOAD_WEAPON:
-            if( g->u.primary_weapon().is_gun() && !tutorials_seen[tut_lesson::LESSON_GUN_FIRE] ) {
-                gun_reload_pending = true;
-            }
-            break;
-
         case ACTION_OPEN:
             add_message( tut_lesson::LESSON_CLOSE );
             break;
@@ -442,27 +413,24 @@ void tutorial_game::post_action( action_id act )
 auto tutorial_game::on_pickup( const item &it ) -> void
 {
     if( it.is_armor() ) {
-    add_message( tut_lesson::LESSON_GOT_ARMOR );
+        add_message( tut_lesson::LESSON_GOT_ARMOR );
     } else if( it.is_gun() ) {
-    add_message( tut_lesson::LESSON_GOT_GUN );
+        add_message( tut_lesson::LESSON_GOT_GUN );
     } else if( it.is_ammo() ) {
-    add_message( tut_lesson::LESSON_GOT_AMMO );
+        add_message( tut_lesson::LESSON_GOT_AMMO );
     } else if( it.is_tool() ) {
-    add_message( tut_lesson::LESSON_GOT_TOOL );
+        add_message( tut_lesson::LESSON_GOT_TOOL );
     } else if( it.is_food() ) {
-    add_message( tut_lesson::LESSON_GOT_FOOD );
-    } else if( it.is_melee() &&
-               !tutorials_seen[tut_lesson::LESSON_GOT_WEAPON] &&
-               !tutorials_seen[tut_lesson::LESSON_GOT_WEAPON_ALONE] ) {
-    add_message( spawn_tutorial_zombies( g->u.bub_pos(), 1 ) > 0 ?
-                 tut_lesson::LESSON_GOT_WEAPON : tut_lesson::LESSON_GOT_WEAPON_ALONE );
+        add_message( tut_lesson::LESSON_GOT_FOOD );
+    } else if( it.is_melee() ) {
+        add_message( tut_lesson::LESSON_GOT_WEAPON );
     }
 }
 
-void tutorial_game::add_message( tut_lesson lesson )
+auto tutorial_game::add_message( tut_lesson lesson ) -> bool
 {
     if( tutorials_seen[lesson] ) {
-        return;
+        return false;
     }
     tutorials_seen[lesson] = true;
     g->invalidate_main_ui_adaptor();
@@ -472,4 +440,5 @@ void tutorial_game::add_message( tut_lesson lesson )
                             SNIPPET.get_snippet_by_id( modern_id ).has_value();
     popup( expand_key_tags( SNIPPET.get_snippet_by_id( use_modern ? modern_id : snippet_id( id ) )
                             .value_or( translation() ).translated() ), PF_ON_TOP );
+    return true;
 }

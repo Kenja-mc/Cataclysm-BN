@@ -16,7 +16,7 @@ enum class tut_lesson : int {
     LESSON_MOVE, LESSON_MOVEMENT_MODES, LESSON_LOOK, LESSON_OPEN, LESSON_CLOSE, LESSON_SMASH,
     LESSON_WINDOW, LESSON_PICKUP, LESSON_EXAMINE, LESSON_INTERACT,
 
-    LESSON_GOT_ARMOR, LESSON_GOT_WEAPON, LESSON_GOT_WEAPON_ALONE, LESSON_GOT_FOOD, LESSON_GOT_TOOL,
+    LESSON_GOT_ARMOR, LESSON_GOT_WEAPON, LESSON_GOT_FOOD, LESSON_GOT_TOOL,
     LESSON_GOT_GUN, LESSON_GOT_AMMO, LESSON_WORE_ARMOR, LESSON_WORE_STORAGE,
     LESSON_WORE_MASK,
 
@@ -67,8 +67,7 @@ struct tutorial_game : public special_game {
         void game_over() override { }
 
     private:
-        void add_message( tut_lesson lesson );
+        auto add_message( tut_lesson lesson ) -> bool;
 
         std::map<tut_lesson, bool> tutorials_seen;
-        bool gun_reload_pending = false;
 };

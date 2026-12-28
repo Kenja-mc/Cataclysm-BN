@@ -37,7 +37,7 @@
       },
       {
         "id": "LESSON_PICKUP",
-        "text": "You just stepped on a space with one or more items.  If you wish to pick it up, press <press_pickup> or <press_pickup_all>.  To select the tile directly underneath you, press <press_pause>.\n\nIn the <color_light_cyan>Pickup</color> menu, press <press_RIGHT:PICKUP> to select the items you wish to pick up, <press_LEFT:PICKUP> to deselect, and <color_yellow>Enter</color> to confirm.\n\nNote that you don't need to stand directly on the space with items to pick them up; you can pick them up when standing near them.\n\nIf the item is too big to fit in your inventory, or is a weapon that you want to wield, you can use <press_WIELD:PICKUP> to wield it from the ground or from the <color_light_cyan>Pickup</color> menu.\n\nTo continue the tutorial, please pick up the <color_light_cyan>baseball bat</color> you're standing on and move to the door to the south."
+        "text": "You just stepped on a space with one or more items.  If you wish to pick it up, press <press_pickup> or <press_pickup_all>.  Press <press_pause> to select the tile directly underneath you.\n\nIn the <color_light_cyan>Pickup</color> menu, press <press_RIGHT:PICKUP> to select the items you wish to pick up, <press_LEFT:PICKUP> to deselect, and <color_yellow>Enter</color> to confirm.\n\nNote that you don't need to stand directly on the space with items to pick them up; you can pick them up when standing near them.\n\nIf the item is too big to fit in your inventory, or is a weapon that you want to wield, you can use <press_WIELD:PICKUP> to wield it from the ground or from the <color_light_cyan>Pickup</color> menu.\n\nTo continue the tutorial, please pick up the <color_light_cyan>baseball bat</color> you're standing on and move to the door to the south."
       },
       {
         "id": "LESSON_EXAMINE",
@@ -53,10 +53,6 @@
       },
       {
         "id": "LESSON_GOT_WEAPON",
-        "text": "The item you just picked up is a good weapon!  To wield a weapon, press <press_wield>, then pick what to wield.  To wield nothing, either drop your weapon with <press_drop>, or press <press_wield> and pick it again to put it away.  A zombie has spawned nearby.  To attack it, press <press_autoattack> when it is next to you (in the classic control scheme, simply move into it)."
-      },
-      {
-        "id": "LESSON_GOT_WEAPON_ALONE",
         "text": "The item you just picked up is a good weapon!  To wield a weapon, press <press_wield>, then pick what to wield.  To wield nothing, either drop your weapon with <press_drop>, or press <press_wield> and pick it again to put it away."
       },
       {
@@ -125,7 +121,7 @@
       },
       {
         "id": "LESSON_GUN_LOAD",
-        "text": "In the next room you'll find a row of racks with a gun, a magazine for it, and ammo for it.  To be able to fire a gun, you'll need to insert a magazine with ammo in it.  Press <press_reload_item> to open the <color_light_cyan>Reload item</color> menu and put ammo in the magazine, and then press <press_reload_item> once again to insert a magazine into a gun.\n\nIf you wish to unload your gun, possibly to change ammunition types, press <press_unload>."
+        "text": "In the next room you'll find a row of racks with a gun, a magazine for it, and ammo for it.  To be able to fire a gun, you'll need to insert a magazine with ammo in it.  Wield the gun by pressing <press_wield>, then press <press_reload_item> to open the <color_light_cyan>Reload item</color> menu, select the magazine to put ammo in it, and press <press_reload_item> once again and select the gun to insert the magazine into it.\n\nIf you wish to unload your gun, possibly to change ammunition types, press <press_unload>."
       },
       {
         "id": "LESSON_GUN_FIRE",
@@ -149,7 +145,7 @@
       },
       {
         "id": "LESSON_PICKUP_WATER",
-        "text": "From a water source like this, you can fill any containers you might have.  Examine the dispenser by pressing <press_examine>.  Next, press <color_yellow>'c'</color> to fill a container, then select the <color_light_cyan>plastic bottle</color> to put the water into.\n\nThe Examine command (<press_examine>) can be used for interacting with many types of terrain and furniture.\n\nTo continue the tutorial, please fill the plastic bottle with water, drink a little of it (by pressing <press_eat> and selecting <color_light_cyan>clean water</color>), and then move to the corridor to the north."
+        "text": "From a water source like this, you can fill any containers you might have.  Examine the dispenser by pressing <press_examine>.  Choose <color_light_cyan>Dispense or dump clean water</color>, then press <color_yellow>'c'</color> to pour it into a container and select the <color_light_cyan>plastic bottle</color> to put the water into.\n\nThe Examine command (<press_examine>) can be used for interacting with many types of terrain and furniture.\n\nTo continue the tutorial, please fill the plastic bottle with water, drink a little of it (by pressing <press_eat> and selecting <color_light_cyan>clean water</color>), and then move to the corridor to the north."
       },
       {
         "id": "LESSON_MONSTER_SIGHTED",
@@ -165,7 +161,7 @@
       },
       {
         "id": "LESSON_REACH_ATTACK",
-        "text": "There is another <color_light_cyan>dummy</color> standing behind the counters.  Most melee weapons require standing directly adjacent to your target in order to hit it.\n\nFortunately, some long weapons such as spears are able to perform reach attacks with a range of 2 or 3, so if you have one, you don't need to climb onto the counters to stand next to the dummy.  The <color_light_cyan>steel spear</color> has a range of 2, so you can hit the dummy right over the counters.  To use the reach attack, press <press_fire>.  Once you select your target, press <press_FIRE:TARGET> or <press_fire> again to confirm.  You can also use <press_autoattack> to automatically melee attack a target within range.\n\nAfter you've dealt with the dummy, please move to the corridor to the south."
+        "text": "There is another <color_light_cyan>dummy</color> standing behind the counters.  Most melee weapons require standing directly adjacent to your target in order to hit it.\n\nFortunately, some long weapons such as spears are able to perform reach attacks with a range of 2 or 3, so if you have one, you don't need to climb onto the counters to stand next to the dummy.  The <color_light_cyan>steel spear</color> has a range of 2, so you can hit the dummy right over the counters.  To use the reach attack, press <press_fire>.  Once you select your target, press <press_fire> again to confirm.  You can also use <press_autoattack> to automatically melee attack a target within range.\n\nAfter you've dealt with the dummy, please move to the corridor to the south."
       },
       {
         "id": "LESSON_HOLSTERS_WEAR",
@@ -177,7 +173,7 @@
       },
       {
         "id": "LESSON_INVENTORY",
-        "text": "Cataclysm Bright Nights uses a combined inventory.  Putting something into your inventory requires wearing clothing with enough storage space that they have a combined volume big enough to hold it.  Holsters such as the <color_light_cyan>spear strap</color> do not have storage space, but instead have space for particular items which can be holstered in them by activating them with <press_apply>.\n\nTo view your inventory, press <press_inventory>.  You'll see that you have only your worn clothes, of which only your jeans have a small amount of storage space.  Select your jeans and press <color_yellow>Enter</color> to see their description and amount of storage space.  To scroll through the description, press <color_yellow>PgUp</color> and <color_yellow>PgDn</color>.\n\nTo continue the tutorial, move to the western rack and wear (<press_wear>) the <color_light_cyan>backpack</color> to increase the available capacity of your inventory."
+        "text": "Cataclysm Bright Nights uses a combined inventory.  Putting something into your inventory requires wearing clothing with enough storage space that they have a combined volume big enough to hold it.  Holsters such as the <color_light_cyan>spear strap</color> do not have storage space, but instead have space for particular items which can be holstered in them by activating them with <press_apply>.\n\nTo view your inventory, press <press_inventory>.  Among your worn clothes, only your jeans have a small amount of storage space.  Select your jeans and press <color_yellow>Enter</color> to see their description and amount of storage space.  To scroll through the description, press <color_yellow>PgUp</color> and <color_yellow>PgDn</color>.\n\nTo continue the tutorial, move to the western rack and wear (<press_wear>) the <color_light_cyan>backpack</color> to increase the available capacity of your inventory."
       },
       {
         "id": "LESSON_FLASHLIGHT",
@@ -227,11 +223,11 @@
       },
       {
         "id": "LESSON_SMASH_MODERN",
-        "text": "Most monsters will have to smash their way through a closed door.  If a door is locked or partially broken, you can smash it: right-click it and choose to smash it, or select it with <press_look>, press <press_examine>, and choose Smash.  You can also aim at a bashable tile and press <press_fire>."
+        "text": "Most monsters will have to smash their way through a closed door.  If a door is locked or partially broken, you can smash it: right-click it and choose to smash it, or select it with <press_look> and press <press_fire> to attack it."
       },
       {
         "id": "LESSON_WINDOW_MODERN",
-        "text": "You can smash through windows: right-click a window and choose to smash it, or select it with <press_look>, press <press_examine>, and choose Smash; you can also aim at it and press <press_fire>.  A smashed window takes a long time to climb through, and it's possible to hurt yourself on the broken glass, but it's a good last-ditch escape route.  Smashing a broken window again will clear the glass so you can move through it safely, although it will still be quite slow.  Almost everything can be smashed, given you have enough strength or are doing enough damage."
+        "text": "You can smash through windows: right-click a window and choose to smash it, or select it with <press_look> and press <press_fire> to attack it.  A smashed window takes a long time to climb through, and it's possible to hurt yourself on the broken glass, but it's a good last-ditch escape route.  Smashing a broken window again will clear the glass so you can move through it safely, although it will still be quite slow.  Almost everything can be smashed, given you have enough strength or are doing enough damage."
       },
       {
         "id": "LESSON_PICKUP_MODERN",
@@ -239,7 +235,7 @@
       },
       {
         "id": "LESSON_EXAMINE_MODERN",
-        "text": "There is a display rack next to you with a <color_light_cyan>steel spear</color> lying on it.  Pick up the spear with <press_pickup> or click the rack and choose to pick up items.  Open your inventory with <press_inventory>, select the spear, and choose Wield.\n\nAs you have no free space in your inventory, you will have to drop the <color_light_cyan>baseball bat</color> with <press_drop> before you can wield the spear.\n\nIf you wish to free your hands (i.e. wield nothing), select your currently wielded item in the inventory and use <press_wield> on it, or drop it with <press_drop>.\n\nTo continue the tutorial, please wield the spear and move to the counters west of you."
+        "text": "There is a display rack next to you with a <color_light_cyan>steel spear</color> lying on it.  Click the rack to pick up the spear, or face the rack and press <press_pickup>.  Open your inventory with <press_inventory>, select the spear, and choose Wield.\n\nAs you have no free space in your inventory, you will have to drop the <color_light_cyan>baseball bat</color> with <press_drop> before you can wield the spear.\n\nIf you wish to free your hands (i.e. wield nothing), select your currently wielded item in the inventory and use <press_wield> on it, or drop it with <press_drop>.\n\nTo continue the tutorial, please wield the spear and move to the counters west of you."
       },
       {
         "id": "LESSON_INTERACT_MODERN",
@@ -251,10 +247,6 @@
       },
       {
         "id": "LESSON_GOT_WEAPON_MODERN",
-        "text": "The item you just picked up is a good weapon!  To wield it, use <press_wield>.  To wield nothing, drop your weapon with <press_drop>, or use <press_wield> on it again to put it away.  A zombie has spawned nearby.  To attack it, walk into it or click it when it is next to you."
-      },
-      {
-        "id": "LESSON_GOT_WEAPON_ALONE_MODERN",
         "text": "The item you just picked up is a good weapon!  To wield it, use <press_wield>.  To wield nothing, drop your weapon with <press_drop>, or use <press_wield> on it again to put it away."
       },
       {
@@ -279,7 +271,7 @@
       },
       {
         "id": "LESSON_PAIN_MODERN",
-        "text": "Looks like you suddenly felt pain.  The pain status is indicated on the sidebar and also in the <press_player_data> menu.\n\nSmall amounts of pain are tolerable, but as it gets worse your stats will drop and you will move much slower.  To reduce pain, open your inventory with <press_inventory> and use <press_apply> on painkillers like <color_light_cyan>codeine</color> on the rack nearby, or simply wait it out."
+        "text": "Looks like you suddenly felt pain.  The pain status is indicated on the sidebar and also in the <press_player_data> menu.\n\nSmall amounts of pain are tolerable, but as it gets worse your stats will drop and you will move much slower.  To reduce pain, pick up painkillers like <color_light_cyan>codeine</color> from the rack nearby and use <press_apply> on them in your inventory, or simply wait it out."
       },
       {
         "id": "LESSON_BUTCHER_MODERN",
@@ -295,7 +287,7 @@
       },
       {
         "id": "LESSON_GUN_LOAD_MODERN",
-        "text": "In the next room you'll find a row of racks with a gun, a magazine for it, and ammo for it.  To be able to fire a gun, you'll need to insert a magazine with ammo in it.  Wield the gun with <press_wield>, then press <press_reload_item> to put ammo in the magazine, and press <press_reload_item> once again to insert the magazine into the gun.\n\nIf you wish to unload your gun, possibly to change ammunition types, use <press_unload>."
+        "text": "In the next room you'll find a row of racks with a gun, a magazine for it, and ammo for it.  To be able to fire a gun, you'll need to insert a magazine with ammo in it.  Pick up the gun from the rack with <press_pickup>, or click the rack to pick it up; if it does not fit in your inventory, choose to wield it.  Press <press_reload_item> to open the <color_light_cyan>Reload item</color> menu, select the magazine to put ammo in it, and press <press_reload_item> once again and select the gun to insert the magazine into it.\n\nIf you wish to unload your gun, possibly to change ammunition types, use <press_unload>."
       },
       {
         "id": "LESSON_GUN_FIRE_MODERN",
@@ -307,7 +299,7 @@
       },
       {
         "id": "LESSON_PICKUP_WATER_MODERN",
-        "text": "From a water source like this, you can fill any containers you might have.  Select or stand next to the dispenser and press <press_examine>, or right-click it, then choose to fill a container and select the <color_light_cyan>plastic bottle</color> to put the water into.\n\nThe Examine command (<press_examine>) can be used for interacting with many types of terrain and furniture.\n\nTo continue the tutorial, please fill the plastic bottle with water, drink a little of it with <press_eat> (select <color_light_cyan>clean water</color>), and then move to the corridor to the north."
+        "text": "From a water source like this, you can fill any containers you might have.  Select or stand next to the dispenser and press <press_examine>, or right-click it.  Choose <color_light_cyan>Dispense or dump clean water</color>, then pour it into a container and select the <color_light_cyan>plastic bottle</color> to put the water into.\n\nThe Examine command (<press_examine>) can be used for interacting with many types of terrain and furniture.\n\nTo continue the tutorial, please fill the plastic bottle with water, drink a little of it with <press_eat> (select <color_light_cyan>clean water</color>), and then move to the corridor to the north."
       },
       {
         "id": "LESSON_MONSTER_SIGHTED_MODERN",
@@ -315,7 +307,7 @@
       },
       {
         "id": "LESSON_LOCKED_DOOR_MODERN",
-        "text": "This door is locked.  There are several ways to deal with locked doors (lockpicking and prying being the most common), but right now you don't have the necessary tools at hand.  Instead, you can simply bash it with your <color_light_cyan>baseball bat</color>: right-click it and choose to smash it, or select it with <press_look>, press <press_examine>, and choose Smash.  You can also aim at the door and press <press_fire>.\n\nNote that not every door can be bashed down.  Some doors will require more strength than you have or a stronger weapon.  If you're not seeing any damage being done after a few swings, an alternative approach might be needed.\n\nTo continue the tutorial, please smash the door."
+        "text": "This door is locked.  There are several ways to deal with locked doors (lockpicking and prying being the most common), but right now you don't have the necessary tools at hand.  Instead, you can simply bash it with your <color_light_cyan>baseball bat</color>: right-click it and choose to smash it, or select it with <press_look> and press <press_fire> to attack it.\n\nNote that not every door can be bashed down.  Some doors will require more strength than you have or a stronger weapon.  If you're not seeing any damage being done after a few swings, an alternative approach might be needed.\n\nTo continue the tutorial, please smash the door."
       },
       {
         "id": "LESSON_REACH_ATTACK_MODERN",
@@ -323,7 +315,7 @@
       },
       {
         "id": "LESSON_HOLSTERS_WEAR_MODERN",
-        "text": "Always wielding a <color_light_cyan>steel spear</color> in your hands might be inconvenient.  Fortunately, there is a <color_light_cyan>spear strap</color> lying on the rack nearby.  Pick it up with <press_pickup>, open your inventory with <press_inventory>, and wear it with <press_wear>.\nTo take off any worn item, use <press_take_off>.\n\nTo continue the tutorial, please wear the spear strap."
+        "text": "Always wielding a <color_light_cyan>steel spear</color> in your hands might be inconvenient.  Fortunately, there is a <color_light_cyan>spear strap</color> lying on the rack nearby.  Click the rack to pick it up, or face the rack and press <press_pickup>.  Open your inventory with <press_inventory>, and wear it with <press_wear>.\nTo take off any worn item, use <press_take_off>.\n\nTo continue the tutorial, please wear the spear strap."
       },
       {
         "id": "LESSON_HOLSTERS_ACTIVATE_MODERN",
@@ -331,7 +323,7 @@
       },
       {
         "id": "LESSON_INVENTORY_MODERN",
-        "text": "Cataclysm Bright Nights uses a combined inventory.  Putting something into your inventory requires wearing clothing with enough storage space that they have a combined volume big enough to hold it.  Holsters such as the <color_light_cyan>spear strap</color> do not have storage space, but instead have space for particular items which can be holstered in them by activating them with <press_apply>.\n\nTo view your inventory, press <press_inventory>.  You'll see that you have only your worn clothes, of which only your jeans have a small amount of storage space.  Select your jeans and examine it to see its description and amount of storage space.  Use PgUp and PgDn to scroll through the description.\n\nTo continue the tutorial, move to the western rack, pick up the <color_light_cyan>backpack</color> with <press_pickup>, and wear it with <press_wear> to increase the available capacity of your inventory."
+        "text": "Cataclysm Bright Nights uses a combined inventory.  Putting something into your inventory requires wearing clothing with enough storage space that they have a combined volume big enough to hold it.  Holsters such as the <color_light_cyan>spear strap</color> do not have storage space, but instead have space for particular items which can be holstered in them by activating them with <press_apply>.\n\nTo view your inventory, press <press_inventory>.  Among your worn clothes, only your jeans have a small amount of storage space.  Select your jeans and examine it to see its description and amount of storage space.  Use PgUp and PgDn to scroll through the description.\n\nTo continue the tutorial, move to the western rack, pick up the <color_light_cyan>backpack</color> with <press_pickup>, and wear it with <press_wear> to increase the available capacity of your inventory."
       },
       {
         "id": "LESSON_FLASHLIGHT_MODERN",
@@ -339,7 +331,7 @@
       },
       {
         "id": "LESSON_REMOTE_USE_MODERN",
-        "text": "A <color_light_cyan>flashlight</color> is a good thing to have, but it drains its battery quickly, so it won't last very long.  A much better solution for long-lasting lighting is a <color_light_cyan>gasoline lantern</color>.  Reload the lantern with <color_light_cyan>gasoline</color> using <press_reload_item> and then activate it with <press_apply> while standing nearby.  A <color_light_cyan>lighter</color> will help you to fire the lantern.\n\nSome tools (such as lamps, dehydrators, bathroom scales etc) don't need to be picked up before activating and allow remote use.\n\nAfter you light the lantern, you can safely turn off your flashlight to conserve its energy; the lit lantern will give you enough light for any actions and will last much longer.\n\nTo continue the tutorial, please light the lantern and then move to the corridor to the east."
+        "text": "A <color_light_cyan>flashlight</color> is a good thing to have, but it drains its battery quickly, so it won't last very long.  A much better solution for long-lasting lighting is a <color_light_cyan>gasoline lantern</color>.  Reload the lantern with <color_light_cyan>gasoline</color> using <press_reload_item>; the reload menu lists items on the racks beside you.  Then pick up the lantern with <press_pickup> and activate it with <press_apply>.  A <color_light_cyan>lighter</color> will help you to fire the lantern.\n\nSome tools (such as lamps, dehydrators, bathroom scales etc) allow remote use, so the reload menu can reach them on nearby racks without picking them up first.\n\nAfter you light the lantern, you can safely turn off your flashlight to conserve its energy; the lit lantern will give you enough light for any actions and will last much longer.\n\nTo continue the tutorial, please light the lantern and then move to the corridor to the east."
       },
       {
         "id": "LESSON_CRAFTING_FOOD_MODERN",
