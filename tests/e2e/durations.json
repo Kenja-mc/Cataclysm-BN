@@ -283,7 +283,7 @@
  "test_reachable_corpse_with_gun_pulp_choice_pulps": 30.3,
  "test_reachable_non_reviving_corpse_is_not_pulped": 29.2,
  "test_readable_map_glyphs": 6.5,
- "test_recraft_after_reload": 35.4,
+ "test_recraft_after_reload_asks_for_a_craft": 35.4,
  "test_remote_vehicle_controls_menu": 43.4,
  "test_resize_rebuilds_the_click_map": 38.4,
  "test_right_click_distant_door_shows_unreachable_actions": 21.6,
