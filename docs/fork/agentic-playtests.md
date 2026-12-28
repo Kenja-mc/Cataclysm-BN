@@ -248,7 +248,8 @@ Exit codes tell a reader what happened:
 `.github/workflows/fork-playtest.yml` runs nightly and on manual dispatch, not on pushes or
 pull requests. A manual run independently selects `run_e2e`, `run_agentic` and
 `run_screenshots`; all three default on because dispatching this workflow is an explicit opt-in.
-The nightly schedule still runs all three. To request only the end-to-end suite:
+The nightly schedule runs the end-to-end suite and the screenshots, and the model playtest only
+while a model key works. To request only the end-to-end suite:
 
 ```sh
 gh-fork workflow run fork-playtest.yml --repo Kenja-mc/Cataclysm-BN --ref main \
@@ -284,9 +285,9 @@ Each leg ends in one of four verdicts:
 | `killed`        | 3         | A cap (dollars, wall clock or tokens) stopped a run. The leg does not fail, and a capped run cannot report success |
 | `harness-error` | 2         | The harness itself failed. This is the one verdict that fails the job                                              |
 
-Without a usable model secret the workflow does not play live at all: it keeps only the first
-matching leg (`kb-classic-curses` by default), makes it a dry run with 3 turns, and says so in the
-job summary. An `OPENROUTER_API_KEY` that OpenRouter rejects with HTTP 401 counts as unusable; the
+Without a usable model secret the nightly run skips the model playtest and says so in the job
+summary. A manual dispatch keeps only the first matching leg (`kb-classic-curses` by default) and
+makes it a dry run with 3 turns. An `OPENROUTER_API_KEY` that OpenRouter rejects with HTTP 401 counts as unusable; the
 run then carries an "OpenRouter key rejected" warning until the secret is rotated.
 A live leg needs one of `OPENROUTER_API_KEY` (on its own) or the pair
 `XPL_SK_AGENT` + `OC_SK_AGENT`. When only the OpenRouter key exists, the plan retargets every leg
@@ -294,9 +295,9 @@ at the free pools: `openrouter-text` for curses, `openrouter-vision` for tiles. 
 still apply, so a tiles-only request checks a tiles leg. End-to-end tests and screenshots are
 independent of model-key availability and run only when their manual option or the schedule selects them.
 
-The full end-to-end suite runs serially on one runner with a 150-minute timeout, including
-setup and the build. It uploads `e2e-suite-log`, containing `e2e-suite.log`,
-`e2e-durations.json` and the fixture lifecycle-check log. That job is the only curses-cache
+The full end-to-end suite runs as eight shards, each serial on its own runner with a 150-minute
+timeout, including setup and the build. Shard `I` uploads `e2e-suite-log-I`, containing
+`e2e-suite.log`, `e2e-durations.json` and the fixture lifecycle-check log. Shard 0 is the only curses-cache
 writer in the playtest workflow; model legs restore only, and screenshots write the tiles cache.
 A local run is still parallel by default; `--serial` keeps it in one process. `--shard=I/N`
 remains available for manual splits, balanced by `tests/e2e/durations.json`.
