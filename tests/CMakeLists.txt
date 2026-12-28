@@ -18,10 +18,6 @@ if (BUILD_TESTING AND (TILES OR CURSES))
     target_link_libraries(cata_test-common PUBLIC cataclysm-bn-game)
     target_compile_options(cata_test-common PRIVATE ${CATCH2_COMPILE_OPTIONS})
     cata_guard_shared_sources(cata_test-common)
-    if (NOT "${CMAKE_EXPORT_COMPILE_COMMANDS}")
-        target_precompile_headers(cata_test-common PRIVATE
-            ${CMAKE_CURRENT_SOURCE_DIR}/pch/tests-pch.hpp)
-    endif ()
 
     if (TILES)
         add_executable(cata_test-tiles ${CATACLYSM_BN_TEST_FRONTEND_SOURCES})
