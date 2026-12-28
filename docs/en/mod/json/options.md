@@ -46,13 +46,13 @@ Adds an option to the options menu
 
 Adds a named set of world option values that the player can apply from the world options page.
 
-| Key         | Description                                                              |
-| ----------- | ------------------------------------------------------------------------ |
-| type        | Always `WORLD_PRESET`                                                    |
-| id          | Unique preset id                                                         |
-| name        | Visible preset name                                                      |
-| description | Shown next to the name in the preset picker                              |
-| values      | Object of option id to value; values are strings, numbers or booleans    |
+| Key         | Description                                                           |
+| ----------- | --------------------------------------------------------------------- |
+| type        | Always `WORLD_PRESET`                                                 |
+| id          | Unique preset id                                                      |
+| name        | Visible preset name                                                   |
+| description | Shown next to the name in the preset picker                           |
+| values      | Object of option id to value; values are strings, numbers or booleans |
 
 Presets are offered where a concrete world is edited: while the world is created, and in game on
 the Current world page. Applying one resets the world options page to its built-in defaults first,

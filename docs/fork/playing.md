@@ -57,11 +57,11 @@ not edit files in `data\json\` or other game folders: an update replaces them.
 When something goes wrong, the game writes `debug.log` into its config folder. Send that file
 with the report.
 
-| System | Log file |
-| --- | --- |
-| Windows | `config\debug.log` inside the folder that holds `cataclysm-bn-tiles.exe` |
-| Linux, release | `~/.cataclysm-bn/config/debug.log` |
-| Linux, XDG build | `~/.local/share/cataclysm-bn/config/debug.log` |
+| System           | Log file                                                                 |
+| ---------------- | ------------------------------------------------------------------------ |
+| Windows          | `config\debug.log` inside the folder that holds `cataclysm-bn-tiles.exe` |
+| Linux, release   | `~/.cataclysm-bn/config/debug.log`                                       |
+| Linux, XDG build | `~/.local/share/cataclysm-bn/config/debug.log`                           |
 
 The game folder wins on Windows because that build is portable: saves, options and the log all
 live beside the executable.

@@ -62,7 +62,6 @@ for them.
 
 ![Earlier in-game capture: weather and weapon boxes, body panel, and obsolete Controls-strip shortcuts](images/game.png)
 
-
 - Top left: the **weather box** (icon, weather, time) and the **Status box** (weapon, style, stance
   and needs; this capture shows its earlier weapon-only form).
 - Sidebar: the **body panel** (a figure coloured by limb health, wounds beside it) and the
