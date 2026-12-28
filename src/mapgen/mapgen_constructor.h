@@ -5,7 +5,7 @@
 #include "data_vars.h"
 #include "map/map.h"
 #include "mapgen_functions.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 #include "units_angle.h"
 
@@ -181,8 +181,7 @@ public:
     auto detach_vehicle(vehicle* veh) -> std::unique_ptr<vehicle>;
     auto destroy_vehicle(vehicle* veh) -> void;
     auto add_corpse(const point_omt_ms& p) -> void;
-    auto spawn_artifact(const point_omt_ms& p) -> void;
-    auto spawn_natural_artifact(const point_omt_ms& p, artifact_natural_property prop) -> void;
+    auto spawn_artifact(const point_omt_ms& p, const relicgen_id& relic) -> void;
     auto make_rubble(
         const point_omt_ms& p, const furn_id& rubble_type, const ter_id& floor_type,
         bool overwrite = false) -> void;
@@ -222,9 +221,7 @@ private:
 auto points_in_range(const mapgen_constructor& m) -> point_range<point_omt_ms>;
 auto random_point(
     const point_range<point_omt_ms>& range,
-    const std::function<bool(const point_omt_ms&)>& predicate)
-    -> std::optional<point_omt_ms>; // *NOPAD*
+    const std::function<bool(const point_omt_ms&)>& predicate) -> std::optional<point_omt_ms>;
 auto random_point(
-    const mapgen_constructor& m,
-    const std::function<bool(const point_omt_ms&)>& predicate)
-    -> std::optional<point_omt_ms>; // *NOPAD*
+    const mapgen_constructor& m, const std::function<bool(const point_omt_ms&)>& predicate)
+    -> std::optional<point_omt_ms>;

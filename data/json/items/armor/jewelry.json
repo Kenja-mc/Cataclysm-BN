@@ -119,49 +119,7 @@
     ]
   },
   {
-    "id": "collarpin",
-    "type": "ARMOR",
-    "name": { "str": "collar pin" },
-    "description": "A staple accessory for gentlemen.  Keeps your shirt collar in place and provides a more aesthetically pleasing arc to your necktie.  You can wear it if you like, but it won't provide any effects.",
-    "weight": "10 g",
-    "volume": "2 ml",
-    "price": "250 USD",
-    "price_postapoc": "10 cent",
-    "material": [ "silver" ],
-    "symbol": "[",
-    "looks_like": "tieclip",
-    "color": "light_gray",
-    "flags": [ "FANCY" ]
-  },
-  {
-    "id": "ear_spool",
-    "type": "ARMOR",
-    "name": { "str": "plug" },
-    "description": "Those round things people plug into their earlobes as earrings, also called \"ear plug\" or \"ear spool.\"  You can wear it if you like, but it won't provide any effects.",
-    "weight": "10 g",
-    "volume": "5 ml",
-    "price": "12 USD",
-    "price_postapoc": "10 cent",
-    "material": [ "plastic" ],
-    "symbol": "[",
-    "color": "dark_gray",
-    "material_thickness": 1
-  },
-  {
-    "id": "gold_medal",
-    "type": "ARMOR",
-    "name": { "str": "gold medal" },
-    "description": "A medal awarded for achieving first place in some event.  Before everything fell apart, this could be a source of pride for its owner.  Now it's just another shiny bauble.",
-    "weight": "30 g",
-    "volume": "25 ml",
-    "price": "100 USD",
-    "price_postapoc": "25 cent",
-    "material": [ "gold" ],
-    "symbol": "[",
-    "color": "yellow",
-    "flags": [ "SUPER_FANCY" ]
-  },
-  {
+
     "id": "gold_watch",
     "type": "ARMOR",
     "name": { "str": "gold watch", "str_pl": "gold watches" },
@@ -799,5 +757,48 @@
     "material_thickness": 1,
     "flags": [ "SUPER_FANCY" ],
     "looks_like": "alexandrite_gold_tiara"
+  },
+  {
+    "id": "collarpin",
+    "type": "ARMOR",
+    "name": { "str": "collar pin" },
+    "description": "A staple accessory for gentlemen.  Keeps your shirt collar in place and provides a more aesthetically pleasing arc to your necktie.  You can wear it if you like, but it won't provide any effects.",
+    "weight": "10 g",
+    "volume": "2 ml",
+    "price": "250 USD",
+    "price_postapoc": "10 cent",
+    "material": [ "silver" ],
+    "symbol": "[",
+    "looks_like": "tieclip",
+    "color": "light_gray",
+    "flags": [ "FANCY" ]
+  },
+  {
+    "id": "ear_spool",
+    "type": "ARMOR",
+    "name": { "str": "plug" },
+    "description": "Those round things people plug into their earlobes as earrings, also called \"ear plug\" or \"ear spool.\"  You can wear it if you like, but it won't provide any effects.",
+    "weight": "10 g",
+    "volume": "5 ml",
+    "price": "12 USD",
+    "price_postapoc": "10 cent",
+    "material": [ "plastic" ],
+    "symbol": "[",
+    "color": "dark_gray",
+    "material_thickness": 1
+  },
+  {
+    "id": "gold_medal",
+    "type": "ARMOR",
+    "name": { "str": "gold medal" },
+    "description": "A medal awarded for achieving first place in some event.  Before everything fell apart, this could be a source of pride for its owner.  Now it's just another shiny bauble.",
+    "weight": "30 g",
+    "volume": "25 ml",
+    "price": "100 USD",
+    "price_postapoc": "25 cent",
+    "material": [ "gold" ],
+    "symbol": "[",
+    "color": "yellow",
+    "flags": [ "SUPER_FANCY" ]
   }
 ]

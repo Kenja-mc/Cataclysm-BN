@@ -133,6 +133,7 @@ jobs:
       upload-artifacts: true
       upload-to-release: false
       run-tests: true
+      windows-test-groups: '["1/3", "2/3", "3/3"]'
 
   publish:
     if: >-

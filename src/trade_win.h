@@ -9,7 +9,7 @@
 
 #include "cursesdef.h"
 #include "npctrade.h"
-#include "point.h"
+#include "math/point.h"
 
 class item;
 class npc;

@@ -16,7 +16,7 @@
 #include "options.h"
 #include "sdlsound.h"
 #include "sounds.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "ui.h"
 
 namespace

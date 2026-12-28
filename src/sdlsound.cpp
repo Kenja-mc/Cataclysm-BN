@@ -1,6 +1,9 @@
-#if defined(SDL_SOUND)
-
 #include "sdlsound.h"
+#include "sounds.h"
+
+bool sounds::sound_enabled = false;
+
+#if defined(SDL_SOUND)
 
 #include <algorithm>
 #include <array>
@@ -16,6 +19,7 @@
 #include <utility>
 #include <vector>
 
+#include <SDL3/SDL.h>
 #include <SDL3_mixer/SDL_mixer.h>
 
 #include "cached_options.h"
@@ -25,10 +29,9 @@
 #include "messages.h"
 #include "music.h"
 #include "options.h"
-#include "path_info.h"
+#include "utils/path_info.h"
+#include "math/rng_scope.h"
 #include "rng.h"
-#include "sdl_wrappers.h"
-#include "sounds.h"
 #include "thread_pool.h"
 #include "units_angle.h"
 
@@ -110,6 +113,17 @@ static auto sfx_group_to_tag( const sfx::group group ) -> const char *
 
 // ── Global state ──────────────────────────────────────────────────────────────
 
+namespace
+{
+
+// SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK expands to a C-style cast.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wold-style-cast"
+constexpr auto default_playback_device = SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK;
+#pragma GCC diagnostic pop
+
+} // namespace
+
 static MIX_Mixer *g_mixer = nullptr;
 
 struct music_track_state {
@@ -170,8 +184,6 @@ static sfx_resources_t sfx_resources;
 static std::vector<id_and_variant> sfx_preload;
 static std::map<std::string, std::chrono::steady_clock::time_point> played_sound_time_map;
 static std::map<int, double> sound_durations;
-
-bool sounds::sound_enabled = false;
 
 // ── Internal helpers ───────────────────────────────────────────────────────────
 
@@ -265,7 +277,7 @@ if( !MIX_Init() ) {
     spec.channels = 2;
     spec.freq     = 44100;
 
-    g_mixer = MIX_CreateMixerDevice( SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec );
+    g_mixer = MIX_CreateMixerDevice( default_playback_device, &spec );
     if( !g_mixer ) {
     dbg( DL::Error ) << "MIX_CreateMixerDevice failed: " << SDL_GetError();
         MIX_Quit();
@@ -823,6 +835,8 @@ static auto find_random_effect( const id_and_variant &id_variants_pair ) -> cons
     if( iter == sfx_resources.sound_effects.end() ) {
         return nullptr;
     }
+    // Only clients with sound play effects.
+    const auto scope = rng_scope( rng_gfx_engine() );
     return &random_entry_ref( iter->second );
 }
 
@@ -1229,5 +1243,21 @@ auto load_soundset() -> void
         sfx_preload.swap( t_swap );
     }
 }
+
+auto sound_supported() -> bool { return true; }
+
+#else
+
+auto sound_supported() -> bool { return false; }
+auto init_sound() -> bool { return false; }
+auto shutdown_sound() -> void {}
+auto play_music( const std::string &/*playlist*/ ) -> void {}
+auto play_music_context( music::context /*ctx*/ ) -> void {}
+auto music_playlist_playing( const std::string &/*playlist*/ ) -> bool { return false; }
+auto music_has_playlist( const std::string &/*playlist*/ ) -> bool { return false; }
+auto process_music_events() -> void {}
+auto stop_music() -> void {}
+auto update_volumes() -> void {}
+auto load_soundset() -> void {}
 
 #endif

@@ -9,10 +9,10 @@
 #include "addiction.h"
 #include "calendar.h"
 #include "debug.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "flag.h"
 #include "flat_set.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "generic_readers.h"
 #include "item.h"
 #include "item_variant.h"
@@ -20,7 +20,7 @@
 #include "item_group.h"
 #include "itype.h"
 #include "json.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "options.h"
 #include "pldata.h"
 #include "translations.h"
@@ -29,7 +29,7 @@
 
 namespace
 {
-generic_factory<profession> all_profs( "profession" );
+generic_factory<profession> all_profs( "Professions", "profession" );
 const profession_id generic_profession_id( "unemployed" );
 } // namespace
 
@@ -79,11 +79,6 @@ profession::profession()
 {
 }
 
-void profession::load_profession( const JsonObject &jo, const std::string &src )
-{
-    all_profs.load( jo, src );
-}
-
 class skilllevel_reader : public generic_typed_reader<skilllevel_reader>
 {
     public:
@@ -105,11 +100,12 @@ class addiction_reader : public generic_typed_reader<addiction_reader>
     public:
         addiction get_next( JsonIn &jin ) const {
             JsonObject jo = jin.get_object();
-            return addiction( addiction_type( jo.get_string( "type" ) ), jo.get_int( "intensity" ) );
+            return addiction( addiction_type_id( jo.get_string( "type" ) ),
+                              jo.get_int( "intensity" ) );
         }
         template<typename C>
         void erase_next( JsonIn &jin, C &container ) const {
-            const add_type type = addiction_type( jin.get_string() );
+            const addiction_type_id type = addiction_type_id( jin.get_string() );
             reader_detail::handler<C>().erase_if( container, [&type]( const addiction & e ) {
                 return e.type == type;
             } );
@@ -291,16 +287,12 @@ const std::vector<profession> &profession::get_all()
 
 void profession::reset()
 {
-    all_profs.reset();
     item_substitutions.reset();
 }
 
 void profession::check_definitions()
 {
     item_substitutions.check_consistency();
-    for( const auto &prof : all_profs.get_all() ) {
-        prof.check_definition();
-    }
 }
 
 void profession::check_item_definitions( const itypedecvec &items ) const
@@ -325,8 +317,13 @@ void profession::check_item_definitions( const itypedecvec &items ) const
     }
 }
 
-void profession::check_definition() const
+void profession::check() const
 {
+    for( const auto &add : _starting_addictions ) {
+        if( !add.type.is_valid() ) {
+            debugmsg( "profession %s has unknown addiction type \"%s\"", id.str(), add.type.str() );
+        }
+    }
     check_item_definitions( legacy_starting_items );
     check_item_definitions( legacy_starting_items_female );
     check_item_definitions( legacy_starting_items_male );

@@ -10,7 +10,7 @@
 
 #include "input.h"
 #include "options.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 
 namespace

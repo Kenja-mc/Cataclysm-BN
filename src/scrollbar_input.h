@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <optional>
 
-#include "point.h"
+#include "math/point.h"
 
 namespace scrollbar_input
 {

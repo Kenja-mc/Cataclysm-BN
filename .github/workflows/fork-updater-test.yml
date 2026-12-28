@@ -12,7 +12,7 @@ on:
       - "build-scripts/windows-launcher/**"
       - ".github/workflows/fork-updater-test.yml"
       - ".github/workflows/fork-release.yml"
-      - "src/path_info.cpp"
+      - "src/utils/path_info.cpp"
       - "CMakeLists.txt"
       - "CMakePresets.json"
   pull_request:
@@ -20,7 +20,7 @@ on:
       - "build-scripts/windows-launcher/**"
       - ".github/workflows/fork-updater-test.yml"
       - ".github/workflows/fork-release.yml"
-      - "src/path_info.cpp"
+      - "src/utils/path_info.cpp"
       - "CMakeLists.txt"
       - "CMakePresets.json"
   workflow_call:

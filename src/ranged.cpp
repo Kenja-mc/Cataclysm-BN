@@ -1,18 +1,19 @@
 #include "ranged.h"
+#include "ranged/aim_until_ready.h"
 
 #include "activity_actor_definitions.h"
 #include "animation.h"
 #include "avatar.h"
 #include "ballistics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "aim_reticle.h"
 #include "cata_utility.h"
 #include "catacharset.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "character_functions.h"
@@ -20,14 +21,14 @@
 #include "coordinates.h"
 #include "creature.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "dispersion.h"
 #include "enchantments/enchantment.h"
 #include "enchantments/enchantment_vision.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "flag.h"
 #include "game.h"
 #include "game_constants.h"
@@ -36,13 +37,14 @@
 #include "item.h"
 #include "item_functions.h"
 #include "itype.h"
-#include "line.h"
-#include "live_view.h"
+#include "math/line.h"
+#include "game/live_view.h"
 #include "magic/magic.h"
+#include "magic/spell_targeting.h"
 #include "map/map.h"
 #include "map/utils/map_functions.h"
+#include "item/material.h"
 #include "map_iterator.h"
-#include "material.h"
 #include "math_defines.h"
 #include "messages.h"
 #include "monster.h"
@@ -56,7 +58,7 @@
 #include "player_activity.h"
 #include "reload/reload.h"
 #include "reload/reload_ui.h"
-#include "point.h"
+#include "math/point.h"
 #include "projectile.h"
 #include "ranged_rules.h"
 #include "rng.h"
@@ -64,9 +66,9 @@
 #include "skill.h"
 #include "shot_preview.h"
 #include "sounds.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "stack_modifier.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "test_state.h"
 #include "translations.h"
 #include "trap.h"
@@ -74,7 +76,7 @@
 #include "ui_manager.h"
 #include "units.h"
 #include "units_angle.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -740,6 +742,7 @@ target_handler::trajectory target_handler::mode_fire( avatar &you, aim_activity_
     ui.you = &you;
     ui.mode = target_ui::TargetMode::Fire;
     ui.activity = &activity;
+    ui.initial_target = activity.initial_target;
     ui.relevant = activity.get_weapon();
     if( get_option<std::string>( "CONTROL_SCHEME" ) == "modern" ) {
         ui.initial_target = aim_reticle::pos();
@@ -883,6 +886,7 @@ target_handler::trajectory target_handler::mode_shaped( avatar &you, const shape
     ui.shape_gen = shape_fac;
     ui.range = shape_fac.get_range();
     ui.activity = &activity;
+    ui.initial_target = activity.initial_target;
     ui.relevant = activity.get_weapon();
 
     return ui.run();
@@ -1478,7 +1482,6 @@ int ranged::fire_gun( Character &who, const tripoint_bub_ms &target, int max_sho
         // Iterate over every damage type
         for( auto &projectile_damage : projectile.impact ) {
             int base_damage = projectile_damage.amount;
-            int base_penetrate = projectile_damage.res_pen;
             int ench_damage_bonus = who.bonus_from_enchantments( base_damage,
                 enchantment_value_id( "RANGED_DAMAGE_" + projectile_damage.get_internal_name() ) );
             int ench_penetrate_bonus = who.bonus_from_enchantments( base_damage,
@@ -1861,8 +1864,9 @@ int throwing_dispersion( const Character &c, const item &to_throw, Creature *cri
 
     int throw_difficulty = 1000;
     // 1000 penalty for every liter after the first
-    // TODO: Except javelin type items
-    throw_difficulty += std::max<int>( 0, units::to_milliliter( volume - 1_liter ) );
+    // Except javelin type items
+    throw_difficulty += to_throw.has_flag( flag_id( "JAVELIN" ) ) ? 0 : std::max<int>( 0,
+                        units::to_milliliter( volume - 1_liter ) );
     // 1 penalty for gram above str*100 grams (at 0 skill)
     ///\EFFECT_STR decreases throwing dispersion when throwing heavy objects
     const int weight_in_gram = units::to_gram( weight );
@@ -1940,7 +1944,6 @@ dealt_projectile_attack throw_item( Character &who, const tripoint_bub_ms &targe
     const int move_cost = ranged::throw_cost( who, thrown );
     who.mod_moves( -move_cost );
 
-    const int throwing_skill = who.get_skill_level( skill_throw );
     const units::volume volume = thrown.volume();
     const units::mass weight = thrown.weight();
 
@@ -2108,6 +2111,20 @@ static void do_aim( avatar &you, const item &relevant, const double min_recoil )
     } else {
         // If aim is already maxed, we're just waiting, so pass the turn.
         you.set_moves( 0 );
+    }
+}
+
+auto ranged::aim_is_ready( const avatar &you, const aim_until_ready_options &opts ) -> bool
+{
+    // Without a visible creature at the target, min_recoil is the angle of one tile.
+    // It can be above the threshold, and recoil from earlier aim can already be below it.
+    return you.recoil <= opts.threshold || you.recoil - opts.sight_dispersion <= opts.min_recoil;
+}
+
+auto ranged::aim_until_ready( avatar &you, const aim_until_ready_options &opts ) -> void
+{
+    while( you.moves > 0 && !aim_is_ready( you, opts ) ) {
+        do_aim( you, opts.relevant, opts.min_recoil );
     }
 }
 
@@ -2611,12 +2628,19 @@ static void cycle_action( item &weap, const tripoint_bub_ms &pos )
     auto eject = tiles.empty() ? pos : random_entry( tiles );
 
     // for turrets try and drop casings or linkages directly to any CARGO part on the same tile
-    const optional_vpart_position vp = here.veh_at( pos );
-    std::vector<vehicle_part *> cargo;
+    const auto vp = here.veh_at( pos );
+    auto cargo = std::vector<vehicle_part *>();
     if( vp && weap.has_flag( flag_VEHICLE ) ) {
         cargo = vp->vehicle().get_parts_at( tripoint_bub_ms( pos ), "CARGO", part_status_flag::any );
     }
 
+    // Put the item into the vehicle cargo at the gun tile, and the rest on the ground at `eject`.
+    const auto eject_item = [&]( detached_ptr<item> &&it ) {
+        if( !cargo.empty() ) {
+            it = vp->vehicle().add_item( *cargo.front(), std::move( it ) );
+        }
+        here.add_item_or_charges( eject, std::move( it ) );
+    };
     item &parent = ( weap.parent_item() != nullptr &&
                      weap.has_flag( flag_USE_PARENT_GUN ) ) ? *weap.parent_item() : weap;
     if( weap.ammo_data() && weap.ammo_data()->ammo->casing ) {
@@ -2627,11 +2651,7 @@ static void cycle_action( item &weap, const tripoint_bub_ms &pos )
             det->set_flag( flag_CASING );
             parent.put_in( std::move( det ) );
         } else {
-            if( cargo.empty() ) {
-                here.add_item_or_charges( eject, item::spawn( casing ) );
-            } else {
-                vp->vehicle().add_item( *cargo.front(), item::spawn( casing ) );
-            }
+            eject_item( item::spawn( casing ) );
             // Take the dB volume of ejecting to be 60.
             sfx::play_variant_sound( "fire_gun", "brass_eject", sfx::get_heard_volume( eject, 60 ),
                                      sfx::get_heard_angle( eject ) );
@@ -2645,10 +2665,8 @@ static void cycle_action( item &weap, const tripoint_bub_ms &pos )
         if( gunmod_find_with( parent, []( auto * e ) -> bool { return e->has_flag( flag_BRASS_CATCHER ); } ) ) {
             linkage->set_flag( flag_CASING );
             parent.put_in( std::move( linkage ) );
-        } else if( cargo.empty() ) {
-            here.add_item_or_charges( eject, std::move( linkage ) );
         } else {
-            vp->vehicle().add_item( *cargo.front(), std::move( linkage ) );
+            eject_item( std::move( linkage ) );
         }
     }
 }
@@ -3062,8 +3080,9 @@ std::vector<Creature *> targetable_creatures( const Character &c, const int rang
         auto prev_point = shooter_pos;
         for( const tripoint_bub_ms &point : path )
         {
-            if( here.obstructed_by_vehicle_rotation( prev_point, point ) ) {
-                //Blocked by a rotated vehicle's walls
+            if( here.obstructed_by_vehicle_rotation( prev_point, point ) ||
+                map_funcs::physical_floor_between( here, prev_point, point ) ) {
+                //Blocked by a rotated vehicle's walls or a floor
                 return false;
             }
 
@@ -3085,12 +3104,6 @@ std::vector<Creature *> targetable_creatures( const Character &c, const int rang
                 // TODO: Handle armored glass
                 return false;
             }
-        }
-
-        // Check if there's a floor in the way
-        if( map_funcs::physical_floor_between( here, shooter_pos, critter_pos ) )
-        {
-            return false;
         }
 
         return true;
@@ -3213,9 +3226,15 @@ target_handler::trajectory target_ui::run()
     tripoint_bub_ms initial_dst = src;
     if( reentered ) {
         if( !try_reacquire_target( resume_critter, initial_dst ) ) {
-            // Target lost
+            // Target lost: stop without firing and move the cursor to the closest hostile, if any.
             action.clear();
             attack_was_confirmed = false;
+            const auto hostile = std::ranges::find_if( targets, [this]( const Creature * c ) {
+                return c->attitude_to( *you ) == Attitude::A_HOSTILE;
+            } );
+            if( hostile != targets.end() ) {
+                initial_dst = ( *hostile )->bub_pos();
+            }
         }
     } else {
         initial_dst = initial_target ? *initial_target : choose_initial_target();
@@ -3630,15 +3649,14 @@ bool target_ui::set_cursor_pos( const tripoint_bub_ms &new_pos )
     if( mode == TargetMode::Fire ) {
         recalc_aim_turning_penalty();
     } else if( mode == TargetMode::Spell ) {
-        const std::string fx = casting->effect();
-        if( fx == "target_attack" || fx == "projectile_attack" || fx == "ter_transform" ) {
-            spell_aoe = spell_effect::spell_effect_blast( *casting, src, dst, casting->aoe(), true );
-        } else if( fx == "cone_attack" ) {
-            spell_aoe = spell_effect::spell_effect_cone( *casting, src, dst, casting->aoe(), true );
-        } else if( fx == "line_attack" ) {
-            spell_aoe = spell_effect::spell_effect_line( *casting, src, dst, casting->aoe(), true );
-        } else {
-            spell_aoe.clear();
+        spell_aoe = casting->get_aoe_tiles( src, dst );
+
+        if( !casting->type->additional_spells.empty() ) {
+            // We want to account for the sub-spells potentially having larger AOE than the main spell
+            for( auto sp : casting->type->additional_spells ) {
+                auto sp_aoe = sp.get_spell().get_aoe_tiles( src, dst );
+                spell_aoe.insert( sp_aoe.begin(), sp_aoe.end() );
+            }
         }
     } else if( mode == TargetMode::Turrets ) {
         update_turrets_in_range();
@@ -3714,7 +3732,9 @@ tripoint_bub_ms target_ui::choose_initial_target()
 
     // Try previously targeted creature
     shared_ptr_fast<Creature> cr = you->last_target.lock();
-    if( cr && pl_sees( *cr ) && dist_fn( cr->bub_pos() ) <= range ) {
+    const auto keep_last = get_option<std::string>( "RETARGET_MODE" ) == "LAST" ||
+                           ( activity && activity->keep_last_target );
+    if( keep_last && cr && pl_sees( *cr ) && dist_fn( cr->bub_pos() ) <= range ) {
         return cr->bub_pos();
     }
 
@@ -3751,8 +3771,9 @@ bool target_ui::try_reacquire_target( bool critter, tripoint_bub_ms &new_dst )
 {
     // Prefer creature identity over the saved tile.  If aiming_at_critter was
     // lost for one UI pass, last_target still tells us what the aim was tracking.
+    // last_target can still hold a target that died during the aim: treat it as lost.
     const auto cr = you->last_target.lock();
-    if( cr && pl_sees( *cr ) && dist_fn( cr->bub_pos() ) <= range ) {
+    if( cr && !cr->is_dead_state() && pl_sees( *cr ) && dist_fn( cr->bub_pos() ) <= range ) {
         new_dst = cr->bub_pos();
         return true;
     }
@@ -4392,19 +4413,14 @@ bool target_ui::action_aim_and_shoot( const std::string &action )
     int aim_threshold = it->threshold;
     set_last_target();
     apply_aim_turning_penalty();
-    const double min_recoil = ranged::calculate_aim_cap( *you, dst );
-    do {
-        do_aim( *you, relevant ? *relevant : null_item_reference(), min_recoil );
-    } while( you->moves > 0 && you->recoil > aim_threshold &&
-             you->recoil - sight_dispersion > min_recoil );
-
-    // If we made it under the aim threshold, go ahead and fire.
-    // Also fire if we're at our best aim level already.
-    // If no critter is at dst then sight dispersion does not apply,
-    // so it would lock into an infinite loop.
-    bool done_aiming = you->recoil <= aim_threshold || you->recoil - sight_dispersion == min_recoil ||
-                       ( !g->critter_at( dst ) && you->recoil == min_recoil );
-    return done_aiming;
+    const auto opts = ranged::aim_until_ready_options{
+        .relevant = relevant ? *relevant : null_item_reference(),
+        .threshold = aim_threshold,
+        .sight_dispersion = sight_dispersion,
+        .min_recoil = ranged::calculate_aim_cap( *you, dst ),
+    };
+    ranged::aim_until_ready( *you, opts );
+    return ranged::aim_is_ready( *you, opts );
 }
 
 void target_ui::draw_terrain_overlay()
@@ -4846,7 +4862,8 @@ void target_ui::panel_spell_info( int &text_y )
             fx == "ter_transform" ) {
             text_y += fold_and_print( w_target, point( 1, text_y ), getmaxx( w_target ) - 2, color,
                                       _( "Effective Spell Radius: %s%s" ), aoes,
-                                      casting->in_aoe( src, dst ) ? colorize( _( " WARNING!  IN RANGE" ), c_red ) : "" );
+                                      casting->in_aoe( src, dst ) &&
+                                      spell_can_affect_caster( *casting ) ? colorize( _( " WARNING!  IN RANGE" ), c_red ) : "" );
         } else if( fx == "cone_attack" ) {
             text_y += fold_and_print( w_target, point( 1, text_y ), getmaxx( w_target ) - 2, color,
                                       _( "Cone Arc: %s degrees" ), aoes );
@@ -4956,13 +4973,13 @@ void target_ui::on_target_accepted( bool harmful )
 {
     // TODO: all of this should be moved into on-hit code
     const auto lt_ptr = you->last_target.lock();
-    if( npc *const guy = dynamic_cast<npc *>( lt_ptr.get() ) ) {
+    if( npc *const npc_ = dynamic_cast<npc *>( lt_ptr.get() ) ) {
         if( harmful ) {
-            if( !guy->guaranteed_hostile() ) {
+            if( !npc_->guaranteed_hostile() ) {
                 // TODO: get rid of this. Or combine it with effect_hit_by_player
-                guy->hit_by_player = true; // used for morale penalty
+                npc_->hit_by_player = true; // used for morale penalty
             }
-            guy->make_angry();
+            npc_->make_angry();
         }
     } else if( monster *const mon = dynamic_cast<monster *>( lt_ptr.get() ) ) {
         mon->add_effect( effect_hit_by_player, 10_minutes );

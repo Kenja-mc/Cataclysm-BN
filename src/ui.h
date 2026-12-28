@@ -14,9 +14,9 @@
 #include "cursesdef.h"
 #include "memory_fast.h"
 #include "pimpl.h"
-#include "point.h"
+#include "math/point.h"
 #include "scrollbar_input.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 
 class translation;
 

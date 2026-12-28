@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "color.h"
 #include "coordinates.h"
 

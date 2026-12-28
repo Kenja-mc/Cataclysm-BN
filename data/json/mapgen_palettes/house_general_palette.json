@@ -3,6 +3,7 @@
     "type": "palette",
     "id": "standard_domestic_palette",
     "//": "Intended as a palette for non-nested houses.  Symbols still open for use: 0 ! $ % & _ = ? / , ` and some symbols that conflict with json (like brackets).",
+    "//1": "Do not use the following symbols in any of the palette in this file: ~",
     "toilets": { "t": {  } },
     "furniture": {
       "a": "f_fireplace",
@@ -219,7 +220,7 @@
       "u": "t_thconc_floor",
       "X": "t_thconc_floor"
     },
-    "furniture": { "c": "f_exercise", "u": "f_ergometer", "X": "f_punching_bag" },
+    "furniture": { "c": "f_exercise", "u": "f_ergometer", "X": "f_punching_bag", "â": "f_home_furnace", "g": "f_water_heater" },
     "monsters": {
       "!": [ { "monster": "GROUP_ROACH", "chance": 70 }, { "monster": "GROUP_ZOMBIE", "chance": 100 } ],
       ".": [ { "monster": "GROUP_ROACH", "chance": 80 }, { "monster": "GROUP_ZOMBIE", "chance": 60 } ]
@@ -229,6 +230,7 @@
     "type": "palette",
     "id": "standard_domestic_lino_kitchen",
     "//": "Intended to be used in conjunction with standard_domestic_palette. Load the domestic palette first, then this one to add gray linoleum flooring under kitchen furniture",
+    "//1": "This palette is obsolete and should not be used.",
     "terrain": {
       "O": "t_linoleum_gray",
       "F": "t_linoleum_gray",
@@ -248,6 +250,7 @@
     "type": "palette",
     "id": "standard_domestic_lino_bathroom",
     "//": "Intended to be used in conjunction with standard_domestic_palette. Load the domestic palette first, then this one to add gray linoleum flooring under bathroom furniture",
+    "//1": "This palette is obsolete and should not be used.",
     "terrain": {
       "B": "t_linoleum_gray",
       "9": "t_linoleum_gray",

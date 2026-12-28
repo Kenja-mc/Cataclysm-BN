@@ -11,7 +11,7 @@
 #include "action.h"
 #include "armor_layers.h"
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "catacharset.h"
 #include "cursesdef.h"
@@ -25,7 +25,7 @@
 #include "options.h"
 #include "output.h"
 #include "panels.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "tile_selection.h"
 #include "translations.h"
 

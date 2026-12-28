@@ -1,6 +1,6 @@
 #pragma once
 
-#include "point.h"
+#include "math/point.h"
 
 class avatar;
 

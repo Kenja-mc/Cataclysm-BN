@@ -1,7 +1,7 @@
 #include "catalua_console.h"
 
-#include "catalua_log.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_log.h"
+#include "catalua/catalua_impl.h"
 #include "cursesdef.h"
 #include "game.h"
 #include "init.h"
@@ -10,7 +10,7 @@
 #include "output.h"
 #include "scrollbar_input.h"
 #include "string_editor_window.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "ui_manager.h"
 #include "uistate.h"
 

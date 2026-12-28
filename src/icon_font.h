@@ -67,10 +67,6 @@ inline constexpr auto engine = "\U0010F04A";
 inline constexpr auto engine_off = "\U0010F04B";
 inline constexpr auto airplane_takeoff = "\U0010F04C";
 inline constexpr auto bone = "\U0010F004";
-#if defined(TILES)
-inline constexpr auto bundled = true;
-#else
-inline constexpr auto bundled = false;
-#endif
+auto bundled() -> bool;
 
 }

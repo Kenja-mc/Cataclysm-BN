@@ -353,12 +353,29 @@
     "harvest": "arachnid_bee",
     "anger_triggers": [ "HURT", "FRIEND_DIED", "PLAYER_CLOSE" ],
     "death_function": [ "NORMAL" ],
-    "flags": [ "SEES", "SMELLS", "FLIES", "STUMBLES", "SWARMS", "GROUP_MORALE", "CANPLAY", "PATH_AVOID_FIRE", "LOUDMOVES" ]
+    "petfood": {
+      "food": [ "BEEFOOD" ],
+      "feed": "The %s seems to like you!",
+      "pet": "The %s buzzes happily",
+      "tamer_traits": [ [ "THRESH_INSECT" ] ]
+    },
+    "flags": [
+      "SEES",
+      "SMELLS",
+      "FLIES",
+      "STUMBLES",
+      "SWARMS",
+      "GROUP_MORALE",
+      "CANPLAY",
+      "PATH_AVOID_FIRE",
+      "LOUDMOVES",
+      "PET_MOUNTABLE"
+    ]
   },
   {
     "id": "mon_centipede_small",
     "type": "MONSTER",
-    "name": { "str": "centipede" },
+    "name": { "str": "mutant centipede" },
     "description": "A brightly colored mutant centipede the size of a small dog, skittering quickly in the underbrush.  Probably won't think you're suitable prey, but beware its venom.",
     "symbol": "a",
     "color": "light_green",
@@ -540,7 +557,7 @@
   {
     "id": "mon_firefly",
     "type": "MONSTER",
-    "name": { "str": "firefly", "str_pl": "fireflies" },
+    "name": { "str": "mutant firefly", "str_pl": "mutant fireflies" },
     "description": "A mutated firefly grown to the size of a large housecat, brightly glowing abdomen bobbing up and down as it tries to impress its unseen mate.  It looks strangely uninterested in you and everything else.",
     "bodytype": "flying insect",
     "species": [ "INSECT_FLYING" ],
@@ -1049,8 +1066,9 @@
   {
     "id": "mon_wasp_larva",
     "type": "MONSTER",
-    "name": { "str": "wasp larva", "str_pl": "wasp larvae" },
-    "description": "A white grub the size of a large cat, featureless apart from a vestigal mouthpart.  It hangs upside-down in its cell, and regurgitates sweet-smelling fluid in return for the scraps of viscera fed to it by the workers below.",
+    "categories": [ "WASP" ],
+    "name": { "str": "mutant wasp larva", "str_pl": "mutant wasp larvae" },
+    "description": "A white grub the size of a large cat, featureless apart from a vestigial mouthpart.  It hangs upside-down in its cell, and regurgitates sweet-smelling fluid in return for the scraps of viscera fed to it by the workers below.",
     "symbol": "a",
     "color": "white",
     "looks_like": "mon_dermatik_larva",
@@ -1069,7 +1087,8 @@
   {
     "id": "mon_wasp_pupa",
     "type": "MONSTER",
-    "name": { "str": "wasp pupa", "str_pl": "wasp pupae" },
+    "categories": [ "WASP" ],
+    "name": { "str": "mutant wasp pupa", "str_pl": "mutant wasp pupae" },
     "description": "A wasp larva undergoing metamorphosis into a full-grown giant wasp.  It looks like a strangely immobile adult coated in a thin white membrane, its legs and wings packed tightly into its cell.",
     "symbol": "8",
     "color": "light_gray",
@@ -1087,7 +1106,8 @@
   {
     "id": "mon_wasp_small",
     "type": "MONSTER",
-    "name": { "str": "wasp" },
+    "categories": [ "WASP" ],
+    "name": { "str": "mutant wasp" },
     "description": "A mutant wasp the size of a dog with bright yellow markings on her jet-black carapace and a threatening stinger.  It flies around erratically, searching for smaller prey.",
     "default_faction": "wasp",
     "bodytype": "flying insect",
@@ -1151,7 +1171,7 @@
   {
     "id": "mon_wasp_small_guard",
     "type": "MONSTER",
-    "name": { "str": "wasp guard" },
+    "name": { "str": "mutant wasp guard" },
     "description": "A mutated wasp worker, buzzing around their nest.  While their foraging sisters are relatively content to leave you be, this one won't hesitate to attack anything it considers a threat to the nest.  Don't linger.",
     "copy-from": "mon_wasp_small",
     "aggression": 0,
@@ -1164,7 +1184,7 @@
   {
     "id": "mon_wasp_queen",
     "type": "MONSTER",
-    "name": { "str": "wasp queen" },
+    "name": { "str": "mutant wasp queen" },
     "description": "A mutated wasp queen grown to the size of a person, laying a single white egg in each empty cell it comes across while scurrying around on the paper walls of their home.  It struggles to fit into some of them, but the newer cells seem to be getting larger…",
     "copy-from": "mon_wasp_guard",
     "harvest": "arachnid_wasp_queen",
@@ -1174,6 +1194,7 @@
   {
     "id": "mon_wasp",
     "type": "MONSTER",
+    "categories": [ "WASP" ],
     "name": { "str": "giant wasp" },
     "description": "A gigantic wasp worker, scouring the landscape for an easy meal to feed the next generation.  Its abdomen glowers with ominous yellow stripes and ends in a half-hidden stinger the size of a kitchen knife.",
     "default_faction": "wasp",
@@ -1300,7 +1321,7 @@
     "id": "mon_wasp_mega_acid",
     "type": "MONSTER",
     "name": { "str": "giant acidic wasp queen" },
-    "description": "A yellowjacket queen grown to the size of a horse, towering over their daughters.  Even worse, it's skin seems to have taken on a green hue, and bubbling acid seems to drip from its stinger.",
+    "description": "A yellowjacket queen grown to the size of a horse, towering over their daughters.  Even worse, its skin seems to have taken on a green hue, and bubbling acid seems to drip from its stinger.",
     "copy-from": "mon_wasp_guard",
     "looks_like": "mon_wasp_mega",
     "diff": 4,
@@ -1348,6 +1369,7 @@
   {
     "id": "mon_dermatik",
     "type": "MONSTER",
+    "categories": [ "WASP" ],
     "name": { "str": "dermatik" },
     "description": "A colorful parasitoid wasp grown to the size of a dog, with a huge ovipositor extruding from her abdomen.  It darts around in search of a suitable home for her many, many children.",
     "default_faction": "dermatik",
@@ -1380,6 +1402,7 @@
   {
     "id": "mon_dermatik_larva",
     "type": "MONSTER",
+    "categories": [ "WASP" ],
     "name": { "str": "dermatik larva", "str_pl": "dermatik larvae" },
     "description": "A fat white grub as big as a squirrel, with a pair of large, spadelike mandibles.",
     "default_faction": "dermatik",
@@ -1421,6 +1444,7 @@
   },
   {
     "id": "mon_dermatik_incubator_deer",
+    "extend": { "categories": [ "WASP" ] },
     "type": "MONSTER",
     "name": { "str": "motionless deer" },
     "description": "A paralyzed, emaciated deer.  It spasms as it notices your presence, terrified eyes darting around the muddy chamber when it fails to stand and flee.",
@@ -1510,7 +1534,7 @@
   {
     "id": "mon_ant_acid",
     "type": "MONSTER",
-    "name": { "str": "giant acidic ant" },
+    "name": { "str": "acidic ant" },
     "description": "A monstrous brown ant with a swollen abdomen, that ends with a small orifice at the tip.  Glistening liquid seems to drip out periodically.",
     "default_faction": "acid_ant",
     "bodytype": "insect",
@@ -1638,7 +1662,7 @@
   {
     "id": "mon_ant_larva",
     "type": "MONSTER",
-    "name": { "str": "ant larva", "str_pl": "ant larvae" },
+    "name": { "str": "giant ant larva", "str_pl": "giant ant larvae" },
     "description": "A pulsating sausage of glistening white flesh, the size of a large cat.  On one end is a set of squirming mouth parts.",
     "default_faction": "ant",
     "bodytype": "insect",
@@ -1664,7 +1688,7 @@
   {
     "id": "mon_ant_queen",
     "type": "MONSTER",
-    "name": { "str": "queen ant" },
+    "name": { "str": "giant queen ant" },
     "description": "A colossal red ant with a bulging, bloated thorax.  It moves slowly and deliberately, tending to nearby eggs and continually laying more.",
     "default_faction": "ant",
     "bodytype": "insect",
@@ -1695,7 +1719,7 @@
   {
     "id": "mon_ant_soldier",
     "type": "MONSTER",
-    "name": { "str": "soldier ant" },
+    "name": { "str": "giant soldier ant" },
     "description": "A huge and hairy red ant almost twice the size of other giant ants.  Bulging pincers extend from its jaws.",
     "default_faction": "ant",
     "bodytype": "insect",
@@ -1763,7 +1787,7 @@
   {
     "id": "mon_locust_nymph",
     "type": "MONSTER",
-    "name": { "str": "locust nymph" },
+    "name": { "str": "giant locust nymph" },
     "description": "A locust the size of a rabbit.  You'd hate to think what a swarm of these could do.",
     "default_faction": "locust",
     "bodytype": "flying insect",

@@ -852,7 +852,7 @@ few existing options; every value stays visible and editable afterwards:
 
 Experience speed and skill rust are global Debug options, not world options, so presets do not
 change them. Mods can add presets with the `WORLD_PRESET` JSON type
-(`docs/en/mod/json/reference/options.md`). The classic scheme has no preset key.
+(`docs/en/mod/json/options.md`). The classic scheme has no preset key.
 
 ## Plumbing (fluid grids)
 
@@ -1096,7 +1096,7 @@ stays the gate; a model run adds evidence, it never replaces a check.
 
 ## Building
 
-Same as upstream; see `docs/en/dev/guides/building`. The presets need `clang`, `mold` and `ccache`
+Same as upstream; see `docs/en/dev/building/cmake.md`. The presets need `clang`, `mold` and `ccache`
 (`pacman -S --needed clang mold ccache`, or `mise install` for the CMake, Ninja, mold and ccache
 versions pinned in `mise.toml`). The terminal version:
 

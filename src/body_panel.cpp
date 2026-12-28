@@ -7,7 +7,7 @@
 
 #include "action.h"
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "catacharset.h"
 #include "color.h"
 #include "cursesdef.h"
@@ -17,7 +17,7 @@
 #include "output.h"
 #include "popup.h"
 #include "scrollbar_input.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "ui_manager.h"
 
@@ -39,7 +39,7 @@ struct wound {
 
 auto wound_icon_text( const char *asset ) -> std::string
 {
-    return icon_font::bundled && get_option<std::string>( "HUD_ICONS" ) == "nerd" ?
+    return icon_font::bundled() && get_option<std::string>( "HUD_ICONS" ) == "nerd" ?
            std::string( asset ) : std::string();
 }
 

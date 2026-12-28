@@ -386,8 +386,8 @@
     "increase_good": false
   },
   {
-    "id": "PAIN_GOOD",
-    "copy-from": "PAIN_GOOD",
+    "id": "PAIN_LOSS",
+    "copy-from": "PAIN_LOSS",
     "type": "enchantment_value",
     "increase_good": true
   },
@@ -542,22 +542,23 @@
     "type": "enchantment_value",
     "suffixes": [
       [
-        { "suffix": "BASH", "desc_insert": [ "Bash" ] },
-        { "suffix": "CUT", "desc_insert": [ "Cut" ] },
-        { "suffix": "DARK", "desc_insert": [ "Dark" ] },
-        { "suffix": "LIGHT", "desc_insert": [ "Light" ] },
-        { "suffix": "PSI", "desc_insert": [ "Psi" ] },
-        { "suffix": "STAB", "desc_insert": [ "Stab" ] },
-        { "suffix": "BULLET", "desc_insert": [ "Ballistic" ] },
-        { "suffix": "HEAT", "desc_insert": [ "Heat" ] },
-        { "suffix": "COLD", "desc_insert": [ "Cold" ] },
-        { "suffix": "ELECTRIC", "desc_insert": [ "Electric" ] },
-        { "suffix": "ACID", "desc_insert": [ "Acidic" ] },
-        { "suffix": "BIOLOGICAL", "desc_insert": [ "Biological" ] },
-        { "suffix": "TRUE", "desc_insert": [ "True" ] }
+        { "suffix": "BASH", "desc_insert": [ "Bash " ] },
+        { "suffix": "CUT", "desc_insert": [ "Cut " ] },
+        { "suffix": "DARK", "desc_insert": [ "Dark " ] },
+        { "suffix": "LIGHT", "desc_insert": [ "Light " ] },
+        { "suffix": "PSI", "desc_insert": [ "Psi " ] },
+        { "suffix": "STAB", "desc_insert": [ "Stab " ] },
+        { "suffix": "BULLET", "desc_insert": [ "Ballistic " ] },
+        { "suffix": "HEAT", "desc_insert": [ "Heat " ] },
+        { "suffix": "COLD", "desc_insert": [ "Cold " ] },
+        { "suffix": "ELECTRIC", "desc_insert": [ "Electric " ] },
+        { "suffix": "ACID", "desc_insert": [ "Acidic " ] },
+        { "suffix": "BIOLOGICAL", "desc_insert": [ "Biological " ] },
+        { "suffix": "TRUE", "desc_insert": [ "True " ] }
       ]
     ],
-    "desc": "Affects Incoming %s Damage",
+    "//": "Done this way so that enchants that affect all damagetypes don't have an anomalous double space",
+    "desc": "Affects Incoming %sDamage",
     "desc_insert": [ "" ],
     "increase_good": false
   },
@@ -625,13 +626,13 @@
   {
     "id": "RANGED_RELOAD_TIME",
     "type": "enchantment_value",
-    "desc": "Affects Ranged Weapon Reload Time"
+    "desc": "Affects Ranged Weapon Reload Time",
+    "increase_good": false
   },
   {
     "id": "RANGED_AIM_SPEED",
     "type": "enchantment_value",
-    "desc": "Affects Ranged Weapon Aim Speed",
-    "increase_good": false
+    "desc": "Affects Ranged Weapon Aim Speed"
   },
   {
     "id": "SKILL_LEVEL",
@@ -846,22 +847,22 @@
     "type": "enchantment_value",
     "suffixes": [
       [
-        { "suffix": "BASH", "desc_insert": [ "Bash" ] },
-        { "suffix": "CUT", "desc_insert": [ "Cut" ] },
-        { "suffix": "DARK", "desc_insert": [ "Dark" ] },
-        { "suffix": "LIGHT", "desc_insert": [ "Light" ] },
-        { "suffix": "PSI", "desc_insert": [ "Psi" ] },
-        { "suffix": "STAB", "desc_insert": [ "Stab" ] },
-        { "suffix": "BULLET", "desc_insert": [ "Ballistic" ] },
-        { "suffix": "HEAT", "desc_insert": [ "Heat" ] },
-        { "suffix": "COLD", "desc_insert": [ "Cold" ] },
-        { "suffix": "ELECTRIC", "desc_insert": [ "Electric" ] },
-        { "suffix": "ACID", "desc_insert": [ "Acidic" ] },
-        { "suffix": "BIOLOGICAL", "desc_insert": [ "Biological" ] },
-        { "suffix": "TRUE", "desc_insert": [ "True" ] }
+        { "suffix": "BASH", "desc_insert": [ "Bash " ] },
+        { "suffix": "CUT", "desc_insert": [ "Cut " ] },
+        { "suffix": "DARK", "desc_insert": [ "Dark " ] },
+        { "suffix": "LIGHT", "desc_insert": [ "Light " ] },
+        { "suffix": "PSI", "desc_insert": [ "Psi " ] },
+        { "suffix": "STAB", "desc_insert": [ "Stab " ] },
+        { "suffix": "BULLET", "desc_insert": [ "Ballistic " ] },
+        { "suffix": "HEAT", "desc_insert": [ "Heat " ] },
+        { "suffix": "COLD", "desc_insert": [ "Cold " ] },
+        { "suffix": "ELECTRIC", "desc_insert": [ "Electric " ] },
+        { "suffix": "ACID", "desc_insert": [ "Acidic " ] },
+        { "suffix": "BIOLOGICAL", "desc_insert": [ "Biological " ] },
+        { "suffix": "TRUE", "desc_insert": [ "True " ] }
       ]
     ],
-    "desc": "Affects Incoming %s Damage ( This Item Only )",
+    "desc": "Affects Incoming %sDamage ( This Item Only )",
     "increase_good": false
   },
   {

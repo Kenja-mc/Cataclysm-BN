@@ -8,7 +8,7 @@
 #include "inventory.h"
 #include "item.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "requirements.h"
 
 namespace

@@ -2,8 +2,8 @@
 #include "language.h"
 #include "options.h"
 #include "options_helpers.h"
-#include "string_formatter.h"
 #include "translations.h"
+#include "utils/string_formatter.h"
 
 #include <barrier>
 #include <future>

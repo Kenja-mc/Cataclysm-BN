@@ -1,14 +1,19 @@
 #pragma once
 
 #include <map>
+#include <utility>
 #include <vector>
-#include "bodypart.h"
+#include "character_id.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "debug.h"
 #include "json.h"
 #include "reader_detail.h"
+#include "options.h"
 #include "translations.h"
 #include "units.h"
+#include "units/speed.h"
+#include "weighted_list.h"
 
 /*
  * Template vodoo:
@@ -161,7 +166,9 @@ class generic_typed_reader
             // you have to implement a specialization of your container type, so above for
             // existing specializations in namespace reader_detail.
             if( jo.has_member( member_name ) ) {
-                reader_detail::handler<C>().clear( container );
+                if( override_on_copy_from() ) {
+                    reader_detail::handler<C>().clear( container );
+                }
                 derived.insert_values_from( jo, member_name, container );
                 return true;
             } else if( !was_loaded ) {
@@ -201,7 +208,9 @@ class generic_typed_reader
             // you have to implement a specialization of your container type, so above for
             // existing specializations in namespace reader_detail.
             if( jo.has_member( member_name ) ) {
-                reader_detail::handler<C>().clear( container );
+                if( derived.override_on_copy_from() ) {
+                    reader_detail::handler<C>().clear( container );
+                }
                 derived.insert_values_from( jo, member_name, container );
                 return true;
             } else if( !was_loaded ) {
@@ -286,6 +295,7 @@ class generic_typed_reader
                    handle_proportional( jo, member_name, member ) ||
                    do_relative( jo, member_name, member );
         }
+        bool override_on_copy_from() const { return true; }
 };
 
 /**
@@ -319,26 +329,27 @@ class translation_reader : public generic_typed_reader<translation_reader>
 
 using string_reader = auto_flags_reader<>;
 
-template <typename T>
-class unit_reader : generic_typed_reader<T>
+template <typename T, bool permits_legacy = units::quantity_details<typename T::unit_type>::common_zero_point::value>
+class unit_reader : public generic_typed_reader<unit_reader<T, permits_legacy>>
 {
     private:
         const std::vector<std::pair<std::string, T>> &type_units;
+        const T legacy_scale;
     protected:
-        unit_reader( const std::vector<std::pair<std::string, T>> &type_units )
-            : type_units( type_units )
+        unit_reader( const std::vector<std::pair<std::string, T>> &type_units, const T legacy_scale = T{} )
+            : type_units( type_units ), legacy_scale( legacy_scale )
         {}
     public:
-        bool operator()( const JsonObject &jo, const std::string &member_name,
-                         T &member, bool /* was_loaded */ ) const {
-            if( !jo.has_member( member_name ) ) {
-                return false;
+        T get_next( JsonIn &jin ) const {
+            if constexpr( permits_legacy ) {
+                if( legacy_scale != T{} && jin.test_int() ) {
+                    T ret = jin.get_int() * legacy_scale;
+                    jin.warn( "Legacy unit values used, support will be removed eventually.", 0,
+                              !get_option<bool>( "STRICT_UNIT_CHECKS" ) );
+                    return ret;
+                }
             }
-            member = read_from_json_string<T>( *jo.get_raw( member_name ), type_units );
-            return true;
-        }
-        units::volume get_next( JsonIn &jin ) const {
-            return read_from_json_string<units::volume>( jin, type_units );
+            return read_from_json_string<T>( jin, type_units );
         }
 };
 
@@ -346,7 +357,17 @@ class volume_reader : public unit_reader<units::volume>
 {
     public:
         volume_reader()
-            : unit_reader( units::volume_units )
+            : unit_reader( units::volume_units, units::legacy_volume_factor )
+        {}
+};
+
+/// Read a speed from a string such as "16 km/h" or "10 m/s".
+/// Read a plain number as a legacy value in mph and show a warning, e.g. 10 gives 16.09 km/h.
+class speed_reader : public unit_reader<units::speed>
+{
+    public:
+        speed_reader()
+            : unit_reader( units::speed_units, units::legacy_speed_factor )
         {}
 };
 
@@ -358,6 +379,8 @@ class mass_reader : public unit_reader<units::mass>
         {}
 };
 
+template<>
+struct supports_relative<units::temperature> : std::false_type {};
 class temperature_reader : public unit_reader<units::temperature>
 {
     public:
@@ -366,10 +389,10 @@ class temperature_reader : public unit_reader<units::temperature>
         {}
 };
 
-class time_reader : public unit_reader<time_duration>
+class time_reader : public unit_reader<time_duration, true>
 {
     public:
-        time_reader() : unit_reader( time_duration::units ) {};
+        time_reader() : unit_reader( time_duration::units, 1_turns ) {};
 };
 
 /**
@@ -459,21 +482,6 @@ class string_id_reader : public generic_typed_reader<string_id_reader<T>>
 };
 
 /**
- * Reads a volume value from legacy format: JSON contains a integer which represents multiples
- * of `units::legacy_volume_factor` (250 ml).
- */
-inline bool legacy_volume_reader( const JsonObject &jo, const std::string &member_name,
-                                  units::volume &value, bool )
-{
-    int legacy_value;
-    if( !jo.read( member_name, legacy_value ) ) {
-        return false;
-    }
-    value = legacy_value * units::legacy_volume_factor;
-    return true;
-}
-
-/**
  * Loads string_id from JSON
  */
 class bodypart_reader : public generic_typed_reader<bodypart_reader>
@@ -484,4 +492,46 @@ class bodypart_reader : public generic_typed_reader<bodypart_reader>
         }
 };
 
+/**
+ * Loads weightedpairs from json
+ */
+template<typename T, typename ReaderType>
+class weighted_int_list_reader : public
+    generic_typed_reader<weighted_int_list_reader<T, ReaderType>>
+{
+    private:
+        const std::string value_id;
+        const std::string weight_id;
+        ReaderType reader;
+    public:
+        weighted_int_list_reader( ReaderType reader,
+                                  const std::string value_id = "val", const std::string weight_id = "weight" )
+            : value_id( value_id ), weight_id( weight_id ), reader( reader ) {}
+        std::pair<T, int> get_next( JsonIn &jin ) const {
+            if( jin.test_object() ) {
+                JsonObject jo = jin.get_object();
+                T res;
+                if( !reader( jo, value_id, res, false ) ) {
+                    jo.throw_error( "Could not read mandatory value %s in weighted list.", value_id );
+                }
+                return std::make_pair( res, jo.get_int( "weight", 1 ) );
+                // TODO: Make this array compatible
+                // } else if( jin.test_array() ) {
+                //     JsonArray jarr = jin.get_array();
+                //     T res;
+                //     jarr.read_next( res );
+                //     return std::make_pair( res, jarr.next_int() );
+            } else {
+                jin.error( "Weighted list must be either an object." );
+            }
+        }
+        void erase_next( JsonIn &jin, weighted_int_list<T> &container ) const {
+            T res;
+            if( jin.read( res ) ) {
+                reader_detail::handler<weighted_int_list<T>>().erase( container, res );
+            } else {
+                jin.error( "Could not read value to erase. Use only the value, not the weight when erasing here." );
+            }
+        }
+};
 

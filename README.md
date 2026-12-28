@@ -92,9 +92,9 @@ On Linux, the [installation guide](docs/fork/playing.md#building-from-source-on-
 terminal and tiles versions and installs `bno` / `bno-tiles` launchers. The upstream guides cover
 other platforms:
 
-- [building with cmake](docs/en/dev/guides/building/cmake.md)
-- [building with MSYS2](docs/en/dev/guides/building/msys.md)
-- [building with vcpkg](docs/en/dev/guides/building/vs_vcpkg.md)
+- [building with cmake](docs/en/dev/building/cmake.md)
+- [building with MSYS2](docs/en/dev/building/cmake.md#windows-environment-msys2)
+- [building with vcpkg](docs/en/dev/building/vs_vcpkg.md)
 
 ## Contributing
 

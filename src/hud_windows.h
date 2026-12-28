@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "color.h"
-#include "point.h"
+#include "math/point.h"
 
 class avatar;
 namespace catacurses

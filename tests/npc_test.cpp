@@ -2,25 +2,30 @@
 #include "../src/overmap/overmapbuffer.h"
 #include "../src/vehicle/vehicle_part.h"
 #include "../src/vehicle/vpart_position.h"
+#include "action_time_scale.h"
 #include "avatar.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
+#include "craft_command.h"
 #include "faction.h"
 #include "game.h"
 #include "item.h"
 #include "itype.h"
-#include "line.h"
 #include "map/field.h"
 #include "map/field_type.h"
 #include "map_helpers.h"
+#include "math/line.h"
 #include "memory_fast.h"
+#include "monster.h"
 #include "npc.h"
+#include "npc_attitude_message.h"
 #include "npc_class.h"
 #include "numeric_interval.h"
 #include "pimpl.h"
 #include "player_helpers.h"
+#include "recipe.h"
 #include "state_helpers.h"
 #include "text_snippets.h"
 #include "type_id.h"
@@ -385,9 +390,9 @@ static void check_npc_movement(const tripoint_bub_ms& origin) {
                 case 'B':
                 case 'C':
                     tripoint_bub_ms p = origin + point_rel_ms(x, y);
-                    npc* guy = g->critter_at<npc>(p);
-                    REQUIRE(guy != nullptr);
-                    guy->move();
+                    npc* npc_ = g->critter_at<npc>(p);
+                    REQUIRE(npc_ != nullptr);
+                    npc_->move();
                     break;
             }
         }
@@ -398,9 +403,9 @@ static void check_npc_movement(const tripoint_bub_ms& origin) {
         for (int x = 0; x < width; ++x) {
             if (setup[y][x] == 'A') {
                 tripoint_bub_ms p = origin + point_rel_ms(x, y);
-                npc* guy = g->critter_at<npc>(p);
-                REQUIRE(guy != nullptr);
-                CHECK(!guy->has_effect(effect_bouldering));
+                npc* npc_ = g->critter_at<npc>(p);
+                REQUIRE(npc_ != nullptr);
+                CHECK(!npc_->has_effect(effect_bouldering));
             }
         }
     }
@@ -410,9 +415,9 @@ static void check_npc_movement(const tripoint_bub_ms& origin) {
         for (int x = 0; x < width; ++x) {
             if (setup[y][x] == 'R') {
                 tripoint_bub_ms p = origin + point_rel_ms(x, y);
-                npc* guy = g->critter_at<npc>(p);
-                REQUIRE(guy != nullptr);
-                CHECK(guy->has_effect(effect_bouldering));
+                npc* npc_ = g->critter_at<npc>(p);
+                REQUIRE(npc_ != nullptr);
+                CHECK(npc_->has_effect(effect_bouldering));
             }
         }
     }
@@ -425,8 +430,8 @@ static void check_npc_movement(const tripoint_bub_ms& origin) {
                 case 'M':
                     CAPTURE(setup[y][x]);
                     tripoint_bub_ms p = origin + point_rel_ms(x, y);
-                    npc* guy = g->critter_at<npc>(p);
-                    CHECK(guy != nullptr);
+                    npc* npc_ = g->critter_at<npc>(p);
+                    CHECK(npc_ != nullptr);
                     break;
             }
         }
@@ -439,8 +444,8 @@ static void check_npc_movement(const tripoint_bub_ms& origin) {
                 case 'B':
                 case 'C':
                     tripoint_bub_ms p = origin + point_rel_ms(x, y);
-                    npc* guy = g->critter_at<npc>(p);
-                    CHECK(guy == nullptr);
+                    npc* npc_ = g->critter_at<npc>(p);
+                    CHECK(npc_ == nullptr);
                     break;
             }
         }
@@ -497,24 +502,24 @@ TEST_CASE("npc-movement") {
             if (type == 'A' || type == 'R' || type == 'W' || type == 'M' || type == 'B'
                 || type == 'C') {
 
-                shared_ptr_fast<npc> guy = make_shared_fast<npc>();
+                shared_ptr_fast<npc> npc_ = make_shared_fast<npc>();
                 do {
-                    guy->randomize();
+                    npc_->randomize();
                     // Repeat until we get an NPC vulnerable to acid
-                } while (guy->is_immune_field(fd_acid));
+                } while (npc_->is_immune_field(fd_acid));
                 const auto remain = project_remain<coords::sm>(map_local_to_abs(here, p));
-                guy->spawn_at_precise(remain.quotient, remain.remainder_tripoint);
+                npc_->spawn_at_precise(remain.quotient, remain.remainder_tripoint);
                 // Set the shopkeep mission; this means that
                 // the NPC deems themselves to be guarding and stops them
                 // wandering off in search of distant ammo caches, etc.
-                guy->mission = NPC_MISSION_SHOPKEEP;
+                npc_->mission = NPC_MISSION_SHOPKEEP;
                 // This prevents npcs occasionally teleporting away
-                guy->assign_activity(activity_id("ACT_MEDITATE"));
+                npc_->assign_activity(activity_id("ACT_MEDITATE"));
                 // Sometimes they spawn with sledge hammers and bash down the walls
-                guy->remove_primary_weapon();
-                ACTIVE_OVERMAP_BUFFER.insert_npc(guy);
+                npc_->remove_primary_weapon();
+                ACTIVE_OVERMAP_BUFFER.insert_npc(npc_);
                 g->load_npcs();
-                guy->set_attitude((type == 'M' || type == 'C') ? NPCATT_NULL : NPCATT_FOLLOW);
+                npc_->set_attitude((type == 'M' || type == 'C') ? NPCATT_NULL : NPCATT_FOLLOW);
             }
         }
     }
@@ -539,14 +544,14 @@ TEST_CASE("npc-movement") {
             } else {
                 REQUIRE(!here.veh_at(p).part_with_feature(VPFLAG_BOARDABLE, true).has_value());
             }
-            npc* guy = g->critter_at<npc>(p);
+            npc* npc_ = g->critter_at<npc>(p);
             if (type == 'A' || type == 'R' || type == 'W' || type == 'M' || type == 'B'
                 || type == 'C') {
 
-                REQUIRE(guy != nullptr);
-                REQUIRE(guy->is_dangerous_fields(here.field_at(p)));
+                REQUIRE(npc_ != nullptr);
+                REQUIRE(npc_->is_dangerous_fields(here.field_at(p)));
             } else {
-                REQUIRE(guy == nullptr);
+                REQUIRE(npc_ == nullptr);
             }
         }
     }
@@ -580,6 +585,7 @@ TEST_CASE("control_npc_updates_positions_and_reality_bubble", "[npc][control]") 
     follower.set_fac(faction_id("your_followers"));
     follower.set_attitude(NPCATT_FOLLOW);
     REQUIRE(follower.is_player_ally());
+    const auto guard = control_npc_guard(follower);
 
     const auto previous_avatar_pos = you.abs_pos();
     const auto controlled_npc_pos = follower.abs_pos();
@@ -595,6 +601,30 @@ TEST_CASE("control_npc_updates_positions_and_reality_bubble", "[npc][control]") 
     CHECK(get_map().inbounds(you.bub_pos()));
 }
 
+/// A follower crafts, then the player takes control of the follower.
+/// "Craft as last time" must start the craft as the player. The last craft of the old
+/// avatar body, now in the follower object, must name the follower object as the crafter.
+TEST_CASE("rebinds_the_last_craft_crafter_on_control_npc", "[npc][control][crafting]") {
+    clear_all_state();
+
+    auto& you = get_avatar();
+    auto& follower = spawn_npc(you.bub_pos() + point_east, "test_talker");
+    follower.set_fac(faction_id("your_followers"));
+    follower.set_attitude(NPCATT_FOLLOW);
+    *follower.last_craft = craft_command(&recipe_id("brew_rum").obj(), 1, false, &follower);
+    const auto guard = control_npc_guard(follower);
+
+    you.control_npc(follower);
+
+    CHECK(you.last_craft->get_crafter() == &you);
+    CHECK(follower.last_craft->get_crafter() == &follower);
+}
+
+/// Checks that a hostile NPC targets a visible player and drops an invisible one.
+/// A thug with NPCATT_KILL stands next to the player and must target the player.
+/// Then the player gets the DEBUG_CLOAK trait and is invisible.
+/// The thug must not target the player.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/3773
 TEST_CASE("npc_can_target_player") {
     clear_all_state();
     // Set to daytime for visibiliity
@@ -618,6 +648,10 @@ TEST_CASE("npc_can_target_player") {
     hostile.regen_ai_cache();
     REQUIRE(hostile.current_target() != nullptr);
     CHECK(hostile.current_target() == static_cast<Creature*>(&player_character));
+
+    player_character.set_mutation(trait_id("DEBUG_CLOAK"));
+    hostile.regen_ai_cache();
+    CHECK(hostile.current_target() != static_cast<Creature*>(&player_character));
 }
 
 TEST_CASE("npc_move_through_vehicle_holes") {
@@ -631,15 +665,15 @@ TEST_CASE("npc_move_through_vehicle_holes") {
 
     tripoint_bub_ms mon_origin = origin + tripoint_rel_ms(-2, 1, 0);
 
-    shared_ptr_fast<npc> guy = make_shared_fast<npc>();
-    guy->randomize();
+    shared_ptr_fast<npc> npc_ = make_shared_fast<npc>();
+    npc_->randomize();
     const auto remain = project_remain<coords::sm>(map_local_to_abs(here, mon_origin));
-    guy->spawn_at_precise(remain.quotient, remain.remainder_tripoint);
+    npc_->spawn_at_precise(remain.quotient, remain.remainder_tripoint);
 
-    ACTIVE_OVERMAP_BUFFER.insert_npc(guy);
+    ACTIVE_OVERMAP_BUFFER.insert_npc(npc_);
     g->load_npcs();
 
-    guy->move_to(mon_origin + tripoint_north_west, true, nullptr);
+    npc_->move_to(mon_origin + tripoint_north_west, true, nullptr);
 
     const npc* m = g->critter_at<npc>(mon_origin);
     CHECK(m != nullptr);
@@ -658,4 +692,216 @@ TEST_CASE("random npc spawn chance") {
     CHECK(npc_overmap::spawn_chance_in_hour(2 * days_in_year, 1.0) == Approx(0.5 / 24.0));
     CHECK(npc_overmap::spawn_chance_in_hour(4 * days_in_year, 1.0) == Approx(0.25 / 24.0));
     CHECK(npc_overmap::spawn_chance_in_hour(8 * days_in_year, 1.0) == Approx(0.125 / 24.0));
+}
+
+TEST_CASE("shows_no_attitude_change_for_npc_activity", "[npc][attitude]") {
+    const auto npc_ = npc();
+    const auto change = [&](npc_attitude from, npc_attitude to, npc_attitude before_activity) {
+        return visible_attitude_change(
+            npc_, {.from = from, .to = to, .before_activity = before_activity});
+    };
+
+    SECTION("hostile NPC starts and stops an activity") {
+        CHECK_FALSE(change(NPCATT_KILL, NPCATT_ACTIVITY, NPCATT_NULL));
+        CHECK_FALSE(change(NPCATT_ACTIVITY, NPCATT_KILL, NPCATT_KILL));
+    }
+
+    SECTION("follower gets angry during an activity") {
+        const auto angry = change(NPCATT_ACTIVITY, NPCATT_KILL, NPCATT_FOLLOW);
+        REQUIRE(angry);
+        CHECK(angry->from == attitude_group::friendly);
+        CHECK(angry->to == attitude_group::hostile);
+    }
+
+    SECTION("attitude change without an activity") {
+        const auto calm = change(NPCATT_KILL, NPCATT_NULL, NPCATT_NULL);
+        REQUIRE(calm);
+        CHECK(calm->from == attitude_group::hostile);
+        CHECK(calm->to == attitude_group::neutral);
+    }
+}
+
+TEST_CASE("calm_npc_reassesses_danger_every_5_turns_in_activity_skip", "[npc]") {
+    clear_all_state();
+    build_test_map(ter_id("t_floor"));
+    g->faction_manager_ptr->create_if_needed();
+    clear_npcs();
+    clear_creatures();
+    auto& you = get_avatar();
+    g->place_player(tripoint_bub_ms(60, 60, 0));
+    set_time(calendar::turn_zero + 12_hours + 1_turns);
+    auto& npc_ = spawn_npc(you.bub_pos() + point(5, 0), "test_talker");
+    npc_.set_attitude(NPCATT_NULL);
+    npc_.regen_ai_cache();
+    REQUIRE(npc_.current_target() == nullptr);
+
+    const auto skip_state = restore_on_out_of_scope<bool>(you.in_skip_state);
+    you.in_skip_state = true;
+    auto& zombie = spawn_test_monster("mon_zombie", npc_.bub_pos() + point(2, 0));
+    npc_.move();
+    CHECK(npc_.current_target() == nullptr);
+
+    set_time(calendar::turn_zero + 12_hours + 5_turns);
+    npc_.move();
+    CHECK(npc_.current_target() == static_cast<Creature*>(&zombie));
+}
+
+/// Checks that a calm NPC still reassesses danger in a 10-turn tick (TIME_ACTION_SCALE below 100%).
+/// The tick ends on turn 12 h + 13, which is not a multiple of 5, but it covers turns 12 h + 5 and
+/// 12 h + 10. So the NPC must see the zombie that appears next to it.
+TEST_CASE("calm_npc_reassesses_danger_in_a_multi_turn_tick_in_activity_skip", "[npc]") {
+    clear_all_state();
+    build_test_map(ter_id("t_floor"));
+    g->faction_manager_ptr->create_if_needed();
+    clear_npcs();
+    clear_creatures();
+    auto& you = get_avatar();
+    g->place_player(tripoint_bub_ms(60, 60, 0));
+    set_time(calendar::turn_zero + 12_hours + 3_turns);
+    auto& npc_ = spawn_npc(you.bub_pos() + point(5, 0), "test_talker");
+    npc_.set_attitude(NPCATT_NULL);
+    npc_.regen_ai_cache();
+    REQUIRE(npc_.current_target() == nullptr);
+
+    const auto skip_state = restore_on_out_of_scope<bool>(you.in_skip_state);
+    you.in_skip_state = true;
+    auto& zombie = spawn_test_monster("mon_zombie", npc_.bub_pos() + point(2, 0));
+    const auto tick_scope = action_time_scale::scoped_calendar_turns_this_tick(10);
+    set_time(calendar::turn_zero + 12_hours + 13_turns);
+    npc_.move();
+    CHECK(npc_.current_target() == static_cast<Creature*>(&zombie));
+}
+
+/// A chain link fence has no roof, so NPC followers must be able to climb it. The climb
+/// used to check for support above the fence, and the fence itself counts as support.
+/// A roof over the fence must still block the climb.
+TEST_CASE("npc_climbs_fence_without_roof", "[npc]") {
+    clear_all_state();
+    move_player_out_of_the_way();
+    auto& here = get_map();
+    build_test_map(ter_id("t_dirt"));
+    const auto fence = tripoint_bub_ms(60, 60, 0);
+    here.ter_set(fence, ter_id("t_chainfence"));
+    const auto roofed = GENERATE(false, true);
+    if (roofed) { here.ter_set(fence + tripoint_above, ter_id("t_strong_roof")); }
+    here.build_map_cache(0);
+
+    auto& npc_ = spawn_npc(fence + tripoint_west, "test_talker");
+    npc_.dex_max = 12;
+    npc_.reset_stats();
+    for (int i = 0; i < 20 && npc_.bub_pos() != fence; i++) {
+        npc_.set_moves(100);
+        npc_.move_to(fence, true, nullptr);
+    }
+    CHECK((npc_.bub_pos() == fence) == !roofed);
+}
+/// Checks that a follower pulps a zombie corpse 6 tiles from the player in 30 turns (issue #193).
+/// If the follower looks for corpses on only one turn in three, it walks back to the player on the
+/// other turns. Then it walks back and forth and pulps almost nothing. The follower starts next to
+/// the player.
+TEST_CASE("follower_finishes_pulping_a_corpse_away_from_the_player", "[npc]") {
+    clear_all_state();
+    build_test_map(ter_id("t_floor"));
+    g->faction_manager_ptr->create_if_needed();
+    auto& you = get_avatar();
+    g->place_player(tripoint_bub_ms(60, 60, 0));
+    set_time(calendar::turn_zero + 12_hours);
+    auto& follower = spawn_npc(you.bub_pos() + point_east, "test_talker");
+    // Clear random traits, because a near-sighted follower cannot see the corpse
+    clear_character(follower);
+    follower.set_fac(faction_id("your_followers"));
+    follower.set_attitude(NPCATT_FOLLOW);
+    REQUIRE(follower.rules.has_flag(ally_rule::allow_pulp));
+    const auto corpse_pos = you.bub_pos() + point(6, 0);
+    get_map().add_item(corpse_pos, item::make_corpse(mtype_id("mon_zombie")));
+    auto& corpse = get_map().i_at(corpse_pos).only_item();
+    REQUIRE(corpse.can_revive());
+    g->m.build_map_cache(0);
+    REQUIRE(follower.sees(corpse_pos));
+
+    for (auto turn = 0; turn < 30 && corpse.can_revive(); ++turn) {
+        follower.set_moves(100);
+        follower.move();
+        calendar::turn += 1_turns;
+    }
+    CAPTURE(follower.bub_pos());
+    CHECK_FALSE(corpse.can_revive());
+}
+TEST_CASE("follower_stops_pulping_after_the_player_leaves", "[npc]") {
+    clear_all_state();
+    build_test_map(ter_id("t_floor"));
+    g->faction_manager_ptr->create_if_needed();
+    auto& you = get_avatar();
+    g->place_player(tripoint_bub_ms(60, 60, 0));
+    set_time(calendar::turn_zero + 12_hours);
+    auto& follower = spawn_npc(you.bub_pos() + point_east, "test_talker");
+    clear_character(follower);
+    follower.set_fac(faction_id("your_followers"));
+    follower.set_attitude(NPCATT_FOLLOW);
+    auto& here = get_map();
+    const auto first_pos = you.bub_pos() + point(4, 0);
+    const auto second_pos = you.bub_pos() + point(5, 0);
+    here.add_item(first_pos, item::make_corpse(mtype_id("mon_zombie")));
+    here.add_item(second_pos, item::make_corpse(mtype_id("mon_zombie")));
+    const auto first_abs = map_local_to_abs(here, first_pos);
+    const auto second_abs = map_local_to_abs(here, second_pos);
+    g->m.build_map_cache(0);
+    REQUIRE(follower.sees(first_pos));
+
+    const auto is_damaged = [&](const tripoint_abs_ms& pos) {
+        for (item* it : here.i_at(abs_to_bub(pos))) {
+            if (it->damage() > 0) { return true; }
+        }
+        return false;
+    };
+    auto pulping_started = false;
+    for (auto turn = 0; turn < 100 && !pulping_started; ++turn) {
+        follower.set_moves(100);
+        follower.move();
+        calendar::turn += 1_turns;
+        pulping_started = is_damaged(first_abs) || is_damaged(second_abs);
+    }
+    REQUIRE(pulping_started);
+
+    you.setpos(map_local_to_abs(here, tripoint_bub_ms(20, 20, 0)));
+    for (auto turn = 0; turn < 200; ++turn) {
+        follower.set_moves(100);
+        follower.move();
+        calendar::turn += 1_turns;
+    }
+
+    const auto still_revives = [&](const tripoint_abs_ms& pos) {
+        for (item* it : here.i_at(abs_to_bub(pos))) {
+            if (it->can_revive()) { return true; }
+        }
+        return false;
+    };
+    const auto revivable =
+        static_cast<int>(still_revives(first_abs)) + static_cast<int>(still_revives(second_abs));
+    CAPTURE(follower.abs_pos());
+    CAPTURE(you.abs_pos());
+    CHECK(revivable == 1);
+    CHECK(rl_dist(follower.bub_pos(), you.bub_pos()) <= 6);
+}
+TEST_CASE("follower_pulp_leash_limits_corpse_distance", "[npc]") {
+    clear_all_state();
+    build_test_map(ter_id("t_floor"));
+    g->faction_manager_ptr->create_if_needed();
+    auto& you = get_avatar();
+    g->place_player(tripoint_bub_ms(60, 60, 0));
+    set_time(calendar::turn_zero + 12_hours);
+    auto& follower = spawn_npc(you.bub_pos() + point_east, "test_talker");
+    clear_character(follower);
+    follower.set_fac(faction_id("your_followers"));
+    follower.set_attitude(NPCATT_FOLLOW);
+    REQUIRE(follower.rules.has_flag(ally_rule::allow_pulp));
+    const auto corpse_pos = you.bub_pos() + point(6, 0);
+    get_map().add_item(corpse_pos, item::make_corpse(mtype_id("mon_zombie")));
+    g->m.build_map_cache(0);
+
+    follower.setpos(you.bub_pos() + point(-10, 0));
+    CHECK_FALSE(follower.find_corpse_to_pulp());
+
+    follower.setpos(corpse_pos - point(5, 0));
+    CHECK(follower.find_corpse_to_pulp());
 }

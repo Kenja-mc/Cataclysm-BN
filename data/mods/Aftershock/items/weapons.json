@@ -193,8 +193,16 @@
     "weight": "390 g",
     "volume": "250 ml",
     "price": "40 USD",
-    "bashing": 2,
-    "cutting": 15,
+    "attacks": [
+      {
+        "id": "CUT",
+        "damage": { "values": [ { "damage_type": "bash", "amount": 2 }, { "damage_type": "cut", "amount": 15 } ] }
+      },
+      {
+        "id": "THRUST",
+        "damage": { "values": [ { "damage_type": "bash", "amount": 2 }, { "damage_type": "stab", "amount": 15 } ] }
+      }
+    ],
     "material": [ "ceramic", "plastic" ],
     "symbol": "/",
     "color": "dark_gray",
@@ -208,7 +216,7 @@
     "copy-from": "rifle_energy",
     "reload_noise_volume": "40 dB",
     "name": { "str": "handheld x-ray cannon" },
-    "description": "This is an x-ray laser stripped a TX-5LR Cerberus laser turret that has been modified to use UPS power for firing.  Single shot then requires reloading.  Nicknamed the 'Tin Can Killer' for it's ability to destroy power armor.",
+    "description": "This is an x-ray laser stripped from a TX-5LR Cerberus laser turret that has been modified to use UPS power for firing.  Single shot then requires reloading.  Nicknamed the 'Tin Can Killer' for its ability to destroy power armor.",
     "weight": "5140 g",
     "volume": "1500 ml",
     "price": "4 kUSD",

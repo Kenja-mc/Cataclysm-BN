@@ -3,7 +3,7 @@
 #include "game.h"
 #include "input.h"
 #include "options_helpers.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 
 #include <algorithm>
 #include <fstream>

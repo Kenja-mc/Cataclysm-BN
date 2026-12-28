@@ -250,8 +250,8 @@ so the next update can remove files a release dropped. Everything it replaces go
 `.bno-update\backup` first. Rollback keeps these originals until every restore finishes, so a
 second interruption can be recovered too. Do not delete this directory if recovery fails.
 
-`PATH_INFO` evidence: `src/path_info.cpp:137-151` defines saves, memorials and portable config;
-`:228-242` defines user fonts and graveyards; `:311-333` defines templates, user tilesets, mods
+`PATH_INFO` evidence: `src/utils/path_info.cpp:129-145` defines saves, memorials and portable config;
+`:178-184` defines user fonts and graveyards; `:211-216` defines templates, user tilesets, mods
 and soundpacks. `src/main.cpp:260-263` selects `"."` when neither home-directory option is
 enabled; `CMakeLists.txt:37-45` defaults both options off on Windows.
 

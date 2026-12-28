@@ -149,8 +149,7 @@ TEST_CASE("debug_hammerspace_installs_full_vehicle_battery", "[vehicle][veh_inte
     CHECK(installed_battery->part().ammo_remaining() == installed_battery->part().ammo_capacity());
 }
 
-TEST_CASE(
-    "installing_boardable_part_under_boarded_player_does_not_reboard", "[vehicle][veh_interact]") {
+TEST_CASE("does_not_board_player_again_when_installing_boardable_part", "[vehicle][veh_interact]") {
     clear_all_state();
 
     map& here = get_map();

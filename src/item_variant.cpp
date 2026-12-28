@@ -4,7 +4,7 @@
 #include <numeric>
 
 #include "debug.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "item.h"
 #include "itype.h"
 #include "json.h"
@@ -14,7 +14,7 @@
 namespace
 {
 
-generic_factory<item_variant_set> all_variant_sets( "item variants" );
+generic_factory<item_variant_set> all_variant_sets( "item variants", "item_variants" );
 
 }
 

@@ -159,6 +159,13 @@ class DynamicDataLoader
         void finalize_loaded_data( loading_ui &ui );
 
         /**
+         *  Loads all deferred data from generic factory loading
+         *  Done in a block here in case ::finalize for any member
+         *  Depends on others having their deferred loading done
+         */
+        void load_all_deferred( loading_ui &ui );
+
+        /**
          * Loads and then removes entries from @param data
          */
         void load_deferred( deferred_json &data );
@@ -200,10 +207,9 @@ void load_modfiles_for_dump( const std::vector<mod_id> &packs );
 /**
  * Load & finalize modlist needed for the current world.
  * @param ui structure for load progress display
- * @param artifact_file file with per-world artifact definitions
  * @throw std::exception if the loaded data is not valid.
  */
-void load_world_modfiles( loading_ui &ui, const world *world, const std::string &artifacts_file );
+void load_world_modfiles( loading_ui &ui, const world *world );
 
 /**
  * Load soundpack.

@@ -1,6 +1,6 @@
 #include "avatar.h"
 #include "consumption.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "flat_set.h"
 #include "fold_dump.h"
 #include "game.h" // IWYU pragma: associated
@@ -10,20 +10,20 @@
 #include "itype.h"
 #include "loading_ui.h"
 #include "make_static.h"
-#include "material.h"
+#include "item/material.h"
 #include "mod_manager.h"
 #include "npc.h"
 #include "output.h"
 #include "ranged.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "skill.h"
 #include "translations.h"
 #include "units.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 
 #include <algorithm>
 #include <cmath>
@@ -259,7 +259,7 @@ bool game::dump_stats( const std::string &what, dump_mode mode,
     } else if( what == "VEHICLE" ) {
         header = {
             "Name", "Weight (empty)", "Weight (fueled)",
-            "Max velocity (mph)", "Safe velocity (mph)", "Acceleration (mph/turn)",
+            "Max velocity (m/s)", "Safe velocity (m/s)", "Acceleration (m/s/turn)",
             "Aerodynamics coeff", "Rolling coeff", "Static Drag", "Offroad %"
         };
         auto dump = [&rows]( const vproto_id & obj ) {

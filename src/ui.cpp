@@ -23,8 +23,8 @@
 #include "output.h"
 #include "player.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
 #include "test_state.h"
+#include "utils/string_utils.h"
 #include "ui_manager.h"
 #if defined(TILES)
 #include "sdltiles.h"
