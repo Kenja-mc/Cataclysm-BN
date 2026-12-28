@@ -1179,6 +1179,9 @@ auto sfx::get_channel_volume( const channel channel ) -> int
 
 auto load_soundset() -> void
 {
+    if( !sound_init_success ) {
+        return;
+    }
     failed_playlists.clear();
     const std::string default_path     = PATH_INFO::defaultsounddir();
     const std::string default_soundpack = "basic";
