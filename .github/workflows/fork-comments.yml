@@ -12,7 +12,7 @@ on:
       - "bin/**"
       - ".githooks/**"
       - "data/mods/**/*.lua"
-      - ".github/workflows/fork-comments.yml"
+      - ".github/workflows/**"
   pull_request:
     paths:
       - "src/**"
@@ -23,6 +23,7 @@ on:
       - "bin/**"
       - ".githooks/**"
       - "data/mods/**/*.lua"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:
@@ -44,3 +45,5 @@ jobs:
         run: python3 build-scripts/check_fork_comments.py --self-check
       - name: Fork-owned code has no comments
         run: python3 build-scripts/check_fork_comments.py
+      - name: Stable promotion policy matches the release workflows
+        run: python3 -m unittest build-scripts/test_fork_release_policy.py

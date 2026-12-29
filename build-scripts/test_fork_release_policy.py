@@ -2,8 +2,10 @@
 import base64
 import copy
 import hashlib
+import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -82,6 +84,28 @@ def job(name, sha, names):
         "started_at": START,
         "completed_at": END,
     }
+
+
+class WorkflowEvidence(unittest.TestCase):
+    def test_required_jobs_and_steps_exist_in_the_release_workflows(self):
+        spec = importlib.util.spec_from_file_location("policy", POLICY)
+        policy = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(policy)
+        workflows = POLICY.parent.parent / ".github" / "workflows"
+        text = {
+            name: (workflows / f"{name}.yml").read_text()
+            for name in ("build", "fork-release", "fork-updater-test")
+        }
+        combined = "\n".join(text.values())
+        named = set(re.findall(r"^\s*-? ?name: (.+?)\s*$", combined, re.M))
+        for job_name, steps in policy.BUILD_EVIDENCE.items():
+            for name in steps:
+                self.assertIn(name, named, f"{job_name} no longer has this step")
+        groups = re.search(r"windows-test-groups: '(\[.*?\])'", text["fork-release"])
+        self.assertEqual(
+            {f"Windows MSVC tests {group}" for group in json.loads(groups[1])},
+            {name for name in policy.BUILD_EVIDENCE if " tests " in name},
+        )
 
 
 class ReleasePolicyCLI(unittest.TestCase):
@@ -184,17 +208,24 @@ class ReleasePolicyCLI(unittest.TestCase):
                 "build / Windows MSVC",
                 self.sha,
                 [
-                    "Build test executable (desktop)",
-                    "Run sharded tests (desktop)",
+                    "Upload test executable (windows msvc)",
                     "Upload packaged build artifact",
                 ],
+            ),
+            *(
+                job(
+                    f"build / Windows MSVC tests {group}/3",
+                    self.sha,
+                    ["Download test executable", "Run sharded tests"],
+                )
+                for group in range(1, 4)
             ),
             job(
                 "build / Linux Tiles",
                 self.sha,
                 [
                     "Build test executable (desktop)",
-                    "Run sharded tests (desktop)",
+                    "Run sharded tests (linux)",
                     "Validate all mod data (Linux)",
                     "Upload packaged build artifact",
                 ],
@@ -471,10 +502,12 @@ class ReleasePolicyCLI(unittest.TestCase):
         self.select()
         original = copy.deepcopy(self.state)
         for jobs_key, job_index, step_index in [
-            ("10", 0, 1),
+            ("10", 0, 0),
             ("10", 1, 1),
-            ("10", 1, 2),
-            ("10", 2, 0),
+            ("10", 3, 1),
+            ("10", 4, 1),
+            ("10", 4, 2),
+            ("10", 5, 0),
             ("20", 0, 2),
         ]:
             for conclusion in ("failure", "skipped", "cancelled", "timed_out"):

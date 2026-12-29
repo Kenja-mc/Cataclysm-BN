@@ -22,6 +22,33 @@ TAG = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 
 
+WINDOWS_TEST_GROUPS = 3
+BUILD_EVIDENCE = {
+    "Windows MSVC": [
+        "Upload test executable (windows msvc)",
+        "Upload packaged build artifact",
+    ],
+    **{
+        f"Windows MSVC tests {group}/{WINDOWS_TEST_GROUPS}": [
+            "Download test executable",
+            "Run sharded tests",
+        ]
+        for group in range(1, WINDOWS_TEST_GROUPS + 1)
+    },
+    "Linux Tiles": [
+        "Build test executable (desktop)",
+        "Run sharded tests (linux)",
+        "Validate all mod data (Linux)",
+        "Upload packaged build artifact",
+    ],
+    "Windows updater": [
+        "Update test (Windows PowerShell 5.1)",
+        "Update test (PowerShell 7)",
+    ],
+    "publish": ["Package", "Publish"],
+}
+
+
 class BuildPending(ValueError):
     pass
 
@@ -181,25 +208,7 @@ def trusted_build(manifest):
         "Build evidence is not a completed successful same-SHA attempt",
     )
     jobs = list(pages(f"actions/runs/{run_id}/attempts/{attempt}/jobs", "jobs"))
-    required = {
-        "Windows MSVC": [
-            "Build test executable (desktop)",
-            "Run sharded tests (desktop)",
-            "Upload packaged build artifact",
-        ],
-        "Linux Tiles": [
-            "Build test executable (desktop)",
-            "Run sharded tests (desktop)",
-            "Validate all mod data (Linux)",
-            "Upload packaged build artifact",
-        ],
-        "Windows updater": [
-            "Update test (Windows PowerShell 5.1)",
-            "Update test (PowerShell 7)",
-        ],
-        "publish": ["Package", "Publish"],
-    }
-    for suffix, steps in required.items():
+    for suffix, steps in BUILD_EVIDENCE.items():
         matching = [job for job in jobs if job["name"].split(" / ")[-1] == suffix]
         require(len(matching) == 1, f"Missing or ambiguous required job: {suffix}")
         require(
