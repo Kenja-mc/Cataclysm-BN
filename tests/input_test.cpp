@@ -162,6 +162,6 @@ TEST_CASE(
         write_user_keybindings(user_pickup_comma);
         inp_mngr.init();
         CHECK(pickup_keys() == scheme_default);
-        CHECK_FALSE(contains_key(pickup_keys(), ','));
+        CHECK(contains_key(pickup_keys(), inp_mngr.get_keycode("CTRL+G")));
     }
 }

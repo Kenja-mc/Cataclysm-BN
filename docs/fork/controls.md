@@ -18,6 +18,16 @@ key to the highlighted action and <kbd>-</kbd> removes one.
 The tables and the keyboard are generated from the binding files by
 `python3 build-scripts/gen_controls_guide.py`; edit the text outside the generated blocks by hand.
 
+## How the Modern keys are laid out
+
+- **Left hand: acting.** Moving, attacking, reloading, throwing, grabbing, using, running and the
+  hotbar are all within reach of WASD, so the other hand can stay on the mouse.
+- **Right side: screens.** Inventory, map, character, nearby list and similar keys sit further
+  right, because you have stopped to read when you press them.
+- **Shift means more of the same** where it can: <kbd>G</kbd> takes one, <kbd>Shift</kbd>+<kbd>G</kbd>
+  takes everything; <kbd>F</kbd> attacks, <kbd>Shift</kbd>+<kbd>F</kbd> forces melee.
+- **Old habits still work.** Classic's symbol keys do the same thing in Modern wherever the key was free.
+
 ## Three keys to remember
 
 | Key              | What it does                                                                                                                                                                                                                                                                                      |
@@ -47,13 +57,17 @@ reticle. Top-row <kbd>1</kbd>–<kbd>6</kbd> use the hotbar slots, never move yo
 | Move northeast | <kbd>E</kbd>, <kbd>Numpad 9</kbd> | <kbd>U</kbd>, <kbd>9</kbd>, <kbd>Numpad 9</kbd> |
 | Move southwest | <kbd>Z</kbd>, <kbd>Numpad 1</kbd> | <kbd>B</kbd>, <kbd>1</kbd>, <kbd>Numpad 1</kbd> |
 | Move southeast | <kbd>C</kbd>, <kbd>Numpad 3</kbd> | <kbd>N</kbd>, <kbd>3</kbd>, <kbd>Numpad 3</kbd> |
-| Pause | <kbd>X</kbd>, <kbd>Numpad 5</kbd> | <kbd>.</kbd>, <kbd>5</kbd>, <kbd>Numpad 5</kbd> |
-| Wait for Several Minutes | <kbd>Ctrl</kbd>+<kbd>X</kbd> | <kbd>&#124;</kbd> |
-| Movement Mode Menu | <kbd>Shift</kbd>+<kbd>X</kbd> | <kbd>"</kbd> |
+| Pause | <kbd>X</kbd>, <kbd>.</kbd>, <kbd>Numpad 5</kbd> | <kbd>.</kbd>, <kbd>5</kbd>, <kbd>Numpad 5</kbd> |
+| Wait for Several Minutes | <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>&#124;</kbd> | <kbd>&#124;</kbd> |
+| Sleep | <kbd>Shift</kbd>+<kbd>N</kbd>, <kbd>$</kbd> | <kbd>$</kbd> |
+| Movement Mode Menu | <kbd>Shift</kbd>+<kbd>X</kbd>, <kbd>"</kbd> | <kbd>"</kbd> |
+| Toggle Run | <kbd>Shift</kbd>+<kbd>R</kbd> | — |
+| Jump across an adjacent tile | <kbd>J</kbd> | <kbd>Space</kbd> |
 | Ascend stairs | <kbd>PgUp</kbd>, <kbd><</kbd> | <kbd>PgUp</kbd>, <kbd><</kbd> |
 | Descend stairs | <kbd>PgDn</kbd>, <kbd>></kbd> | <kbd>PgDn</kbd>, <kbd>></kbd> |
 | Explore the nearest unexplored area | <kbd>N</kbd> | — |
 | Toggle Auto Travel Mode | <kbd>Shift</kbd>+<kbd>T</kbd>, <kbd>Ctrl</kbd>+<kbd>M</kbd> | <kbd>Ctrl</kbd>+<kbd>M</kbd> |
+| Control Vehicle | <kbd>Shift</kbd>+<kbd>V</kbd>, <kbd>^</kbd> | <kbd>^</kbd> |
 
 ### Looking and selecting
 
@@ -77,6 +91,9 @@ reticle. Top-row <kbd>1</kbd>–<kbd>6</kbd> use the hotbar slots, never move yo
 | Peek southeast | <kbd>Ctrl</kbd>+<kbd>C</kbd> | — |
 | Next combat target | <kbd>Tab</kbd> | — |
 | Previous combat target | <kbd>Shift</kbd>+<kbd>Tab</kbd> | — |
+| List all items around the player | <kbd>L</kbd> | <kbd>Shift</kbd>+<kbd>V</kbd> |
+| Look Around | — | <kbd>;</kbd>, <kbd>X</kbd> |
+| Center View | <kbd>:</kbd> | <kbd>:</kbd> |
 | Zoom in | <kbd>=</kbd>, <kbd>+</kbd>, <kbd>Wheel up</kbd> | <kbd>Z</kbd> |
 | Zoom out | <kbd>-</kbd>, <kbd>Wheel down</kbd> | <kbd>Shift</kbd>+<kbd>Z</kbd> |
 | View Map | <kbd>M</kbd> | <kbd>M</kbd> |
@@ -87,13 +104,20 @@ reticle. Top-row <kbd>1</kbd>–<kbd>6</kbd> use the hotbar slots, never move yo
 | Action | Modern | Classic |
 | --- | --- | --- |
 | Examine Nearby Terrain | <kbd>Space</kbd> | <kbd>E</kbd> |
+| Close Door | <kbd>O</kbd> | <kbd>C</kbd> |
 | Toggle Vehicle Curtain | <kbd>Shift</kbd>+<kbd>Space</kbd> | — |
 | Open Inventory | <kbd>I</kbd> | <kbd>I</kbd> |
 | Advanced Inventory management | <kbd>Shift</kbd>+<kbd>I</kbd> | <kbd>/</kbd> |
 | Use Item (by kind) | <kbd>V</kbd> | — |
 | Pick up items from one nearby tile | <kbd>G</kbd> | <kbd>G</kbd> |
 | Take everything beside you | <kbd>Shift</kbd>+<kbd>G</kbd> | — |
-| Pick up items from all nearby tiles | <kbd>Ctrl</kbd>+<kbd>G</kbd> | <kbd>,</kbd> |
+| Pick up items from all nearby tiles | <kbd>Ctrl</kbd>+<kbd>G</kbd>, <kbd>,</kbd> | <kbd>,</kbd> |
+| Drop Item | <kbd>U</kbd> | <kbd>D</kbd> |
+| Haul items along the ground | <kbd>\</kbd> | <kbd>\</kbd> |
+| Craft Items | <kbd>B</kbd>, <kbd>&</kbd> | <kbd>&</kbd> |
+| Disassemble items | <kbd>(</kbd> | <kbd>(</kbd> |
+| Construct Terrain | <kbd>*</kbd> | <kbd>*</kbd> |
+| Item Action Menu | <kbd>%</kbd> | <kbd>%</kbd> |
 | Reload Item | <kbd>R</kbd> | <kbd>R</kbd> |
 | Throw Item | <kbd>T</kbd> | <kbd>T</kbd> |
 | Butcher | <kbd>Shift</kbd>+<kbd>B</kbd> | <kbd>Shift</kbd>+<kbd>B</kbd> |
@@ -113,6 +137,8 @@ reticle. Top-row <kbd>1</kbd>–<kbd>6</kbd> use the hotbar slots, never move yo
 | Fire Wielded Item | <kbd>F</kbd> | <kbd>F</kbd> |
 | Force a Melee Attack | <kbd>Shift</kbd>+<kbd>F</kbd> | — |
 | Toggle attack mode of Wielded Item | — | <kbd>Shift</kbd>+<kbd>F</kbd> |
+| Select Martial Arts Style | <kbd>_</kbd> | <kbd>_</kbd> |
+| Spellcasting | <kbd>]</kbd> | <kbd>]</kbd> |
 | Toggle Safe Mode | <kbd>!</kbd> | <kbd>!</kbd> |
 | Ignore Nearby Enemy | <kbd>'</kbd> | <kbd>'</kbd> |
 
@@ -120,13 +146,15 @@ reticle. Top-row <kbd>1</kbd>–<kbd>6</kbd> use the hotbar slots, never move yo
 
 | Action | Modern | Classic |
 | --- | --- | --- |
-| View Player Info | <kbd>@</kbd> | <kbd>@</kbd> |
+| View Player Info | <kbd>K</kbd>, <kbd>@</kbd> | <kbd>@</kbd> |
 | Body status | <kbd>H</kbd> | — |
 | View/Activate Bionics | <kbd>P</kbd> | <kbd>P</kbd> |
 | View/Activate Mutations | <kbd>[</kbd> | <kbd>[</kbd> |
 | View Perks | <kbd>Ctrl</kbd>+<kbd>P</kbd> | <kbd>Ctrl</kbd>+<kbd>P</kbd> |
 | View Message Log | <kbd>Shift</kbd>+<kbd>P</kbd> | <kbd>Shift</kbd>+<kbd>P</kbd> |
 | Open Diary | <kbd>Shift</kbd>+<kbd>J</kbd> | <kbd>Home</kbd> |
+| View Factions | <kbd>#</kbd> | <kbd>#</kbd> |
+| View Achievements, Scores, and Kills | <kbd>)</kbd> | <kbd>)</kbd> |
 
 ### Menus and system
 
@@ -135,6 +163,8 @@ reticle. Top-row <kbd>1</kbd>–<kbd>6</kbd> use the hotbar slots, never move yo
 | Action Menu | <kbd>Enter</kbd> | <kbd>Enter</kbd> |
 | Search everything | <kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>Ctrl</kbd>+<kbd>Space</kbd> | — |
 | Main Menu | <kbd>Esc</kbd> | <kbd>Esc</kbd> |
+| Quicksave | <kbd>F5</kbd> | — |
+| Manage zones | <kbd>Shift</kbd>+<kbd>Y</kbd> | <kbd>Shift</kbd>+<kbd>Y</kbd> |
 | Options | <kbd>Shift</kbd>+<kbd>O</kbd> | — |
 | Keybindings | <kbd>?</kbd> | <kbd>?</kbd> |
 | View Help | <kbd>F1</kbd> | <kbd>0</kbd> |
@@ -409,7 +439,7 @@ Two panes for moving items between places.
 
 ### Crafting
 
-The crafting menu (`i`, then `F5`).
+The crafting menu (`b`, or `F5` in the inventory).
 
 | Action | Modern | Classic |
 | --- | --- | --- |

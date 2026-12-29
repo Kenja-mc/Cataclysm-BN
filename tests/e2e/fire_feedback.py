@@ -33,4 +33,19 @@ def test_fire_feedback_no_ranged_weapon(game):
                         "out('ok')") == ["ok"]
 
 
-TESTS = [test_fire_feedback_no_ranged_weapon]
+def _log_lines(game):
+    return game.lua("local t=gapi.get_messages(20) for i,v in ipairs(t) do out(v.text) end")
+
+
+def test_alternating_messages_collapse(game):
+    add = "for _,line in ipairs({%s}) do gapi.add_msg(line) end out('ok')"
+    pair = "'e2e first line','e2e second line'"
+    assert game.lua(add % ",".join([pair] * 3)) == ["ok"]
+    shown = [line for line in _log_lines(game) if "e2e" in line]
+    assert shown == ["e2e first line x 3", "e2e second line x 3"], shown
+    assert game.lua(add % "'e2e second line','e2e third line'") == ["ok"]
+    shown = [line for line in _log_lines(game) if "e2e" in line]
+    assert shown == ["e2e first line x 3", "e2e second line x 4", "e2e third line"], shown
+
+
+TESTS = [test_fire_feedback_no_ranged_weapon, test_alternating_messages_collapse]

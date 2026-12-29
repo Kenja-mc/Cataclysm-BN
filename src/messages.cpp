@@ -117,6 +117,29 @@ struct game_message : public JsonDeserializer, public JsonSerializer {
     }
 };
 
+auto fold_repeated_group( std::deque<game_message> &messages, const time_point &now ) -> void
+{
+    constexpr auto longest_group = std::ptrdiff_t{ 3 };
+    const auto total = std::ssize( messages );
+    for( auto length = std::ptrdiff_t{ 2 }; length <= longest_group && length * 2 <= total; ++length ) {
+        const auto repeat = std::ranges::subrange( messages.end() - length, messages.end() );
+        const auto original = std::ranges::subrange( repeat.begin() - length, repeat.begin() );
+        const auto same_line = []( const game_message & a, const game_message & b ) {
+            return a.type == b.type && a.message == b.message;
+        };
+        if( original.back().turn() + 3_turns < now ||
+            !std::ranges::equal( original, repeat, same_line ) ) {
+            continue;
+        }
+        for( auto i = std::ptrdiff_t{ 0 }; i < length; ++i ) {
+            repeat[i].count += original[i].count;
+            repeat[i].cooldown_hidden = original[i].cooldown_hidden;
+        }
+        messages.erase( original.begin(), original.end() );
+        return;
+    }
+}
+
 class messages_impl
 {
     public:
@@ -203,6 +226,7 @@ class messages_impl
             }
 
             messages.emplace_back( m );
+            fold_repeated_group( messages, calendar::turn );
         }
 
         /** Check if the current message needs to be prevented (hidden) or not from being displayed in the side bar.

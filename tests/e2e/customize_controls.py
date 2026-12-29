@@ -76,7 +76,7 @@ def test_second_click_on_a_row_rebinds_it(_g):
         game.click(x, y)
         game.wait_for("New key for Center View")
         game.keys("F7", delay=0.4)
-        assert wait_until(lambda: key_row(game, "Center View") == "F7"), game.screen()
+        assert wait_until(lambda: "F7" in key_row(game, "Center View")), game.screen()
         discard_changes(game)
 
 

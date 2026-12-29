@@ -126,7 +126,8 @@ jobs:
               echo "The live playtest did not run: $skip_reason."
               echo "Set \`OPENROUTER_API_KEY\` (enough on its own: the free OpenRouter"
               echo "pools), or \`XPL_SK_AGENT\` and \`OC_SK_AGENT\` together. The feature screenshots"
-              echo "and the end-to-end suite still run nightly. A manual dispatch runs one dry leg."
+              echo "still run nightly. A manual dispatch runs one dry leg. fork-promote runs the"
+              echo "nightly end-to-end suite."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
@@ -248,7 +249,7 @@ jobs:
           PY
 
   e2e-suite:
-    if: github.event_name == 'schedule' || inputs.run_e2e
+    if: github.event_name == 'workflow_dispatch' && inputs.run_e2e
     uses: ./.github/workflows/fork-e2e.yml
     with:
       checkout-ref: ${{ github.sha }}

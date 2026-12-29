@@ -162,7 +162,7 @@ Before pushing, select checks from the changed paths and affected behavior. Docs
 need no game build or gameplay run. Code changes need the affected game target and targeted
 regression checks; data changes need the data check. Harness, build and shared-fixture changes
 need their relevant checks and affected E2E modules, not a full local suite.
-The full deterministic suite runs nightly in `fork-playtest`; it is not a local
+The full deterministic suite runs nightly in `fork-promote`; it is not a local
 pre-push or candidate-publication gate.
 
 1. Data check, for changed game data or loaders:
@@ -228,7 +228,7 @@ Write one end-to-end test for each new fork feature, in its own module under `te
 of starting a new one. Do not write unit tests for fork features.
 
 `.github/workflows/fork-e2e.yml` runs the full deterministic suite across eight CI shards for the
-nightly `fork-playtest`, `fork-promote` stable promotion and selected manual runs. Successful package,
+nightly `fork-promote` stable promotion and selected manual `fork-playtest` runs. Successful package,
 unit/data and updater checks publish prerelease candidates. Only a full promotion-suite pass on a
 candidate's exact source SHA can promote that candidate and its existing assets; failures, timeouts
 and cancellations leave stable unchanged. The default updater remains stable-only. See

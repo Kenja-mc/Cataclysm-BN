@@ -86,6 +86,7 @@ from pickup_flow import TESTS as PICKUP_FLOW_TESTS
 from overload_notice import TESTS as OVERLOAD_NOTICE_TESTS
 from numbered_rows_terminal import TESTS as NUMBERED_ROWS_TERMINAL_TESTS
 from modern_map_controls import TESTS as MODERN_MAP_CONTROLS_TESTS
+from modern_keys import TESTS as MODERN_KEYS_TESTS
 from options_menu import TESTS as OPTIONS_MENU_TESTS
 from inventory_hub import TESTS as INVENTORY_HUB_TESTS
 from state_channel import TESTS as STATE_CHANNEL_TESTS
@@ -177,6 +178,7 @@ MODULES = [
     ("overload_notice", OVERLOAD_NOTICE_TESTS),
     ("numbered_rows_terminal", NUMBERED_ROWS_TERMINAL_TESTS),
     ("modern_map_controls", MODERN_MAP_CONTROLS_TESTS),
+    ("modern_keys", MODERN_KEYS_TESTS),
     ("options_menu", OPTIONS_MENU_TESTS),
     ("fork_guide_and_mods", FORK_GUIDE_AND_MODS_TESTS),
     ("inventory_hub", INVENTORY_HUB_TESTS),

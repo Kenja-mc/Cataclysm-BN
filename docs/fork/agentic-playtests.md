@@ -248,8 +248,8 @@ Exit codes tell a reader what happened:
 `.github/workflows/fork-playtest.yml` runs nightly and on manual dispatch, not on pushes or
 pull requests. A manual run independently selects `run_e2e`, `run_agentic` and
 `run_screenshots`; all three default on because dispatching this workflow is an explicit opt-in.
-The nightly schedule runs the end-to-end suite and the screenshots, and the model playtest only
-while a model key works. To request only the end-to-end suite:
+The nightly schedule takes the screenshots, and runs the model playtest only while a model key
+works. `fork-promote` runs the nightly end-to-end suite. To request only that suite:
 
 ```sh
 gh-fork workflow run fork-playtest.yml --repo Kenja-mc/Cataclysm-BN --ref main \

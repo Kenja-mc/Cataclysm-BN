@@ -248,7 +248,7 @@ def test_swap_character_forgets_the_click_again_goal(_g):
             "gapi.add_npc_follower(N) "
             "a:set_all_parts_hp_cur(1) "
             "local z=gapi.place_monster_at(MonsterTypeId.new('mon_zombie'),here(2,1)) "
-            "z:set_moves(1000) out(pa.x, pa.y)")[0].split(",")
+            "z:set_moves(6000) out(pa.x, pa.y)")[0].split(",")
         x0, y0 = (int(v) for v in pos)
         a = game.find("@")
         game.click(a[0] + 3, a[1])

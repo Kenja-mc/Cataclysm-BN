@@ -22,7 +22,8 @@ def test_space_talks_to_a_neighbour_and_replies_are_numbered(_g):
         start_new_game(game)
         game.define_lua(HELPERS)
         arena(game)
-        assert game.lua("N=M:place_npc(here(1,0),'farmer') N.name='Talky' "
+        assert game.lua("gapi.get_avatar():clear_mutations() "
+                        "N=M:place_npc(here(1,0),'farmer') N.name='Talky' "
                         "N:set_attitude(NpcAttitude.NPCATT_NULL) out('ok')") == ["ok"]
         settle(game)
         start_talking(game)
