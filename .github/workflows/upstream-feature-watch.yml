@@ -1,4 +1,4 @@
-name: Upstream feature issues
+name: Upstream status
 
 on:
   schedule:
@@ -6,19 +6,16 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Print the pending feature issues and tracker rows without writing"
+        description: "Print the report without rewriting the tracker issue"
         type: boolean
         default: false
 
-# The job token can read public upstream data and write only in this repository. Upstream writes
-# are refused by the script itself and by the job-level repository guard below; no PR permission
-# is granted, so nothing can comment on or edit the upstream.
 permissions:
   contents: read
   issues: write
 
 concurrency:
-  group: upstream-feature-watch
+  group: upstream-status
   cancel-in-progress: false
 
 jobs:
@@ -29,17 +26,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: build-scripts
+          fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
-      - name: Check classification, comparison and text safety offline
-        run: python3 build-scripts/upstream_features.py --self-check
-      - name: File feature issues and update the tracker
+      - name: Fetch upstream
+        run: |
+          git remote add upstream https://github.com/cataclysmbn/Cataclysm-BN.git
+          git fetch --no-tags --filter=blob:none upstream main
+      - name: Rewrite the tracker issue
         env:
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          args=(--repo "$GITHUB_REPOSITORY")
-          if [ "$DRY_RUN" = "true" ]; then
-            args+=(--dry-run)
+          args=()
+          if [ "$DRY_RUN" != "true" ]; then
+            args=(--repo "$GITHUB_REPOSITORY" --issue 3)
           fi
-          python3 build-scripts/upstream_features.py "${args[@]}"
+          python3 build-scripts/upstream_status.py "${args[@]}"

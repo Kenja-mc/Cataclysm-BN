@@ -53,6 +53,7 @@ def clear_furniture(game):
 
 def spawn(game, name, dx, dy, monster="mon_zombie"):
     assert game.lua(
+        f"local cr=gapi.get_creature_at(here({dx},{dy})) if cr then park(cr) end "
         f"{name}=gapi.place_monster_at(MonsterTypeId.new('{monster}'),here({dx},{dy})) "
         f"{name}:set_hp(1000) {name}:set_moves(-1000000) out({name} ~= nil)") == ["true"]
     settle(game)

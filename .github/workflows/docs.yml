@@ -120,6 +120,10 @@ jobs:
       - name: Install tile conversion tools
         run: sudo apt-get update && sudo apt-get install -y imagemagick
 
+      - name: Setup Deno environment
+        uses: denoland/setup-deno@v2
+        with: { cache: true }
+
       - name: Generate guide data
         working-directory: .
         run: deno task guide:data

@@ -506,6 +506,13 @@ pictures, and uses the bundled default tileset (MSX++ UnDeadPeople).
   shrink off keeps the `?` or arrow for the marker's whole lifetime, and the colour still fades.
   Pause when sound markers age is off by default. Turn it on to hold up to four changed marker
   frames per activity for about 250 ms each; the pauses do not spend in-game time.
+- **Sound marker pacing**, off by default (Options → Interface → `SOUND_MARKER_PACING`;
+  issue #35): a multi-turn activity can step through a marker's whole life between redraws —
+  a fresh `?`, its older form, then nothing — so the default display may never show every
+  stage. Turning this on holds the drawn frame in real time for 250 ms at an observable marker
+  change during the activity, at most four times per activity, adding no more than one second in
+  all. The holds are display time only: they spend no in-game turns, and activity timing, marker
+  lifetimes and every other reading stay as they are.
 - **Activity line in the log**: while an activity runs, the top row of the Message log names it,
   its progress and the time left, counted with that activity's own speed factors. Further log
   rows keep their messages. Options → Interface → Activity line in the log turns the line off
@@ -1141,26 +1148,12 @@ The fork follows upstream `main` with plain merges. When upstream adds black pow
 (`bp_*`) or items the fork folded into variants, fold them the same way: the new items become
 migrations so old saves keep working, and loot entries keep the black powder `stack_modifier`.
 
-The **Upstream feature issues** workflow runs daily or on manual dispatch. It reads upstream
-`main` only and files one issue per clear feature: a non-merge conventional `feat:` or
-`feature:` commit outside the `balance` scope. Issues are labelled `upstream-candidate` and
-grouped by the upstream PR reference — including PRs merged with a merge commit — so several
-commits of one feature share a ticket. Every other new commit, including `feat(balance)`, stays in
-[the review tracker](https://github.com/Kenja-mc/Cataclysm-BN/issues/3) as a checklist row.
-Commits at or below the fork's upstream merge base are already merged and are skipped.
-
-Feature issues and checklists are not approvals: reject balance changes and choose useful UI,
-control or item-folding changes manually. Closing a feature issue records rejection; later commits
-for it are listed in the tracker, and the watcher never reopens or refiles it. Every write carries
-a stable marker, so a failed run is safe to rerun; the tracker checkpoint advances a batch at a
-time, only after that batch's issues and rows exist. CI never writes to the upstream and never
-ports code automatically. Close the tracker to stop reporting; the workflow then exits without
-writing and the daily job stays green. The tracker's CI-owned description is refreshed in place
-when the workflow changes, leaving human notes alone. `--dry-run` prints the pending issues and
-rows without writing, and `--self-check` runs offline before any API call: it covers
-classification, PR grouping (including merge commits), deduplication, untrusted text, the merge
-gate, the closed-feature fallback, the stop switch, tracker description migration, truncated
-comparisons and partial-failure reruns.
+The **Upstream status** workflow runs daily or on manual dispatch. It rewrites
+[the review tracker](https://github.com/Kenja-mc/Cataclysm-BN/issues/3) with the number of upstream
+commits that `main` lacks, and names only those that need a decision: balance changes, changes to
+item data the fork folded, and changed option ranges. Merging upstream clears the list. CI never
+writes to the upstream or ports code. Close the tracker to stop the updates. To print the same
+report locally, fetch both remotes and run `python3 build-scripts/upstream_status.py`.
 
 ## Future work
 
