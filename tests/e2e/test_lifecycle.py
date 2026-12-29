@@ -897,7 +897,8 @@ class LifecycleTests(unittest.TestCase):
         session, userdir = state["name"], Path(state["userdir"])
         self.addCleanup(shutil.rmtree, userdir, ignore_errors=True)
         self.addCleanup(_kill_session, session)
-        entries = [entry for entry in self._entries() if entry["userdir"] == str(userdir)]
+        entries = [entry for entry in self._wait_entries(1, output=output, timeout=30)
+                   if entry["userdir"] == str(userdir)]
         self.assertEqual(len(entries), 1, self.log.read_text())
         self.addCleanup(_kill_pid, entries[0]["pid"])
         self.assertTrue(self._has_session(session),
