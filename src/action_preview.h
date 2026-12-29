@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "units_volume.h"
 
 class avatar;

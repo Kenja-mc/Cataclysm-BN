@@ -14,7 +14,7 @@
 #include "color.h"
 #include "craft_chain.h"
 #include "crafting.h"
-#include "crafting_quality.h"
+#include "craft/crafting_quality.h"
 #include "cursesdef.h"
 #include "game.h"
 #include "game_inventory.h"
@@ -24,7 +24,7 @@
 #include "item_contents.h"
 #include "itype.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/map.h"
 #include "messages.h"
 #include "mod_manager.h"
@@ -33,15 +33,16 @@
 #include "output.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "requirements.h"
 #include "scrollbar_input.h"
+#include "math/rng_scope.h"
 #include "skill.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
@@ -771,7 +772,7 @@ auto recipe_info( const recipe_info_options &opts ) -> std::vector<std::string>
         }
         if( !recp.autolearn_requirements.empty() ) {
             oss << _( "Autolearn when all are met:\n" );
-            for( const auto [skill, level] : recp.autolearn_requirements ) {
+            for( const auto &[skill, level] : recp.autolearn_requirements ) {
                 oss << string_format( _( "  Skill %s at level %s\n" ), skill->name(), level );
             }
         }
@@ -869,6 +870,8 @@ const recipe *select_crafting_recipe( int &batch_size_out, Character &crafter )
         if( item_info_cache.last_recipe != rec || item_info_cache.batch_size != count ) {
             item_info_cache.last_recipe = rec;
             item_info_cache.batch_size = count;
+            // The dummy is only for display. Give it the same random properties in every run.
+            const auto scope = rng_scope( 0 );
             item_info_cache.dummy = rec->create_result();
             item_info_cache.dummy->set_var( "recipe_exemplar", rec->ident().str() );
             apply_craft_result_hooks( {
@@ -1905,22 +1908,22 @@ const recipe *select_crafting_recipe( int &batch_size_out, Character &crafter )
             } else {
                 const recipe *rec = current[line];
                 const int bs = ( batch ) ? line + 1 : 1;
-                std::vector<npc *> nearby = g->get_npcs_if( [&]( const npc & guy ) {
-                    return !guy.in_sleep_state()
-                           && guy.is_obeying( crafter )
-                           && ( !guy.activity || guy.activity->is_null() )
-                           && rl_dist( guy.bub_pos(), crafter.bub_pos() ) <= PICKUP_RANGE
-                           && get_map().clear_path( crafter.bub_pos(), guy.bub_pos(), PICKUP_RANGE, 1, 100 );
+                std::vector<npc *> nearby = g->get_npcs_if( [&]( const npc & npc_ ) {
+                    return !npc_.in_sleep_state()
+                           && npc_.is_obeying( crafter )
+                           && ( !npc_.activity || npc_.activity->is_null() )
+                           && rl_dist( npc_.bub_pos(), crafter.bub_pos() ) <= PICKUP_RANGE
+                           && get_map().clear_path( crafter.bub_pos(), npc_.bub_pos(), PICKUP_RANGE, 1, 100 );
                 } );
                 std::vector<npc *> candidates;
                 bool any_knows = false;
-                for( npc *guy : nearby ) {
-                    if( !guy->knows_recipe( rec ) ) {
+                for( npc *npc_ : nearby ) {
+                    if( !npc_->knows_recipe( rec ) ) {
                         continue;
                     }
                     any_knows = true;
-                    if( guy->can_make( rec, bs ) ) {
-                        candidates.push_back( guy );
+                    if( npc_->can_make( rec, bs ) ) {
+                        candidates.push_back( npc_ );
                     }
                 }
                 if( candidates.empty() ) {
@@ -2440,7 +2443,7 @@ static void draw_recipe_tabs( const catacurses::window &w, const std::string &ta
             std::string real_tab;
             std::vector<std::string> tabs;
 
-            for( const auto tab_val : craft_cat_list ) {
+            for( const auto &tab_val : craft_cat_list ) {
                 if( unread[tab_val] ) {
                     tabs.push_back( normalized_names[tab_val] + " ⁺" );
                     if( tab_val == tab ) {

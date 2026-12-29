@@ -3,9 +3,9 @@
 #include "enums.h"
 #include "json.h"
 #include "monster.h"
-#include "string_id.h"
 #include "translations.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <memory>
 #include <optional>
@@ -20,17 +20,11 @@ class enchantment_vision {
 public:
     enchantment_vision() = default;
 
-    static void load_enchantment_vision(const JsonObject& jo, const std::string& src);
-
     void load(const JsonObject& jo, const std::string& src);
-
-    static void check_consistency();
 
     void check() const;
 
     static auto get_all() -> std::vector<enchantment_vision>;
-
-    static void reset();
 
     enchantment_vision_id id;
     bool was_loaded = false;
@@ -57,6 +51,7 @@ private:
     bool require_los;
     int max_distance;
     bool detect_heat;
+    std::vector<mfaction_str_id> show_with_faction;
     std::vector<species_id> show_with_species;
     std::vector<m_flag> show_with_flags;
     std::vector<m_flag> show_without_any_flags;

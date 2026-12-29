@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "calendar.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "init.h"
 #include "item.h"
 #include "item_factory.h"
@@ -18,7 +18,7 @@
 #include "json.h"
 #include "mod_manager.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "requirements.h"
 #include "units.h"
 

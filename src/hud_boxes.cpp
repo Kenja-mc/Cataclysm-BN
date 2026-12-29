@@ -17,7 +17,7 @@
 #include <vector>
 
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "catacharset.h"
 #include "cata_utility.h"
@@ -33,7 +33,7 @@
 #include "hud_windows.h"
 #include "icon_font.h"
 #include "item.h"
-#include "line.h"
+#include "math/line.h"
 #include "magic/magic.h"
 #include "messages.h"
 #include "messages_recent.h"
@@ -44,14 +44,15 @@
 #include "overmap/omdata.h"
 #include "overmap/overmapbuffer_registry.h"
 #include "panels.h"
-#include "panels_utility.h"
+#include "game/panels_utility.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "units.h"
 #include "weather/weather.h"
-#include "units_utility.h"
+#include "weather/wind_noise.h"
+#include "units/units_utility.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 
@@ -122,20 +123,20 @@ auto glyph( const icon i, const std::string &style ) -> std::string
 {
     const auto bundled_icon = [&]( const char *bundled, const char *ascii ) {
         return style == "ascii" ? "" :
-               style == "nerd" && icon_font::bundled ? bundled : ascii;
+               style == "nerd" && icon_font::bundled() ? bundled : ascii;
     };
     const auto pick = [&]( const glyph_set & g ) {
         if( style == "ascii" ) {
             return std::string( g.ascii );
         }
         if( style == "nerd" ) {
-            return std::string( icon_font::bundled ? g.bundled : g.mdi );
+            return std::string( icon_font::bundled() ? g.bundled : g.mdi );
         }
         return std::string( g.uni );
     };
     const auto stance = [&]( const char *figure, const char *uni, const char *ascii ) {
         return style == "ascii" ? std::string( ascii ) :
-               icon_font::bundled ? std::string( figure ) : std::string( uni );
+               icon_font::bundled() ? std::string( figure ) : std::string( uni );
     };
     switch( i ) {
         case icon::sun:
@@ -313,7 +314,7 @@ auto moon_glyph( const moon_phase phase, const std::string &style ) -> std::stri
     constexpr auto ascii = std::array{ "o", ")", "]", "D", "O", "C", "[", "(" };
     const auto index = static_cast<size_t>( phase ) % uni.size();
     if( style == "nerd" ) {
-        return icon_font::bundled ? bundled[index] : mdi[index];
+        return icon_font::bundled() ? bundled[index] : mdi[index];
     }
     return style == "ascii" ? ascii[index] : uni[index];
 }
@@ -356,9 +357,13 @@ auto wind_text( const avatar &you, const bool ascii ) -> wind_info
 {
     const oter_id &cur_om_ter = ACTIVE_OVERMAP_BUFFER.ter( you.abs_omt_pos() );
     const weather_manager &weather = get_weather();
-    const double windpower = get_local_windpower( weather.windspeed, cur_om_ter,
-                             you.abs_pos(), weather.winddirection,
-                             weather::is_sheltered( get_map(), you.bub_pos() ) );
+    const auto windpower = get_local_windpower( {
+        .windpower = weather.windspeed,
+        .omter = cur_om_ter,
+        .location = you.abs_pos(),
+        .winddirection = weather.winddirection,
+        .sheltered = weather::is_sheltered( get_map(), you.bub_pos() ),
+    } );
     auto direction = get_wind_arrow( weather.winddirection );
     if( ascii ) {
         constexpr auto arrows = std::array{ "⇓", "⇙", "⇐", "⇖", "⇑", "⇗", "⇒", "⇘" };
@@ -1196,7 +1201,7 @@ auto limbs_content( const avatar &you, const std::string &icons ) -> content
     auto out = content{
         .id = limbs_id, .name = _( "Limbs" )
     };
-    out.icon_width = icons == "nerd" && icon_font::bundled ? 3 : 0;
+    out.icon_width = icons == "nerd" && icon_font::bundled() ? 3 : 0;
     auto wounded = 0;
     const auto limbs = you.get_all_body_parts( true );
     const auto label_width = [&]( const auto & bp ) { return utf8_width( body_part_hp_bar_ui_text( bp ) ); };
@@ -1274,7 +1279,7 @@ auto stats_content( const avatar &you, const std::string &icons ) -> content
     auto out = content{
         .id = stats_id, .name = _( "Stats" )
     };
-    out.icon_width = icons == "nerd" && icon_font::bundled ? 3 : 0;
+    out.icon_width = icons == "nerd" && icon_font::bundled() ? 3 : 0;
     struct stat_reading {
         const char *label;
         int base;
@@ -1339,7 +1344,7 @@ auto sound_text( const avatar &you ) -> std::string
     }
     const auto &weather = get_weather();
     const short weather_vol = weather.weather_id->sound_attn;
-    const short wind_volume = std::min( 150, weather.windspeed );
+    const auto wind_volume = static_cast<short>( wind_noise_db( weather.windspeed ) );
     const auto indoor = ( AMBIENT_VOLUME_ABOVEGROUND + dBspl_to_mdBspl( 2 * weather_vol ) ) / 100;
     const auto outdoor = ( AMBIENT_VOLUME_ABOVEGROUND +
                            dBspl_to_mdBspl( wind_volume + weather_vol ) ) / 100;
@@ -1355,13 +1360,13 @@ auto movement_content( const avatar &you, const std::string &icons ) -> content
     auto out = content{
         .id = movement_id, .name = _( "Movement" )
     };
-    out.icon_width = icons == "nerd" && icon_font::bundled ? 3 : 0;
+    out.icon_width = icons == "nerd" && icon_font::bundled() ? 3 : 0;
     const auto mode = move_mode_letter( you );
     out.summary = string_format( _( "Move %d(%s)" ), you.movecounter, mode );
     const auto stamina = get_hp_bar( you.get_stamina(), you.get_stamina_max() );
     auto bar = stamina.first;
     bar.append( static_cast<size_t>( std::max( 0, 5 - utf8_width( stamina.first ) ) ), '.' );
-    const auto bundled = icons == "nerd" && icon_font::bundled;
+    const auto bundled = icons == "nerd" && icon_font::bundled();
     if( !bundled ) {
         out.body.push_back( {
             .text = string_format( _( "Speed %d" ), you.get_speed() ), .text_color = c_light_gray
@@ -1434,7 +1439,7 @@ auto weight_content( const avatar &you, const std::string &icons ) -> content
     auto out = content{
         .id = weight_id, .name = _( "Weight" )
     };
-    out.icon_width = icons == "nerd" && icon_font::bundled ? 3 : 0;
+    out.icon_width = icons == "nerd" && icon_font::bundled() ? 3 : 0;
     const auto weight = carry_weight_text( you );
     const auto volume = carry_volume_text( you );
     const auto weight_icon = icons == "ascii" ? std::string() : glyph( icon::weight, icons );

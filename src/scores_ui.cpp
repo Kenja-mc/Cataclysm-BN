@@ -9,18 +9,18 @@
 #include <utility>
 #include <vector>
 
-#include "achievement.h"
 #include "catacharset.h"
+#include "event/achievement.h"
 #include "color.h"
 #include "cursesdef.h"
-#include "event_statistics.h"
+#include "event/event_statistics.h"
 #include "input.h"
-#include "kill_tracker.h"
+#include "event/kill_tracker.h"
 #include "options.h"
 #include "output.h"
-#include "point.h"
+#include "event/stats_tracker.h"
+#include "math/point.h"
 #include "scrollbar_input.h"
-#include "stats_tracker.h"
 #include "translations.h"
 #include "ui.h"
 #include "ui_manager.h"

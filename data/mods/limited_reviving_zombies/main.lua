@@ -132,9 +132,7 @@ local function handle_death(mon)
   if not mon:in_species(SPECIES_ZOMBIE) then return end
 
   local gen = tonumber(mon:get_value(VAR_GEN)) or 0
-  if gen < 1 and mod.cfg.max_revivals > 0 then
-    return
-  end
+  if gen < 1 and mod.cfg.max_revivals > 0 then return end
 
   local pos = mon:get_pos_ms()
   local corpse = find_corpse_at(pos, mon:get_type():str(), false)

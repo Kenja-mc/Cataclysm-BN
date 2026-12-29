@@ -4,14 +4,14 @@
 #include <ranges>
 #include <vector>
 
-#include "ammo.h"
+#include "item/ammo.h"
 #include "avatar.h"
 #include "item.h"
 #include "item_variant.h"
 #include "itype.h"
 #include "messages.h"
 #include "stack_modifier.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 
 namespace

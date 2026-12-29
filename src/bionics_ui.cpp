@@ -11,7 +11,7 @@
 #include "cata_utility.h"
 #include "character.h"
 #include "color.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "flat_set.h"
 #include "game.h"
 #include "input.h"
@@ -20,8 +20,8 @@
 #include "options.h"
 #include "output.h"
 #include "scrollbar_input.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "tab_input.h"
 #include "translations.h"
 #include "ui.h"
@@ -121,6 +121,27 @@ bionic_ui_sort_mode pick_sort_mode()
     return bionic_ui_sort_mode::NONE;
 }
 
+/// Returns the bionic menu input context with all menu actions registered.
+/// Use it to find the keys that the menu reads as actions.
+auto bionics_input_context() -> input_context
+{
+    auto ctxt = input_context( "BIONICS" );
+    ctxt.register_updown();
+    ctxt.register_action( "ANY_INPUT" );
+    ctxt.register_action( "TOGGLE_EXAMINE" );
+    ctxt.register_action( "REASSIGN" );
+    ctxt.register_action( "NEXT_TAB" );
+    ctxt.register_action( "PREV_TAB" );
+    ctxt.register_action( "CONFIRM" );
+    ctxt.register_action( "QUIT" );
+    ctxt.register_action( "HELP_KEYBINDINGS" );
+    ctxt.register_action( "TOGGLE_SAFE_FUEL" );
+    ctxt.register_action( "TOGGLE_SPRITE" );
+    ctxt.register_action( "TOGGLE_AUTO_START" );
+    ctxt.register_action( "SORT" );
+    return ctxt;
+}
+
 } // namespace
 
 bool bionic_sort_less::operator()( const bionic &lhs, const bionic &rhs ) const
@@ -187,7 +208,10 @@ static bionic *bionic_by_invlet( bionic_collection &bionics, const int ch )
 
 char get_free_invlet( bionic_collection &bionics )
 {
-    for( const auto &inv_char : get_bionic_chars() ) {
+    // Skip letters bound to a bionic menu action, e.g. `q` (quit)
+    const auto free_chars = bionics_input_context().get_available_single_char_hotkeys(
+                                get_bionic_chars().get_allowed_chars() );
+    for( const auto &inv_char : free_chars ) {
         if( bionic_by_invlet( bionics, inv_char ) == nullptr ) {
             return inv_char;
         }
@@ -564,20 +588,7 @@ nc_color get_bionic_text_color( const bionic &bio, const bool isHighlightedBioni
 
 void show_bionics_ui( Character &who )
 {
-    auto ctxt = input_context( "BIONICS" );
-    ctxt.register_updown();
-    ctxt.register_action( "ANY_INPUT" );
-    ctxt.register_action( "TOGGLE_EXAMINE" );
-    ctxt.register_action( "REASSIGN" );
-    ctxt.register_action( "NEXT_TAB" );
-    ctxt.register_action( "PREV_TAB" );
-    ctxt.register_action( "CONFIRM" );
-    ctxt.register_action( "QUIT" );
-    ctxt.register_action( "HELP_KEYBINDINGS" );
-    ctxt.register_action( "TOGGLE_SAFE_FUEL" );
-    ctxt.register_action( "TOGGLE_SPRITE" );
-    ctxt.register_action( "TOGGLE_AUTO_START" );
-    ctxt.register_action( "SORT" );
+    auto ctxt = bionics_input_context();
 
     bionic_collection &bionics = *who.my_bionics;
     const auto modern = get_option<std::string>( "CONTROL_SCHEME" ) != "classic";

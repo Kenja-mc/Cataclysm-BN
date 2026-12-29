@@ -12,14 +12,14 @@
 #include "color.h"
 #include "debug.h"
 #include "input.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "npc.h"
 #include "options.h"
 #include "output.h"
 #include "scrollbar_input.h"
-#include "string_formatter.h"
-#include "string_utils.h"
 #include "tab_input.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "ui.h"
 #include "ui_manager.h"
@@ -140,9 +140,9 @@ void missions_view::draw( const catacurses::window &w, int entries_per_page )
         const nc_color col = get_avatar().get_active_mission() == miss ? c_light_green : c_white;
         std::string for_npc;
         if( miss->get_npc_id().is_valid() ) {
-            npc *guy = g->find_npc( miss->get_npc_id() );
-            if( guy ) {
-                for_npc = string_format( _( " for %s" ), guy->disp_name() );
+            npc *npc_ = g->find_npc( miss->get_npc_id() );
+            if( npc_ ) {
+                for_npc = string_format( _( " for %s" ), npc_->disp_name() );
             }
         }
 

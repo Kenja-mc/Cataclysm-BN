@@ -159,7 +159,7 @@ jobs:
                   "scheme": "classic",
                   "input": "kb",
                   "models": "text",
-                  "ccache_key": "linux-clang-curses",
+                  "ccache_key": "linux-clang",
                   "content": "main_menu tutorial natural_gameplay fork_features",
               },
               {
@@ -169,7 +169,7 @@ jobs:
                   "scheme": "modern",
                   "input": "kb-mouse",
                   "models": "text",
-                  "ccache_key": "linux-clang-curses",
+                  "ccache_key": "linux-clang",
                   "content": "main_menu tutorial natural_gameplay fork_features",
               },
               {
@@ -179,7 +179,7 @@ jobs:
                   "scheme": "classic",
                   "input": "kb",
                   "models": "vision",
-                  "ccache_key": "linux-clang-tiles",
+                  "ccache_key": "linux-clang",
                   # main_menu and tutorial start at the title screen / tutorial room and are
                   # curses-only: start_scenario(mode="tiles") refuses them.
                   "content": "natural_gameplay fork_features",
@@ -191,7 +191,7 @@ jobs:
                   "scheme": "modern",
                   "input": "kb-mouse",
                   "models": "vision",
-                  "ccache_key": "linux-clang-tiles",
+                  "ccache_key": "linux-clang",
                   # main_menu and tutorial start at the title screen / tutorial room and are
                   # curses-only: start_scenario(mode="tiles") refuses them.
                   "content": "natural_gameplay fork_features",
@@ -401,22 +401,21 @@ jobs:
       - name: Configure and build the curses game (ccache)
         uses: lukka/run-cmake@v10
         with:
-          configurePreset: ci-curses
+          configurePreset: ci
           configurePresetAdditionalArgs: "['-DUSE_PREFIX_DATA_DIR=OFF', '-DCATA_FORMAT_TARGETS=OFF']"
-          buildPreset: ci-curses
+          buildPreset: ci
           buildPresetAdditionalArgs: "['--target', 'cataclysm-bn', '-j', '2']"
 
       - name: prepare (tiles fallback)
         if: matrix.mode == 'tiles' && steps.tiles-reuse.outputs.reused != 'true'
         run: bash ./build-scripts/requirements.sh
 
-      # ci-tiles configures into its own binary directory, so it neither overwrites the
-      # curses configure nor shares its cache entries. The build preset's binary directory
-      # is the shared `build`, so this fallback configures and builds with cmake directly.
+      # The ci preset configures into the shared `build`, so this fallback configures and
+      # builds in a separate binary directory with cmake directly.
       - name: Configure the tiles game (ccache)
         if: matrix.mode == 'tiles' && steps.tiles-reuse.outputs.reused != 'true'
         run: |
-          cmake --preset ci-tiles -B build-tiles \
+          cmake --preset ci -B build-tiles \
             -DUSE_PREFIX_DATA_DIR=OFF -DCATA_FORMAT_TARGETS=OFF
 
       - name: Build the tiles game (ccache)
@@ -802,11 +801,11 @@ jobs:
       - name: Setup ccache
         uses: hendrikmuhs/ccache-action@v1.2
         with:
-          key: linux-clang-tiles-${{ github.ref_name }}
+          key: linux-clang-${{ github.ref_name }}
           restore-keys: |
-            linux-clang-tiles-${{ github.ref_name }}
-            linux-clang-tiles-main
-            linux-clang-tiles-
+            linux-clang-${{ github.ref_name }}
+            linux-clang-main
+            linux-clang-
           max-size: 2G
           verbose: 2
           save: ${{ github.event_name != 'pull_request' }}
@@ -815,9 +814,9 @@ jobs:
       - name: Configure and build the curses game (ccache)
         uses: lukka/run-cmake@v10
         with:
-          configurePreset: ci-curses
+          configurePreset: ci
           configurePresetAdditionalArgs: "['-DUSE_PREFIX_DATA_DIR=OFF', '-DCATA_FORMAT_TARGETS=OFF']"
-          buildPreset: ci-curses
+          buildPreset: ci
           buildPresetAdditionalArgs: "['--target', 'cataclysm-bn', '-j', '2']"
 
       - name: prepare (tiles)
@@ -825,7 +824,7 @@ jobs:
 
       - name: Configure the tiles game (ccache)
         run: |
-          cmake --preset ci-tiles -B build-tiles \
+          cmake --preset ci -B build-tiles \
             -DUSE_PREFIX_DATA_DIR=OFF -DCATA_FORMAT_TARGETS=OFF
 
       - name: Build the tiles game (ccache)

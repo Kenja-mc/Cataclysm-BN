@@ -228,9 +228,9 @@ SCENARIOS = [
         "start": "tutorial",
         "setup": "",
         "check": [
-            "The tutorial room loads at noon with a popup explaining the lesson; spacebar closes it.",
-            "Follow every popup: move, take an item, wield, craft, read the safety instructions.",
-            "The sidebar, the body panel and Enter > Info > Body status match what the tutorial says.",
+            "The tutorial room loads at noon; the first turn (x or .) opens the intro popup, and spacebar closes it.",
+            "Follow the rooms: move, look, open and close doors, take the bat, attack the dummy, smash the locked door, wield the spear and holster it.",
+            "Continue through the gun room, inventory and backpack, flashlight, dark stairs, water dispenser, lantern, crafting, construction, throwing and finale.",
         ],
     },
     {

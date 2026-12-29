@@ -1,10 +1,10 @@
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "character.h"
 #include "character_functions.h"
 #include "creature.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "enums.h"
 #include "explosion.h"
@@ -22,7 +22,7 @@
 #include "npc.h"
 #include "output.h"
 #include "player.h"
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
 #include "sounds.h"
 #include "teleport.h"
@@ -643,6 +643,15 @@ static explosion_data get_basic_explosion_data()
     return data;
 }
 
+static void trigger_trap_explosion( const tripoint_bub_ms &p, const trap &tr )
+{
+    if( tr.explosion ) {
+        explosion_handler::explosion( p, tr.explosion, nullptr );
+    } else {
+        explosion_handler::explosion( p, get_basic_explosion_data(), nullptr );
+    }
+}
+
 bool trapfunc::landmine( const tripoint_bub_ms &p, Creature *c, item * )
 {
     // tiny animals are too light to trigger land mines
@@ -653,8 +662,9 @@ bool trapfunc::landmine( const tripoint_bub_ms &p, Creature *c, item * )
         c->add_msg_player_or_npc( m_bad, _( "You trigger a land mine!" ),
                                   _( "<npcname> triggers a land mine!" ) );
     }
-    explosion_handler::explosion( p, get_basic_explosion_data(), nullptr );
-    g->m.tr_at( p ).trigger_aftermath( g->m, p );
+    const trap &tr = g->m.tr_at( p );
+    trigger_trap_explosion( p, tr );
+    tr.trigger_aftermath( g->m, p );
     return true;
 }
 
@@ -664,8 +674,9 @@ bool trapfunc::boobytrap( const tripoint_bub_ms &p, Creature *c, item * )
         c->add_msg_player_or_npc( m_bad, _( "You trigger a booby trap!" ),
                                   _( "<npcname> triggers a booby trap!" ) );
     }
-    explosion_handler::explosion( p, get_basic_explosion_data(), nullptr );
-    g->m.tr_at( p ).trigger_aftermath( g->m, p );
+    const trap &tr = g->m.tr_at( p );
+    trigger_trap_explosion( p, tr );
+    tr.trigger_aftermath( g->m, p );
     return true;
 }
 
@@ -1531,7 +1542,7 @@ bool trapfunc::snake( const tripoint_bub_ms &p, Creature *, item * )
     return true;
 }
 
-static bool lua_trap_can_trigger_check( const Character &target, const trap &trap,
+static bool lua_trap_can_trigger_check( const Creature &target, const trap &trap,
                                         const tripoint_bub_ms &loc )
 {
     // Lua itrap can_trigger prevents triggering when returning false
@@ -1543,14 +1554,14 @@ static bool lua_trap_can_trigger_check( const Character &target, const trap &tra
     return true;
 }
 
-static void lua_trap_on_trigger( Character &target, trap &trap, const tripoint_bub_ms &loc )
+static void lua_trap_on_trigger( Creature &target, trap &trap, const tripoint_bub_ms &loc )
 {
     if( const auto *itrap_cb = trap.lua_callbacks ) {
         itrap_cb->call_on_trigger( target, trap, loc );
     }
 }
 
-static void lua_trap_on_trigger_aftermath( Character &target, trap &trap,
+static void lua_trap_on_trigger_aftermath( Creature &target, trap &trap,
         const tripoint_bub_ms &loc )
 {
     if( const auto *itrap_cb = trap.lua_callbacks ) {
@@ -1560,17 +1571,17 @@ static void lua_trap_on_trigger_aftermath( Character &target, trap &trap,
 
 bool trapfunc::lua( const tripoint_bub_ms &p, Creature *target, item * )
 {
-    const auto character = target->as_character();
+    // target may be a monster, which is not a Character; pass the Creature directly
     auto trap = g->m.tr_at( p );
-    if( !lua_trap_can_trigger_check( *character, trap, p ) ) {
+    if( !lua_trap_can_trigger_check( *target, trap, p ) ) {
         return false;
     }
-    lua_trap_on_trigger( *character, trap, p );
+    lua_trap_on_trigger( *target, trap, p );
 
     // This is to respect other json fields, like remove_on_trigger
     trap.trigger_aftermath( g->m, p );
 
-    lua_trap_on_trigger_aftermath( *character, trap, p );
+    lua_trap_on_trigger_aftermath( *target, trap, p );
     return true;
 }
 

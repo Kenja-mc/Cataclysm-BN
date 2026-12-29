@@ -1243,7 +1243,7 @@
       {
         "id": "ruby_dental_grill",
         "name": { "str": "ruby dental grill" },
-        "description": "Fake teeth inlaid with rubys, worn over the teeth.  It looks very shiny.",
+        "description": "Fake teeth inlaid with rubies, worn over the teeth.  It looks very shiny.",
         "weight": 50,
         "price_multiplier": 1.5,
         "material": [ "gold", "gemstone" ],
@@ -2091,7 +2091,7 @@
       {
         "id": "gold_chain",
         "name": { "str": "gold chain necklace" },
-        "description": "A shiny, small chain made of tiny links of gold, worn around the neck as jewelery.  You can wear it if you like, but it won't provide any effects.",
+        "description": "A shiny, small chain made of tiny links of gold, worn around the neck as jewelry.  You can wear it if you like, but it won't provide any effects.",
         "weight": 233,
         "price_multiplier": 1.67,
         "looks_like": "gold_necklace",
@@ -3295,7 +3295,7 @@
       {
         "id": "novel_crime_murdergrape",
         "name": { "str": "Murdered by the Grapevine", "str_pl": "copies of Murdered by the Grapevine" },
-        "description": "This cheap paperback tells the story of a mob boss done in by mere suspicion.  She never breaks a confidence, never rats out an accomplice, and never turns her back on a friend.  Nonetheless her grip on the reigns of the underworld is eroded by rumor and paranoia.",
+        "description": "This cheap paperback tells the story of a mob boss done in by mere suspicion.  She never breaks a confidence, never rats out an accomplice, and never turns her back on a friend.  Nonetheless her grip on the reins of the underworld is eroded by rumor and paranoia.",
         "weight": 1
       },
       {
@@ -3307,7 +3307,7 @@
       {
         "id": "novel_spy_rocketsci",
         "name": { "str": "Lies, Damn Lies, and Rocket Science", "str_pl": "copies of Lies, Damn Lies, and Rocket Science" },
-        "description": "This spy novel tells the story of a jaded rocket scientist looking for redemption in all the wrong places.  As selling state secrets becomes her career, she learns there isn't much of difference between a double-agent and a triple-agent.",
+        "description": "This spy novel tells the story of a jaded rocket scientist looking for redemption in all the wrong places.  As selling state secrets becomes her career, she learns there isn't much of a difference between a double-agent and a triple-agent.",
         "weight": 1
       },
       {
@@ -3320,7 +3320,7 @@
       {
         "id": "plays_book",
         "name": { "str": "book of plays", "str_pl": "books of plays" },
-        "description": "A collection of plays by various authors from around the world, including scripts by Wilde, Beckett, Checkov, and Shakespeare.",
+        "description": "A collection of plays by various authors from around the world, including scripts by Wilde, Beckett, Chekhov, and Shakespeare.",
         "weight": 39,
         "price_multiplier": 1.53
       },

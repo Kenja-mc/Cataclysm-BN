@@ -39,6 +39,20 @@ static constexpr auto game_delete_key = KEY_DC;
 
 #include "ncurses_def.h"
 
+namespace
+{
+
+// ncurses mouse mask macros expand to C-style casts.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wold-style-cast"
+constexpr auto button1_clicked = BUTTON1_CLICKED;
+constexpr auto button1_double_clicked = BUTTON1_DOUBLE_CLICKED;
+constexpr auto button3_clicked = BUTTON3_CLICKED;
+constexpr auto report_mouse_position = REPORT_MOUSE_POSITION;
+#pragma GCC diagnostic pop
+
+} // namespace
+
 struct pairs {
     catacurses::base_color FG;
     catacurses::base_color BG;
@@ -490,8 +504,8 @@ void catacurses::init_interface()
     }
 #if !defined(__CYGWIN__)
     // ncurses mouse registration
-    auto mouse_events = BUTTON1_CLICKED | BUTTON1_DOUBLE_CLICKED | BUTTON3_CLICKED |
-                        REPORT_MOUSE_POSITION;
+    auto mouse_events = button1_clicked | button1_double_clicked | button3_clicked |
+                        report_mouse_position;
 #if defined(BUTTON4_PRESSED)
     mouse_events |= BUTTON4_PRESSED;
 #endif
@@ -556,13 +570,12 @@ void input_manager::pump_events()
     previously_pressed_key = 0;
 }
 
-input_event input_manager::get_input_event()
+auto input_manager::read_input_event() -> input_event
 {
     update_control_input_mode();
     int key = ERR;
     input_event rval;
     do {
-        previously_pressed_key = 0;
         if( pending_click ) {
             rval = input_event();
             rval.type = input_event_t::mouse;
@@ -637,12 +650,12 @@ input_event input_manager::get_input_event()
             if( getmouse( &event ) == OK ) {
                 rval.type = input_event_t::mouse;
                 rval.mouse_pos = point( event.x, event.y );
-                if( event.bstate & ( BUTTON1_CLICKED | BUTTON1_DOUBLE_CLICKED ) ) {
+                if( event.bstate & ( button1_clicked | button1_double_clicked ) ) {
                     rval.add_input( MOUSE_BUTTON_LEFT );
-                    if( event.bstate & BUTTON1_DOUBLE_CLICKED ) {
+                    if( event.bstate & button1_double_clicked ) {
                         pending_click = rval.mouse_pos;
                     }
-                } else if( event.bstate & BUTTON3_CLICKED ) {
+                } else if( event.bstate & button3_clicked ) {
                     rval.add_input( MOUSE_BUTTON_RIGHT );
 #if defined(BUTTON4_PRESSED)
                 } else if( ( event.bstate & BUTTON4_PRESSED ) &&
@@ -658,7 +671,7 @@ input_event input_manager::get_input_event()
                 } else if( event.bstate & BUTTON8_PRESSED ) {
                     rval.add_input( MOUSE_BUTTON_BACK );
 #endif
-                } else if( event.bstate & REPORT_MOUSE_POSITION ) {
+                } else if( event.bstate & report_mouse_position ) {
                     rval.add_input( MOUSE_MOVE );
                     if( input_timeout > 0 ) {
                         // Mouse movement seems to clear ncurses timeout
@@ -676,7 +689,6 @@ input_event input_manager::get_input_event()
                 return input_event( game_delete_key, input_event_t::keyboard );
             }
             if( key == 127 ) { // == Unicode DELETE
-                previously_pressed_key = KEY_BACKSPACE;
                 return input_event( KEY_BACKSPACE, input_event_t::keyboard );
             }
             rval.type = input_event_t::keyboard;
@@ -696,7 +708,6 @@ input_event input_manager::get_input_event()
             } else {
                 // Other control character, etc. - no text at all, return an event
                 // without the text property
-                previously_pressed_key = key;
                 return input_event( key, input_event_t::keyboard );
             }
             // Now we have loaded an UTF-8 sequence (possibly several bytes)
@@ -705,10 +716,8 @@ input_event input_manager::get_input_event()
             if( cp == UNKNOWN_UNICODE ) {
                 // Invalid UTF-8 sequence, this should never happen, what now?
                 // Maybe return any error instead?
-                previously_pressed_key = key;
                 return input_event( key, input_event_t::keyboard );
             }
-            previously_pressed_key = cp;
             // for compatibility only add the first byte, not the code point
             // as it would  conflict with the special keys defined by ncurses
             rval.add_input( key );

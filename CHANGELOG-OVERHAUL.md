@@ -4,6 +4,24 @@ Changes this fork makes on top of [Cataclysm: Bright Nights](https://github.com/
 `OVERHAUL.md` explains each feature in detail; `docs/fork/visual-changes.md` shows them.
 Upstream's own changes are in `docs/en/game/changelog`.
 
+## 2026-12-28
+
+### Changed
+
+- Merged upstream `main` (641 commits), including its balance changes. The largest additions:
+  - A new tutorial. Its lessons name your own keys, with separate wording for Modern.
+  - Randomly generated relics, houseboats, a bandit island and many new or reworked buildings.
+  - Session recording and replay with `--record` and `--replay`.
+  - Loot sorting across z-levels, wind speed in km/h, a sundial panel, and your auto-travel route
+    on the minimap.
+  - New options: clear numeric fields, map extras density, vehicle work speed, and which target to
+    aim at next.
+- The fork's item folds, Modern controls, HUD and sound markers are kept.
+
+### Fixed
+
+- Starting the game without a working audio device no longer reports errors in the sound pack.
+
 ## 2026-12-27
 
 ### Fixed

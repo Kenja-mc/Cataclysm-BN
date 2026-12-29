@@ -71,29 +71,28 @@ jobs:
       - name: Setup ccache
         uses: hendrikmuhs/ccache-action@v1.2
         with:
-          key: linux-clang-curses-${{ github.ref_name }}
+          key: linux-clang-${{ github.ref_name }}
           restore-keys: |
-            linux-clang-curses-${{ github.ref_name }}
-            linux-clang-curses-main
-            linux-clang-curses-
+            linux-clang-${{ github.ref_name }}
+            linux-clang-main
+            linux-clang-
           max-size: 2G
           verbose: 2
           save: ${{ matrix.shard == 0 && contains(fromJSON('["push", "workflow_dispatch", "schedule", "release"]'), github.event_name) }}
 
       # The matrix workflow uploads linux-tiles-x64-pr-... for the same commit, but that
-      # artifact cannot supply this job's binary: the ci-tiles configure builds only
-      # cataclysm-bn-tiles and cata_test-tiles (CMakePresets.json, buildPreset "ci-tiles")
-      # and installs them under cataclysmbn-<label>/bin, while the end-to-end suite drives
-      # the curses binary (tests/e2e/tmux_game.py find_binary: out/build/linux-curses/src/
-      # cataclysm-bn, ./cataclysm-bn, build/src/cataclysm-bn). The curses binary is
-      # therefore always built here, from the same ccache the matrix workflow warms; the
-      # tiles package is reused by the tiles playtest leg, which does need it.
+      # artifact cannot supply this job's binary: the package installs its binaries under
+      # cataclysmbn-<label>/bin, while the end-to-end suite drives the curses binary
+      # (tests/e2e/tmux_game.py find_binary: out/build/linux-curses/src/cataclysm-bn,
+      # ./cataclysm-bn, build/src/cataclysm-bn). The curses binary is therefore always
+      # built here, from the same ccache the matrix workflow warms; the tiles package is
+      # reused by the tiles playtest leg, which does need it.
       - name: Configure and build the curses game (ccache)
         uses: lukka/run-cmake@v10
         with:
-          configurePreset: ci-curses
+          configurePreset: ci
           configurePresetAdditionalArgs: "['-DUSE_PREFIX_DATA_DIR=OFF', '-DCATA_FORMAT_TARGETS=OFF']"
-          buildPreset: ci-curses
+          buildPreset: ci
           buildPresetAdditionalArgs: "['--target', 'cataclysm-bn', '-j', '2']"
 
       - name: Check game fixture lifetimes

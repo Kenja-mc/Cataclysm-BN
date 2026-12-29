@@ -17,7 +17,7 @@
 #include "options.h"
 #include "output.h"
 #include "panels.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "ui.h"
 

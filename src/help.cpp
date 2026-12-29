@@ -22,10 +22,10 @@
 #include "list_mouse.h"
 #include "options.h"
 #include "output.h"
-#include "path_info.h"
-#include "point.h"
-#include "string_formatter.h"
-#include "string_utils.h"
+#include "utils/path_info.h"
+#include "math/point.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "ui_manager.h"
@@ -42,10 +42,16 @@ std::string expand_key_tags( const std::string &text )
         }
         const auto tag = out.substr( pos + 7, end - pos - 7 );
         const auto context_sep = tag.find( ':' );
-        const auto route = context_sep == std::string::npos
-                           ? action_route( tag )
-                           : action_route( tag.substr( 0, context_sep ),
-                                           tag.substr( context_sep + 1 ) );
+        std::string route;
+        if( context_sep != std::string::npos ) {
+            route = action_route( tag.substr( 0, context_sep ), tag.substr( context_sep + 1 ) );
+        } else if( tag == "construction" ) {
+            route = action_route( ACTION_CONSTRUCT );
+        } else if( tag == "reload" ) {
+            route = action_route( ACTION_RELOAD_ITEM );
+        } else {
+            route = action_route( tag );
+        }
         const auto replacement = "<color_light_blue>" + route + "</color>";
         out.replace( pos, end - pos + 1, replacement );
         pos += replacement.size();

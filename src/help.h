@@ -8,7 +8,7 @@
 
 #include "cursesdef.h"
 #include "input.h"
-#include "point.h"
+#include "math/point.h"
 
 class JsonIn;
 

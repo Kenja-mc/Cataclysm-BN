@@ -6,8 +6,8 @@
 #include "map.h"
 #include "mapbuffer.h"
 #include "mapdata.h"
+#include "math/tileray.h"
 #include "profile.h"
-#include "tileray.h"
 #include "trap.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -25,7 +25,7 @@
 const data_vars::data_set submap::EMPTY_VARS{};
 
 auto submap::static_emitter_tiles() const -> const std::vector<point_sm_ms>& {
-    if (!emitter_cache.has_value()) {
+    if (!light_emitter_cache.has_value()) {
         ZoneScopedN("submap_rebuild_static_emitter_cache");
         auto emitters = std::vector<point_sm_ms>{};
         for (const auto sm_ms : submap_tiles()) {
@@ -36,9 +36,22 @@ auto submap::static_emitter_tiles() const -> const std::vector<point_sm_ms>& {
                 emitters.push_back(sm_ms);
             }
         }
-        emitter_cache = std::move(emitters);
+        light_emitter_cache = std::move(emitters);
     }
-    return *emitter_cache;
+    return *light_emitter_cache;
+}
+
+auto submap::field_emitter_tiles() const -> const std::vector<point_sm_ms>& {
+    if (!field_emitter_cache.has_value()) {
+        ZoneScopedN("submap_rebuild_field_emitter_cache");
+        auto emitters = std::vector<point_sm_ms>{};
+        std::ranges::
+            copy_if(submap_tiles(), std::back_inserter(emitters), [this](const point_sm_ms& p) {
+                return get_furn(p)->has_flag("EMITTER");
+            });
+        field_emitter_cache = std::move(emitters);
+    }
+    return *field_emitter_cache;
 }
 
 template <int sx, int sy>
@@ -72,7 +85,8 @@ void submap::swap(submap& first, submap& second) {
     std::swap(first.field_count, second.field_count);
     std::swap(first.trap_cache, second.trap_cache);
     std::swap(first.field_cache, second.field_cache);
-    std::swap(first.emitter_cache, second.emitter_cache);
+    std::swap(first.light_emitter_cache, second.light_emitter_cache);
+    std::swap(first.field_emitter_cache, second.field_emitter_cache);
     std::swap(first.last_touched, second.last_touched);
     std::swap(first.last_actualized, second.last_actualized);
     std::swap(first.spawns, second.spawns);
@@ -394,20 +408,24 @@ void submap::rotate(int turns) {
 
     // Tile data was moved in-place by swap_soa_tile, bypassing set_trap/set_furn.
     // Rebuild position caches from scratch now that all arrays are in their final state.
-    trap_cache.clear();
+    rebuild_trap_cache();
     field_cache.clear();
-    emitter_cache = std::nullopt;
+    light_emitter_cache = std::nullopt;
+    field_emitter_cache = std::nullopt;
     std::ranges::for_each(
         std::views::iota(0, SEEX * SEEY) | std::views::transform([](int i) -> point_sm_ms {
             return {i % SEEX, i / SEEX};
         }),
         [this](const point_sm_ms& p) {
-            if (trp[p.x()][p.y()] != tr_null) {
-                trap_cache.push_back(p);
-            } else if (ter[p.x()][p.y()].obj().trap != tr_null) {
-                trap_cache.push_back(p);
-            }
             if (fld[p.x()][p.y()].displayed_field_type()) { field_cache.push_back(p); }
+        });
+}
+
+auto submap::rebuild_trap_cache() -> void {
+    trap_cache.clear();
+    std::ranges::
+        copy_if(submap_tiles(), std::back_inserter(trap_cache), [this](const point_sm_ms& p) {
+            return get_effective_trap(p) != tr_null;
         });
 }
 
@@ -518,7 +536,9 @@ auto submap::rebuild_pf_cache(const map& m, const tripoint_bub_sm& grid_pos) -> 
             cur_value |= PF_UPDOWN;
         }
 
-        if (terrain.has_flag(TFLAG_SHARP)) { cur_value |= PF_SHARP; }
+        if (terrain.has_flag(TFLAG_SHARP) || furniture.has_flag(TFLAG_SHARP)) {
+            cur_value |= PF_SHARP;
+        }
 
         pf_special_cache[sp.x()][sp.y()] = cur_value;
     }

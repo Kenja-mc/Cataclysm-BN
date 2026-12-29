@@ -36,7 +36,7 @@ def test_crafting_opens_on_content(g):
     assert "< FAVORITE >" not in s, "crafting should not open on the empty favorites list"
 
 
-def test_recraft_after_reload(g):
+def test_recraft_after_reload_asks_for_a_craft(g):
     arena(g)
     spawn(g, 3, 0, "glass_shard", 3)
     settle(g)
@@ -48,7 +48,9 @@ def test_recraft_after_reload(g):
     assert not g.dismiss_error_popup(), "reloading the crafting save must not leave an error popup"
     g.define_lua(HELPERS)
     action_menu(g, "Craft", "Recraft last recipe")
-    assert wait_until(lambda: made() == 2), g.screen()
+    g.wait_for("Craft something first")
+    g.keys("Escape", delay=0.5)
+    assert made() == 1, "loading a save forgets the last recipe, so nothing may be crafted"
 
 
 def test_wide_crafting_list_keeps_tagged_names_apart(_g):
@@ -151,6 +153,6 @@ def test_craft_parts_chain(_g):
 TESTS = [
     test_crafting_opens_on_content,
     test_wide_crafting_list_keeps_tagged_names_apart,
-    test_recraft_after_reload,
+    test_recraft_after_reload_asks_for_a_craft,
     test_craft_parts_chain,
 ]

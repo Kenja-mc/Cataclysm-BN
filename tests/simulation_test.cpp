@@ -1,23 +1,26 @@
 #include "../src/map/submap.h"
 #include "../src/map/submap_load_manager.h"
 #include "avatar.h"
-#include "batch_turns.h"
 #include "cached_options.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "fire_spread_loader.h"
+#include "game.h"
 #include "map/field.h"
 #include "map/field_type.h"
+#include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
 #include "map/submap_fields.h"
 #include "map_helpers.h"
-#include "point.h"
+#include "math/point.h"
+#include "options_helpers.h"
 #include "rng.h"
 #include "state_helpers.h"
 #include "type_id.h"
 #include "units.h"
+#include "utils/batch_turns.h"
 
 #include <array>
 #include <ranges>
@@ -83,6 +86,38 @@ TEST_CASE("fire_processes_in_loaded_submap_outside_bubble", "[simulation][field]
     CHECK(fire->get_field_age() == 1_turns);
 
     MAPBUFFER.unload_omt(project_to<coords::omt>(FAR_SM_POS), false);
+}
+
+/// Gas in a loaded submap outside the reality bubble must always age at the outdoor rate, because
+/// the map cannot tell there whether a tile has a roof. Puts hot air in such a submap and runs
+/// field processing once. The fast aging shows as a high age or, if the gas decayed at once, a lost
+/// intensity.
+TEST_CASE("gas_outside_bubble_disperses_at_outdoor_rate", "[simulation][field]") {
+    clear_all_state();
+    put_player_underground();
+
+    const auto cleanup = on_out_of_scope([]() {
+        MAPBUFFER.unload_omt(project_to<coords::omt>(FAR_SM_POS), false);
+    });
+    auto* sm = make_blank_submap(MAPBUFFER, FAR_SM_POS);
+    REQUIRE(sm != nullptr);
+
+    // The gas needs passable neighbours to spread to.
+    sm->set_all_ter(ter_id("t_floor"));
+    const auto gas_pt = point_sm_ms{5, 5};
+    plant_field(*sm, gas_pt, fd_hot_air2, 3);
+    auto* gas = sm->get_field(gas_pt).find_field(fd_hot_air2);
+    REQUIRE(gas != nullptr);
+    gas->set_field_age(1_turns);
+
+    process_fields_in_submap(get_avatar().get_dimension(), *sm, FAR_SM_POS, MAPBUFFER);
+
+    gas = sm->get_field(gas_pt).find_field(fd_hot_air2);
+    REQUIRE(gas != nullptr);
+    const auto aged_fast =
+        gas->get_field_intensity() < 2
+        || gas->get_field_age() >= fd_hot_air2.obj().outdoor_age_speedup;
+    CHECK(aged_fast);
 }
 
 TEST_CASE("adjacent_fire_ignites_fuel_fields", "[simulation][field][fire]") {
@@ -550,4 +585,43 @@ TEST_CASE("batch_turns_decay_plain_display_liquid_fields", "[simulation][field][
     CHECK(sm->get_field(spill_pt).find_field(water_field) == nullptr);
 
     MAPBUFFER.unload_omt(project_to<coords::omt>(FAR_SM_POS), false);
+}
+
+/// Checks that an electricity field next to the player decays in a pocket dimension while
+/// POCKET_SIMULATION_LEVEL is "off" (issue 11040). At this level the world tick skipped every
+/// pocket dimension, also the one that holds the player. The test enters a new dimension, adds the
+/// field, runs 100 turns and expects no field.
+TEST_CASE(
+    "decays fields in the player's pocket dimension while pocket simulation is off",
+    "[simulation][field]") {
+    clear_all_state();
+    const auto no_autosave = override_option("AUTOSAVE", "false");
+    // Keep REALITY_BUBBLE_SIZE at the current bubble size. With the default of 6, do_turn() resizes
+    // the bubble, and later tests get a shifted map.
+    const auto bubble_size =
+        override_option("REALITY_BUBBLE_SIZE", std::to_string(g_reality_bubble_size));
+    const auto pocket_sim = restore_on_out_of_scope(pocket_simulation_level);
+    pocket_simulation_level = pocket_sim_level::off;
+    const auto dim = dimension_id("sim_test_pocket_dim");
+    const auto origin = player_reality_bubble_origin();
+    const auto cleanup = on_out_of_scope([&]() {
+        g->travel_to_dimension(dimension_id(), world_type_id(), std::nullopt, origin);
+        g->delete_dimension(dim);
+        clear_all_state();
+    });
+    REQUIRE(g->travel_to_dimension(dim, world_type_id("default"), std::nullopt, origin));
+    clear_creatures();
+    auto& here = get_map();
+    const auto pos = bub_to_abs(get_avatar().bub_pos() + tripoint_rel_ms(4, 0, 0));
+    const auto has_electricity = [&]() {
+        return here.get_field(abs_to_bub(pos), fd_electricity) != nullptr;
+    };
+    here.add_field(abs_to_bub(pos), fd_electricity, 3);
+    REQUIRE(has_electricity());
+
+    for (auto turn = 0; turn < 100; ++turn) {
+        get_avatar().set_moves(0);
+        g->do_turn();
+    }
+    CHECK_FALSE(has_electricity());
 }

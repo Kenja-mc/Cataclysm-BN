@@ -224,7 +224,6 @@ caps a run near fifteen turns, because each state costs about 1,800 tokens.
 Timings on this machine: the scenario start costs about 55 to 60 s, then a Jev decision takes
 1 to 15 s (5 turns in 136 s), against roughly 12 s for `clef-flash` (5 turns in 122 s).
 
-
 ## What the run leaves behind
 
 `--report-dir` gets:

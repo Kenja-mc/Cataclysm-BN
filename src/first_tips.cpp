@@ -8,7 +8,7 @@
 #include "action.h"
 #include "action_route.h"
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "color.h"
 #include "input.h"
@@ -16,7 +16,7 @@
 #include "map/mapdata.h"
 #include "messages.h"
 #include "options.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 
 namespace

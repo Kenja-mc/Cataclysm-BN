@@ -5,59 +5,47 @@
     "text": [
       {
         "id": "LESSON_INTRO",
-        "text": "Welcome to the Cataclysm tutorial!  As you play, pop-ups like this one will appear to guide you through the basic game actions.  Pressing spacebar will close the pop-up."
+        "text": "Welcome to the Cataclysm: Bright Nights tutorial!  As you play, pop-ups like this one will appear to guide you through the basic game actions.\n\nAt any time, you can press <press_HELP_KEYBINDINGS> to open the <color_light_cyan>Keybindings menu</color> to view or modify the controls for the game or specific menu that you are in, though the <color_red>tutorial assumes you are using default keybinds</color>.\n\nPressing <color_yellow>spacebar</color>, <color_yellow>Enter</color>, or <color_yellow>Escape</color> will close the pop-up."
       },
       {
         "id": "LESSON_MOVE",
-        "text": "The '@' character in the center of the screen represents you.  To move, press <press_UP>, <press_LEFT>, <press_DOWN> or <press_RIGHT>, and <press_LEFTUP>, <press_RIGHTUP>, <press_LEFTDOWN> or <press_RIGHTDOWN> to step diagonally.  To have your character wait in place, press <press_pause>."
+        "text": "The '@' character in the center of the screen represents you.  To move, press <press_UP>, <press_LEFT>, <press_DOWN> or <press_RIGHT>, and <press_LEFTUP>, <press_RIGHTUP>, <press_LEFTDOWN> or <press_RIGHTDOWN> to step diagonally.\n\nWait in place: <press_pause>\nJump over a tile: <press_jump>\n\nYou can also use the mouse to select the tile you want to move to, and click again to confirm the movement.\n\nTo continue the tutorial, please move to the door to the east."
+      },
+      {
+        "id": "LESSON_MOVEMENT_MODES",
+        "text": "Most of the time your character will be walking when you move.  But sometimes it's useful to change your movement mode to something else.\n\nThere are four movement modes:\n<color_light_cyan>Walking</color>: default mode, average movement speed, stamina draining speed, and noise\n<color_light_cyan>Running</color>: <color_light_green>move much faster</color>, but will <color_light_red>drain your stamina quickly</color>\n<color_light_cyan>Crouching</color>: will make your character <color_light_green>less visible to monsters</color> by allowing you to hide behind some obstacles, <color_light_red>decreased movement speed</color> and <color_light_green>noise</color>\n<color_light_cyan>Prone</color>: <color_light_green>even less visibility</color> to monsters, <color_light_red>even less movement speed</color> and <color_light_green>noise</color>\n\nPressing <press_open_movement> will open the <color_light_cyan>Movement Mode</color> menu, which allows you to switch the mode at any time.  There are extra keybindings that can be set to switch to each mode individually for convenience.\n\nTo continue the tutorial, please move to the end of the corridor."
       },
       {
         "id": "LESSON_LOOK",
-        "text": "To see what the symbols around you mean, press <press_look>.  You'll be able to scroll around and get information on the terrain, monsters, and items in the world around you."
+        "text": "To see what the symbols around you mean, press <press_look>.  You'll be able to scroll around and get information on the terrain, monsters, and items in the world around you.  You can also move the mouse over the map; the <color_light_cyan>Mouse View</color> box on the sidebar describes the tile under the pointer."
       },
       {
         "id": "LESSON_OPEN",
-        "text": "That brown '+' next to you is a closed door.  To open it, either simply walk into it, or press <press_open> and then a movement key."
+        "text": "You're standing next to a closed door.  To open it, either walk into it, or press <press_open> and then a movement key.  Using <press_open> will also let you open windows, gates, fences, safes and more."
       },
       {
         "id": "LESSON_CLOSE",
-        "text": "You can close an opened door by pressing <press_close> and then a movement key.  Closing doors behind you can often slow down throngs of monsters greatly."
+        "text": "You can close an opened door by pressing <press_close> and then a movement key.  Closing doors behind you can often slow down crowds of monsters greatly."
       },
       {
         "id": "LESSON_SMASH",
-        "text": "Most monsters will have to smash their way through a closed door.  If a door is locked or stuck, you can smash it by pressing <press_smash> and then a movement key."
+        "text": "Most monsters will have to smash their way through a closed door.  If a door is locked or partially broken, you can smash it by pressing <press_smash> and then a movement key."
       },
       {
         "id": "LESSON_WINDOW",
-        "text": "You can smash through windows by pressing <press_smash> and then a movement key.  A smashed window takes a long time to climb through, and it's possible to hurt yourself on the broken glass, but it's a good last-ditch escape route.  You can smash through other things, too."
+        "text": "You can smash through windows by pressing <press_smash> and then a movement key.  A smashed window takes a long time to climb through, and it's possible to hurt yourself on the broken glass, but it's a good last-ditch escape route.  Smashing a broken window again will clear the glass so you can move through it safely, although it will still be quite slow.  Almost everything can be smashed, given you have enough strength or are doing enough damage."
       },
       {
         "id": "LESSON_PICKUP",
-        "text": "You just stepped on a space with one or more items.  If you wish to pick it up, press <press_pickup>."
+        "text": "You just stepped on a space with one or more items.  If you wish to pick it up, press <press_pickup> or <press_pickup_all>.  Press <press_pause> to select the tile directly underneath you.\n\nIn the <color_light_cyan>Pickup</color> menu, press <press_RIGHT:PICKUP> to select the items you wish to pick up, <press_LEFT:PICKUP> to deselect, and <color_yellow>Enter</color> to confirm.\n\nNote that you don't need to stand directly on the space with items to pick them up; you can pick them up when standing near them.\n\nIf the item is too big to fit in your inventory, or is a weapon that you want to wield, you can use <press_WIELD:PICKUP> to wield it from the ground or from the <color_light_cyan>Pickup</color> menu.\n\nTo continue the tutorial, please pick up the <color_light_cyan>baseball bat</color> you're standing on and move to the door to the south."
       },
       {
         "id": "LESSON_EXAMINE",
-        "text": "The nearby { is a display rack, and the blue background indicates that there are items there.  If you press <press_pickup> while adjacent to the rack, you can take items without moving to the square."
+        "text": "There is a display rack next to you with a <color_light_cyan>steel spear</color> lying on it.  You can press <press_wield> to directly wield an item without picking it up first.  Pressing <press_wield> will open the <color_light_cyan>Wield item</color> menu.  Select the item you want to wield and confirm by pressing <color_yellow>Enter</color>.\n\nAs you have no free space in your inventory, you will have to drop the <color_light_cyan>baseball bat</color> on the ground before you can wield the spear.\n\nIf you wish to free your hands (i.e. wield nothing), press <press_wield> and select your currently wielded item.  Alternatively, you could drop the wielded item with <press_drop>.\n\nTo continue the tutorial, please wield the spear and move to the counters west of you."
       },
       {
         "id": "LESSON_INTERACT",
-        "text": "The Examine command (<press_examine>) can be used for interacting with some terrain and furniture.  Interactive terrain is often designated with a '6' symbol."
-      },
-      {
-        "id": "LESSON_FULL_INV",
-        "text": "You don't have space in your inventory to store the item you just tried to pick up.  You need to wear something with storage space, like a backpack or cargo pants, to gain more storage space."
-      },
-      {
-        "id": "LESSON_WIELD_NO_SPACE",
-        "text": "The item you just picked up has been wielded as a weapon automatically.  This happened because you do not have space in your inventory to stash the item, and so you must carry it in your hand.  To expand your inventory space, try wearing clothing with a lot of storage space, like a backpack, or cargo pants."
-      },
-      {
-        "id": "LESSON_AUTOWIELD",
-        "text": "The item you just picked up has been wielded as a weapon automatically.  This happened because it is a good melee weapon, and you were empty-handed.  This usually is faster than than picking it up, then wielding it."
-      },
-      {
-        "id": "LESSON_ITEM_INTO_INV",
-        "text": "The item you just picked up went into your inventory, the shared storage space of all the clothing you're wearing.  To view your inventory, press <press_inventory>.  You can then press the letter of any item to get more information about it."
+        "text": "There is a <color_light_cyan>water dispenser</color> around the corner.  Pick up the <color_light_cyan>plastic bottle</color> from the rack with <press_pickup> and proceed to the dispenser.\n\nThe Examine command (<press_examine>) can be used for interacting with many types of terrain and furniture."
       },
       {
         "id": "LESSON_GOT_ARMOR",
@@ -65,10 +53,6 @@
       },
       {
         "id": "LESSON_GOT_WEAPON",
-        "text": "The item you just picked up is a good weapon!  To wield a weapon, press <press_wield>, then pick what to wield.  To wield nothing, either drop your weapon with <press_drop>, or press <press_wield> and pick it again to put it away.  A zombie has spawned nearby.  To attack it, press <press_autoattack> when it is next to you (in the classic control scheme, simply move into it)."
-      },
-      {
-        "id": "LESSON_GOT_WEAPON_ALONE",
         "text": "The item you just picked up is a good weapon!  To wield a weapon, press <press_wield>, then pick what to wield.  To wield nothing, either drop your weapon with <press_drop>, or press <press_wield> and pick it again to put it away."
       },
       {
@@ -77,7 +61,7 @@
       },
       {
         "id": "LESSON_GOT_TOOL",
-        "text": "The item you just picked up is a tool!  To activate a tool, press <press_apply>.  Some tools have a set charge, which can be reloaded once depleted.  Other are single-use items, and still others are reusable."
+        "text": "The item you just picked up is a tool!  To activate a tool, press <press_apply>.  Some tools have a set charge, which can be reloaded once depleted.  Others are single-use items, and still others are reusable."
       },
       {
         "id": "LESSON_GOT_GUN",
@@ -85,19 +69,19 @@
       },
       {
         "id": "LESSON_GOT_AMMO",
-        "text": "The item you just picked up is ammunition, used with a gun.  It has many special attributes.  The damage value is the maximum done on a standard hit; a critical hit or headshot will do much more damage.  Some monsters or NPCs will wear armor which reduces the damage from gunfire; a high Armor-pierce value will reduce this effect.  The Range is the maximum range the ammo can achieve, and the dispersion affects its chance to hit."
+        "text": "The item you just picked up is ammunition, used with a gun.  It has many special attributes.  The damage value is the maximum done on a standard hit; a critical hit or headshot will do much more damage.  Some monsters or NPCs will wear armor which reduces the damage from gunfire; a high armor-pierce value will reduce this effect.  The range is the maximum range the ammo can achieve, and the dispersion affects its chance to hit."
       },
       {
         "id": "LESSON_WORE_ARMOR",
-        "text": "You just put on an article of clothing that provides physical protection.  There are two types of damage that clothing defends against, bashing, and cutting.  Most monsters deal bashing damage, but cutting is often the more deadly of the two.  Bullets are considered cutting damage."
+        "text": "You just put on an article of clothing that provides physical protection.  There are three types of damage that clothing defends against: <color_light_cyan>bashing</color>, <color_light_cyan>cutting</color>, and <color_light_cyan>ballistic</color>.  Most monsters deal bashing damage, but cutting is often the more deadly of the two.  Not many enemies deal ballistic damage; among them are some robots, turrets, and non-playable characters (NPCs)."
       },
       {
         "id": "LESSON_WORE_STORAGE",
-        "text": "You just put on an article of clothing that provides ample storage space.  This will allow you to carry much more stuff, but be aware that there is also a limit on the weight you can carry which depends on strength.  The item you put on also encumbered your torso.  This will make combat a little more difficult.  To check encumbrance, press <press_player_data>."
+        "text": "You just put on an article of clothing that provides ample storage space.  This will allow you to carry much more stuff, but be aware that there is also a limit on the weight you can carry which depends on strength.  The item you put on also encumbered your torso.  This will make combat a little more difficult.  To check encumbrance, press <press_player_data>.\n\nTo continue the tutorial, please move to the corridor to the north and wear all clothing you find on the racks."
       },
       {
         "id": "LESSON_WORE_MASK",
-        "text": "You just put on an article of clothing that protects against the environment.  The most common and important are respiratory devices, which will protect you against smoke, air-born toxins or organisms, and other common hazards.  However, they also make it a little harder to breath when running, so you'll move more slowly.  To check encumbrance, press <press_player_data>."
+        "text": "You just put on an article of clothing that protects against the environment.  The most common and important are respiratory devices, which will protect you against smoke, airborne toxins or organisms, and other common hazards.  However, they also make it a little harder to breathe when running, so you'll move more slowly.  To check your encumbrance, press <press_player_data>."
       },
       {
         "id": "LESSON_WEAPON_INFO",
@@ -105,19 +89,19 @@
       },
       {
         "id": "LESSON_HIT_MONSTER",
-        "text": "Hitting a monster will stun it briefly, allowing you to escape or get in another attack.  Your dexterity and melee skills are used to determine whether an attack hits, while strength affects damage."
+        "text": "Hitting a monster will damage it.  Your dexterity is used to determine whether an attack hits, your strength determines damage, and melee skills improve both accuracy and damage."
       },
       {
         "id": "LESSON_PAIN",
-        "text": "Taking damage often causes pain.  Small amounts of pain are tolerable, but as it gets worse your stats will drop and you will move much slower.  To reduce pain, take painkillers like codeine, or simply wait it out."
+        "text": "Looks like you suddenly felt pain.  The pain status is indicated on the sidebar and also in the <press_player_data> menu.\n\nSmall amounts of pain are tolerable, but as it gets worse your stats will drop and you will move much slower.  To reduce pain, take painkillers like <color_light_cyan>codeine</color> on the rack nearby (by activating it with <press_apply>), or simply wait it out."
       },
       {
         "id": "LESSON_BUTCHER",
-        "text": "When you kill a monster it will often leave behind a corpse.  Corpses can be important sources of food, but you must Butcher them by standing on the corpse and pressing <press_butcher>.  You'll need a bladed weapon in your inventory, preferably a small, very sharp one.  An unskilled butcher may only get a few pieces of meat, or none at all.  Note that many monsters, such as zombies, leave tainted meat, unsuitable for consumption."
+        "text": "When you kill a monster it will often leave behind a corpse.  Corpses can be important sources of food, but you must butcher them by standing on the corpse and pressing <press_butcher>.  You'll need a bladed weapon in your inventory, preferably a small, very sharp one.  An unskilled butcher may only get a few pieces of meat, or none at all.  Note that many monsters, such as zombies, leave tainted meat, unsuitable for consumption."
       },
       {
         "id": "LESSON_TOOK_PAINKILLER",
-        "text": "That drug you just took is a painkiller.  Painkillers are very important to keep on hand, as pain both penalizes your stats and makes you slower.  Be careful, as the stronger painkillers can make you woozy, and some are even addictive."
+        "text": "That drug you just took is a <color_light_cyan>painkiller</color>.  Painkillers are very important to keep on hand, as pain both penalizes your stats and makes you slower.  Be careful though, as the stronger painkillers can make you woozy, and some are even addictive.\n\nPlease also note that painkillers don't work the moment you take them.  They need some time to start working, and you don't need to take another dose right now if you don't see the immediate effect.  Just wait, and sooner or later the pain will start going away."
       },
       {
         "id": "LESSON_TOOK_CIG",
@@ -133,27 +117,23 @@
       },
       {
         "id": "LESSON_ACT_BUBBLEWRAP",
-        "text": "You just placed a trap.  Traps are permanent until set off, and can be an important defensive tactic, particularly when sleeping in unsafe territory.  Try stepping on that _ -- don't worry, it's a harmless bubblewrap trap."
-      },
-      {
-        "id": "LESSON_OVERLOADED",
-        "text": "You're carrying more volume than you have storage for, which means you are carrying some stuff in the crook of your arm or in some other awkward manner.  While overloaded like this, you will suffer SEVERE encumbrance penalties, making combat dangerous.  Either drop an item, or possibly wield something-- the object you are wielding does not take up inventory space."
+        "text": "This thing here on the floor is a <color_light_cyan>trap</color>.  Traps are permanent until set off or disarmed, and can be an important defensive tactic, particularly when sleeping in unsafe territory.  Try stepping on the bubblewrap.  Don't worry, it's harmless, but it will make some noise.  You can attempt to disarm some traps by using <press_examine> while adjacent.  Disarming can carry a chance to activate the trap though so be careful!  There are other types of traps that will cause varying amounts of damage or even teleport you, so watch your step carefully."
       },
       {
         "id": "LESSON_GUN_LOAD",
-        "text": "To use a gun, first wield it with <press_wield>.  Next you need to reload using <press_reload_item>, assuming you have the proper ammo.  If you wish to unload your gun, possibly to change ammunition types, press <press_unload>."
+        "text": "In the next room you'll find a row of racks with a gun, a magazine for it, and ammo for it.  To be able to fire a gun, you'll need to insert a magazine with ammo in it.  Wield the gun by pressing <press_wield>, then press <press_reload_item> to open the <color_light_cyan>Reload item</color> menu, select the magazine to put ammo in it, and press <press_reload_item> once again and select the gun to insert the magazine into it.\n\nIf you wish to unload your gun, possibly to change ammunition types, press <press_unload>."
       },
       {
         "id": "LESSON_GUN_FIRE",
-        "text": "Once you have a loaded gun wielded, you can fire it.  Press <press_fire> to fire a single shot.  With many guns, you can fire a burst by pressing <press_select_fire_mode>.  You'll automatically target the last monster you shot at, or the closest monster to you.  You can change your target with the movement keys, or cycle through monsters with <press_NEXT_TARGET:TARGET>.  To fire, press <press_FIRE:TARGET>; to cancel, press <press_QUIT:TARGET>."
+        "text": "Finally, to fire a gun, press <press_fire>.  You'll automatically target the last monster you shot at, or the closest monster to you.  You can change your target with the movement keys, or cycle through monsters with <press_NEXT_TARGET:TARGET>.  Select the <color_light_cyan>dummy</color> as a target and press <press_FIRE:TARGET> to fire a single shot; to cancel, press <press_QUIT:TARGET>.  With many guns, you can change the fire mode to burst or full auto by pressing <press_select_fire_mode>.\n\nThere are detailed instructions on how to aim and fire in the <color_light_cyan>Aiming and firing</color> menu, so make sure to check it carefully.\n\nTo continue the tutorial, please fire a couple of times at the dummy and move to the corridor to the west."
       },
       {
         "id": "LESSON_RECOIL",
-        "text": "After firing your gun, you will probably notice a Recoil alert in the lower right.  Generally speaking, the more damaging the ammo, the worse the recoil.  Recoil severely reduces your chance to hit, but you can eliminate recoil by pausing (<press_pause>) for a turn or moving normally.  High strength reduces recoil, so weak characters might want to stick to .22 or 9x19mm guns."
+        "text": "Firing your gun will increase your recoil level.  You can see its level in the <color_light_cyan>Aiming and firing</color> menu (by pressing <press_fire>).  Generally speaking, the more damaging the ammo, the worse the recoil.  Recoil severely reduces your chance to hit, but you can eliminate recoil by pausing (<press_pause>) for a turn.  High strength reduces recoil, so weak characters might want to stick to .22 or 9x19mm guns."
       },
       {
         "id": "LESSON_STAIRS",
-        "text": "That yellow > next to you is a staircase leading down.  To go downstairs, step onto the staircase and press <press_LEVEL_DOWN>.  Similarly, a yellow < is stairs leading up, and can be followed with <press_LEVEL_UP>."
+        "text": "This is a staircase leading down.  To go downstairs, step onto the staircase and press <press_LEVEL_DOWN>.  Similarly, to go upstairs, stand on the staircase leading up and press <press_LEVEL_UP>."
       },
       {
         "id": "LESSON_DARK_NO_FLASH",
@@ -161,11 +141,63 @@
       },
       {
         "id": "LESSON_DARK",
-        "text": "It's dark down here!  Fortunately, you have a flashlight.  Press <press_apply> and then select your flashlight to turn it on."
+        "text": "It's dark down here!  Fortunately, you have a <color_light_cyan>flashlight</color>.  Press <press_apply> and then select your flashlight to turn it on."
       },
       {
         "id": "LESSON_PICKUP_WATER",
-        "text": "~ is a terrain symbol that indicates water.  From a water source like this, you can fill any containers you might have.  Examine the water (<press_examine>) and press 'c' to fill a container, then select a watertight container to put the water into."
+        "text": "From a water source like this, you can fill any containers you might have.  Examine the dispenser by pressing <press_examine>.  Choose <color_light_cyan>Dispense or dump clean water</color>, then press <color_yellow>'c'</color> to pour it into a container and select the <color_light_cyan>plastic bottle</color> to put the water into.\n\nThe Examine command (<press_examine>) can be used for interacting with many types of terrain and furniture.\n\nTo continue the tutorial, please fill the plastic bottle with water, drink a little of it (by pressing <press_eat> and selecting <color_light_cyan>clean water</color>), and then move to the corridor to the north."
+      },
+      {
+        "id": "LESSON_MONSTER_SIGHTED",
+        "text": "There is a <color_light_cyan>dummy</color> standing before you.\n\nNotice that when you approach the dummy, a red <color_red>!</color> appears next to it.\nA ! of any color indicates a creature can see you.\nA red <color_red>!</color> indicates a creature is hostile, while a yellow <color_yellow>!</color> indicates a creature is neutral.\nBe wary though, as some creatures that are initially neutral can become hostile through certain actions, and vice versa.\n\nLuckily, this is just a dummy that can't fight back.  Attack it by moving into it.\n\nAfter you've dealt with it, please move to the door behind it."
+      },
+      {
+        "id": "LESSON_LOCKED_DOOR",
+        "text": "This door is locked.  There are several ways to deal with locked doors (lockpicking and prying being the most common), but right now you don't have the necessary tools at hand.  Instead, you can simply bash it with your <color_light_cyan>baseball bat</color> by pressing <press_smash> and then selecting the direction.\n\nNote that not every door can be bashed down.  Some doors will require more strength than you have or a stronger weapon.  If you're not seeing any damage being done after a few swings, an alternative approach might be needed.\n\nTo continue the tutorial, please smash the door."
+      },
+      {
+        "id": "LESSON_RESTORE_STAMINA",
+        "text": "Bashing things is hard work that will deplete your stamina.  You can see how much stamina you have on the sidebar.  The less stamina you have, the slower your movement and most other actions will be.  To restore stamina, you need only to wait.  You can press <press_wait> to open the <color_light_cyan>Wait for how long</color> menu and select the amount of time you want to wait.  Select the option <color_light_cyan>Wait until you catch your breath</color> to fully restore all lost stamina."
+      },
+      {
+        "id": "LESSON_REACH_ATTACK",
+        "text": "There is another <color_light_cyan>dummy</color> standing behind the counters.  Most melee weapons require standing directly adjacent to your target in order to hit it.\n\nFortunately, some long weapons such as spears are able to perform reach attacks with a range of 2 or 3, so if you have one, you don't need to climb onto the counters to stand next to the dummy.  The <color_light_cyan>steel spear</color> has a range of 2, so you can hit the dummy right over the counters.  To use the reach attack, press <press_fire>.  Once you select your target, press <press_fire> again to confirm.  You can also use <press_autoattack> to automatically melee attack a target within range.\n\nAfter you've dealt with the dummy, please move to the corridor to the south."
+      },
+      {
+        "id": "LESSON_HOLSTERS_WEAR",
+        "text": "Always wielding a <color_light_cyan>steel spear</color> in your hands might be inconvenient.  Fortunately, there is a <color_light_cyan>spear strap</color> lying on the rack nearby.  You can wear it by pressing <press_wear>.\nTo take off any worn item, you can press <press_take_off>.\n\nTo continue the tutorial, please wear the spear strap."
+      },
+      {
+        "id": "LESSON_HOLSTERS_ACTIVATE",
+        "text": "You can put the <color_light_cyan>steel spear</color> in the <color_light_cyan>spear strap</color> to free your hands.  Press <press_apply> to open the <color_light_cyan>Use item</color> menu, then select the spear strap, then select the spear, and finally press <color_yellow>Enter</color> to confirm.\n\nAlternatively, you can also use <press_reload_item> to enter the reload menu and select the spear strap.\n\nTo continue the tutorial, please put the <color_light_cyan>steel spear</color> in the <color_light_cyan>spear strap</color> and move down the corridor."
+      },
+      {
+        "id": "LESSON_INVENTORY",
+        "text": "Cataclysm Bright Nights uses a combined inventory.  Putting something into your inventory requires wearing clothing with enough storage space that they have a combined volume big enough to hold it.  Holsters such as the <color_light_cyan>spear strap</color> do not have storage space, but instead have space for particular items which can be holstered in them by activating them with <press_apply>.\n\nTo view your inventory, press <press_inventory>.  Among your worn clothes, only your jeans have a small amount of storage space.  Select your jeans and press <color_yellow>Enter</color> to see their description and amount of storage space.  To scroll through the description, press <color_yellow>PgUp</color> and <color_yellow>PgDn</color>.\n\nTo continue the tutorial, move to the western rack and wear (<press_wear>) the <color_light_cyan>backpack</color> to increase the available capacity of your inventory."
+      },
+      {
+        "id": "LESSON_FLASHLIGHT",
+        "text": "There is a <color_light_cyan>flashlight</color> and a <color_light_cyan>light battery cell</color> lying on the rack.  Flashlights are very useful tools as they allow you to see in the dark.\n\nTo continue the tutorial, please pick them up and reload the flashlight by pressing <press_reload_item>.  Take it with you and move to the stairs."
+      },
+      {
+        "id": "LESSON_REMOTE_USE",
+        "text": "A <color_light_cyan>flashlight</color> is a good thing to have, but it drains its battery quickly, so it won't last very long.  A much better solution for long-lasting lighting is a <color_light_cyan>gasoline lantern</color>.  Reload the lantern with <color_light_cyan>gasoline</color> (<press_reload_item>) and then activate it (<press_apply>) while standing nearby.  A <color_light_cyan>lighter</color> will help you to fire the lantern.\n\nSome tools (such as lamps, dehydrators, bathroom scales etc) don't need to be picked up before activating and allow remote use.\n\nAfter you light the lantern, you can safely turn off your flashlight to conserve its energy; the lit lantern will give you enough light for any actions and will last much longer.\n\nTo continue the tutorial, please light the lantern and then move to the corridor to the east."
+      },
+      {
+        "id": "LESSON_CRAFTING_FOOD",
+        "text": "Looks like you're hungry!  The hunger status is indicated on the sidebar.  Let's make a <color_light_cyan>peanut butter sandwich</color> from <color_light_cyan>peanut butter</color> and <color_light_cyan>crackers</color> on the counter next to the wall.\n\nTo make food, you need to use the <color_light_cyan>Crafting</color> menu.  Press <press_craft> to open the menu.  Press <color_yellow>Tab</color> and <color_yellow>Shift+Tab</color> to toggle crafting categories and select the <color_light_cyan>FOOD</color> category.  From there, select peanut butter sandwich and press <color_yellow>Enter</color> to start crafting.\n\nNote that you don't need to stand directly near the counter to be able to craft.  The <color_light_cyan>crafting radius</color> is 6 tiles, so while you're standing no farther than 6 tiles from any crafting components and tools, your character is able to still get them in order to use them.\n\nTo continue the tutorial, please craft the peanut butter sandwich and then eat it by pressing <press_eat>."
+      },
+      {
+        "id": "LESSON_CONSTRUCTION",
+        "text": "In the next room, you can find a <color_light_cyan>paint brush</color> and several cans of <color_light_cyan>paint</color>.  You can use them to paint the wall in your preferred color.  To do this, open the <color_light_cyan>Construction</color> menu by pressing <press_construct> and toggling the categories with the <color_yellow>arrow keys</color>.  Find the <color_light_cyan>Decorative</color> category and select one of the options to paint the wall.\n\nTo continue the tutorial, please paint some walls and move further south."
+      },
+      {
+        "id": "LESSON_THROWING",
+        "text": "There are 10 <color_light_cyan>baseballs</color> lying on the floor.  You might not need all 10, or you might not have enough space in your pockets.  To pick up a specific amount of items, press <press_pickup>, select the stack of items, and type a number on the keyboard (multiple numbers can be used for large stacks).  Finish the selection with <color_yellow>Enter</color>.  The cursor should change to a <color_light_cyan>#</color> symbol.\n\nYou can throw a baseball at the <color_light_cyan>dummy</color> in the end of the corridor by pressing <press_throw>.\n\nTo complete the tutorial, throw some baseballs at the dummy and then move to the end of the corridor to the north."
+      },
+      {
+        "id": "LESSON_FINALE",
+        "text": "Congratulations!  You have completed the tutorial.  Here is some last-minute advice.\n\nYou can press <press_action_menu> to open the <color_light_cyan>Action menu</color>.  It provides a convenient way to access various actions.\n\nNot sure what keys you can press in a given menu?  Press <press_HELP_KEYBINDINGS> to open the <color_light_cyan>Keybindings</color> menu.  It allows you to view the existing keybindings and modify them to your liking.  Sometimes there will be lesser used or convenience actions without a default keybinding, which you can also set.\n\nYou can continue exploring the tutorial rooms, or you can exit the tutorial by pressing <press_save>.  This will save your game and exit to the main menu.\n\nConsider starting your first game with \"Play Now! (Default Scenario)\" if you just want to jump straight in.  Dying is frequent in the cataclysm so if you choose to make a custom character then you can load the same initial character and scenario after death by using \"Preset Character\" -> \"Last Character\".  You can also consult the help menu on the main menu or in game using <press_help> for more information."
       }
     ]
   },
@@ -175,31 +207,39 @@
     "text": [
       {
         "id": "LESSON_MOVE_MODERN",
-        "text": "The '@' character in the center of the screen represents you.  To move, press <press_UP>, <press_LEFT>, <press_DOWN> or <press_RIGHT>, and <press_LEFTUP>, <press_RIGHTUP>, <press_LEFTDOWN> or <press_RIGHTDOWN> to step diagonally.  To have your character wait in place, press <press_pause>.  In the Modern scheme, an arrow key assigned to movement moves a targeting marker instead of your character while Arrow keys aim is on."
+        "text": "The '@' character in the center of the screen represents you.  To move, press <press_UP>, <press_LEFT>, <press_DOWN> or <press_RIGHT>, and <press_LEFTUP>, <press_RIGHTUP>, <press_LEFTDOWN> or <press_RIGHTDOWN> to step diagonally.\n\nWait in place: <press_pause>\nJump over a tile: <press_jump>\n\nYou can also click a tile to select it and click it again to move there.  In the Modern scheme, an arrow key assigned to movement moves a targeting marker instead of your character while Arrow keys aim is on.\n\nTo continue the tutorial, please move to the door to the east."
       },
       {
         "id": "LESSON_LOOK_MODERN",
-        "text": "To see what the symbols around you mean, select a tile with <press_look>, or right-click it to lock the selection.  The side panel describes the terrain, monsters, and items there.  Moving the mouse does not move the locked tile; select another tile to change it, and press Escape to clear it."
+        "text": "To see what the symbols around you mean, select a tile with <press_look>, or right-click it to lock the selection.  The side panel describes the terrain, monsters, and items there, and the <color_light_cyan>Mouse View</color> box shows the tile under the pointer.  Moving the mouse does not move the locked tile; select another tile to change it, and press Escape to clear it."
       },
       {
         "id": "LESSON_OPEN_MODERN",
-        "text": "That brown '+' next to you is a closed door.  To open it, walk into it, click it, or press <press_examine> while standing next to it.  Right-clicking it opens its action menu instead."
+        "text": "You're standing next to a closed door.  To open it, walk into it, click it, or press <press_examine> while standing next to it.  Right-clicking it opens its action menu instead, where you can also choose to open it."
       },
       {
         "id": "LESSON_CLOSE_MODERN",
-        "text": "You can close an open door by clicking it, or by pressing <press_examine> while standing next to it.  Right-clicking it opens its action menu instead.  Closing doors behind you can often slow down throngs of monsters greatly."
+        "text": "You can close an open door by clicking it, or by pressing <press_examine> while standing next to it.  Right-clicking it opens its action menu instead.  Closing doors behind you can often slow down crowds of monsters greatly."
       },
       {
         "id": "LESSON_SMASH_MODERN",
-        "text": "Most monsters will have to smash their way through a closed door.  If a door is locked or stuck, you can smash it: right-click it and choose to smash it, or select it with <press_look>, press <press_examine>, and choose to smash it."
+        "text": "Most monsters will have to smash their way through a closed door.  If a door is locked or partially broken, you can smash it: right-click it and choose to smash it, or select it with <press_look> and press <press_fire> to attack it."
       },
       {
         "id": "LESSON_WINDOW_MODERN",
-        "text": "You can smash through windows: right-click a window and choose to smash it, or select it with <press_look>, press <press_examine>, and choose to smash it.  A smashed window takes a long time to climb through, and it's possible to hurt yourself on the broken glass, but it's a good last-ditch escape route.  You can smash through other things, too."
+        "text": "You can smash through windows: right-click a window and choose to smash it, or select it with <press_look> and press <press_fire> to attack it.  A smashed window takes a long time to climb through, and it's possible to hurt yourself on the broken glass, but it's a good last-ditch escape route.  Smashing a broken window again will clear the glass so you can move through it safely, although it will still be quite slow.  Almost everything can be smashed, given you have enough strength or are doing enough damage."
       },
       {
         "id": "LESSON_PICKUP_MODERN",
-        "text": "You just stepped on a space with one or more items.  Press <press_pickup> to take a lone item without a menu; with several items it opens the list.  Clicking your own tile opens the same list."
+        "text": "You just stepped on a space with one or more items.  Press <press_pickup> to take a lone item without a menu; with several items it opens the list.  Press <press_quick_pickup> to take everything on your tile and beside you without a menu, or <press_pickup_all> to choose from the nearby tiles.  Clicking your own tile opens the same list.\n\nIn the <color_light_cyan>Pickup</color> menu, mark the items you wish to pick up, unmark the others, and confirm with <color_yellow>Enter</color>.  Press <press_WIELD:PICKUP> to wield a selected item, or <press_WEAR:PICKUP> to wear it.\n\nTo continue the tutorial, please pick up the <color_light_cyan>baseball bat</color> you're standing on and move to the door to the south."
+      },
+      {
+        "id": "LESSON_EXAMINE_MODERN",
+        "text": "There is a display rack next to you with a <color_light_cyan>steel spear</color> lying on it.  Click the rack to pick up the spear, or face the rack and press <press_pickup>.  Open your inventory with <press_inventory>, select the spear, and choose Wield.\n\nAs you have no free space in your inventory, you will have to drop the <color_light_cyan>baseball bat</color> with <press_drop> before you can wield the spear.\n\nIf you wish to free your hands (i.e. wield nothing), select your currently wielded item in the inventory and use <press_wield> on it, or drop it with <press_drop>.\n\nTo continue the tutorial, please wield the spear and move to the counters west of you."
+      },
+      {
+        "id": "LESSON_INTERACT_MODERN",
+        "text": "There is a <color_light_cyan>water dispenser</color> around the corner.  Pick up the <color_light_cyan>plastic bottle</color> from the rack with <press_pickup> and proceed to the dispenser.\n\nThe Examine command (<press_examine>) can be used for interacting with many types of terrain and furniture."
       },
       {
         "id": "LESSON_GOT_ARMOR_MODERN",
@@ -207,10 +247,6 @@
       },
       {
         "id": "LESSON_GOT_WEAPON_MODERN",
-        "text": "The item you just picked up is a good weapon!  To wield it, use <press_wield>.  To wield nothing, drop your weapon with <press_drop>, or use <press_wield> on it again to put it away.  A zombie has spawned nearby.  To attack it, walk into it or click it when it is next to you."
-      },
-      {
-        "id": "LESSON_GOT_WEAPON_ALONE_MODERN",
         "text": "The item you just picked up is a good weapon!  To wield it, use <press_wield>.  To wield nothing, drop your weapon with <press_drop>, or use <press_wield> on it again to put it away."
       },
       {
@@ -219,35 +255,99 @@
       },
       {
         "id": "LESSON_GOT_TOOL_MODERN",
-        "text": "The item you just picked up is a tool!  To activate a tool, use <press_apply>.  Some tools have a set charge, which can be reloaded once depleted.  Other are single-use items, and still others are reusable."
+        "text": "The item you just picked up is a tool!  To activate a tool, use <press_apply>.  Some tools have a set charge, which can be reloaded once depleted.  Others are single-use items, and still others are reusable."
       },
       {
         "id": "LESSON_WORE_STORAGE_MODERN",
-        "text": "You just put on an article of clothing that provides ample storage space.  This will allow you to carry much more stuff, but be aware that there is also a limit on the weight you can carry which depends on strength.  The item you put on also encumbered your torso.  This will make combat a little more difficult.  To check encumbrance, use <press_player_data>."
+        "text": "You just put on an article of clothing that provides ample storage space.  This will allow you to carry much more stuff, but be aware that there is also a limit on the weight you can carry which depends on strength.  The item you put on also encumbered your torso.  This will make combat a little more difficult.  To check encumbrance, use <press_player_data>.\n\nTo continue the tutorial, please move to the corridor to the north and wear all clothing you find on the racks."
       },
       {
         "id": "LESSON_WORE_MASK_MODERN",
-        "text": "You just put on an article of clothing that protects against the environment.  The most common and important are respiratory devices, which will protect you against smoke, air-born toxins or organisms, and other common hazards.  However, they also make it a little harder to breath when running, so you'll move more slowly.  To check encumbrance, use <press_player_data>."
+        "text": "You just put on an article of clothing that protects against the environment.  The most common and important are respiratory devices, which will protect you against smoke, airborne toxins or organisms, and other common hazards.  However, they also make it a little harder to breathe when running, so you'll move more slowly.  To check encumbrance, use <press_player_data>."
+      },
+      {
+        "id": "LESSON_WEAPON_INFO_MODERN",
+        "text": "Open your inventory with <press_inventory>, select your weapon, and examine it to see its combat stats.  Bashing damage ignores most armor, but varies greatly and requires strength.  Cutting damage is a fixed amount, but is blocked by armor.  The To-hit bonus affects your chances of hitting.  The amount of time it takes to swing your melee weapon depends on both its size and weight; small, compact weapons are the fastest."
+      },
+      {
+        "id": "LESSON_PAIN_MODERN",
+        "text": "Looks like you suddenly felt pain.  The pain status is indicated on the sidebar and also in the <press_player_data> menu.\n\nSmall amounts of pain are tolerable, but as it gets worse your stats will drop and you will move much slower.  To reduce pain, pick up painkillers like <color_light_cyan>codeine</color> from the rack nearby and use <press_apply> on them in your inventory, or simply wait it out."
       },
       {
         "id": "LESSON_BUTCHER_MODERN",
-        "text": "When you kill a monster it will often leave behind a corpse.  Corpses can be important sources of food, but you must Butcher them by standing on the corpse and using <press_butcher>.  You'll need a bladed weapon in your inventory, preferably a small, very sharp one.  An unskilled butcher may only get a few pieces of meat, or none at all.  Note that many monsters, such as zombies, leave tainted meat, unsuitable for consumption."
+        "text": "When you kill a monster it will often leave behind a corpse.  Corpses can be important sources of food, but you must butcher them by standing on the corpse and using <press_butcher>, or by pressing <press_examine> and choosing Butcher.  You'll need a bladed weapon in your inventory, preferably a small, very sharp one.  An unskilled butcher may only get a few pieces of meat, or none at all.  Note that many monsters, such as zombies, leave tainted meat, unsuitable for consumption."
       },
       {
         "id": "LESSON_TOOK_CIG_MODERN",
         "text": "That drug you just took placed an effect on you.  To check your effects, use <press_player_data>.  Most only last a short while, while others, like chronic disease, last until cured by some other means."
       },
       {
+        "id": "LESSON_ACT_BUBBLEWRAP_MODERN",
+        "text": "This thing here on the floor is a <color_light_cyan>trap</color>.  Traps are permanent until set off or disarmed, and can be an important defensive tactic, particularly when sleeping in unsafe territory.  Try stepping on the bubblewrap.  Don't worry, it's harmless, but it will make some noise.  You can attempt to disarm some traps by pressing <press_examine> while adjacent and choosing to disarm it.  Disarming can carry a chance to activate the trap though so be careful!  There are other types of traps that will cause varying amounts of damage or even teleport you, so watch your step carefully."
+      },
+      {
         "id": "LESSON_GUN_LOAD_MODERN",
-        "text": "To use a gun, first wield it with <press_wield>.  Next you need to reload using <press_reload_item>, assuming you have the proper ammo.  If you wish to unload your gun, possibly to change ammunition types, use <press_unload>."
+        "text": "In the next room you'll find a row of racks with a gun, a magazine for it, and ammo for it.  To be able to fire a gun, you'll need to insert a magazine with ammo in it.  Pick up the gun from the rack with <press_pickup>, or click the rack to pick it up; if it does not fit in your inventory, choose to wield it.  Press <press_reload_item> to open the <color_light_cyan>Reload item</color> menu, select the magazine to put ammo in it, and press <press_reload_item> once again and select the gun to insert the magazine into it.\n\nIf you wish to unload your gun, possibly to change ammunition types, use <press_unload>."
       },
       {
         "id": "LESSON_GUN_FIRE_MODERN",
-        "text": "Once you have a loaded gun wielded, you can fire it.  Select a monster with <press_NEXT_TARGET> or by right-clicking it to lock it, then press <press_fire> to aim at it, or left-click the monster.  Press <press_force_melee> to attack in melee even while the gun is in a firing mode.  With many guns, open Enter and then Combat to change the fire mode.  While aiming, <press_NEXT_TARGET:TARGET> cycles through monsters; press <press_FIRE:TARGET> to shoot or <press_QUIT:TARGET> to cancel."
+        "text": "Once you have a loaded gun wielded, you can fire it.  Select a monster with <press_NEXT_TARGET> or by right-clicking it to lock it, then press <press_fire> to aim at it, or left-click the monster.  Press <press_force_melee> to attack in melee even while the gun is in a firing mode.  With many guns, open <press_action_menu> and choose Combat to change the fire mode.  While aiming, <press_NEXT_TARGET:TARGET> cycles through monsters; press <press_FIRE:TARGET> to shoot or <press_QUIT:TARGET> to cancel.\n\nThere are detailed instructions on how to aim and fire in the <color_light_cyan>Aiming and firing</color> menu, so make sure to check it carefully.\n\nTo continue the tutorial, please fire a couple of times at the dummy and move to the corridor to the west."
       },
       {
         "id": "LESSON_DARK_MODERN",
-        "text": "It's dark down here!  Fortunately, you have a flashlight.  To turn it on, use <press_apply> on your flashlight."
+        "text": "It's dark down here!  Fortunately, you have a <color_light_cyan>flashlight</color>.  To turn it on, use <press_apply> on your flashlight."
+      },
+      {
+        "id": "LESSON_PICKUP_WATER_MODERN",
+        "text": "From a water source like this, you can fill any containers you might have.  Select or stand next to the dispenser and press <press_examine>, or right-click it.  Choose <color_light_cyan>Dispense or dump clean water</color>, then pour it into a container and select the <color_light_cyan>plastic bottle</color> to put the water into.\n\nThe Examine command (<press_examine>) can be used for interacting with many types of terrain and furniture.\n\nTo continue the tutorial, please fill the plastic bottle with water, drink a little of it with <press_eat> (select <color_light_cyan>clean water</color>), and then move to the corridor to the north."
+      },
+      {
+        "id": "LESSON_MONSTER_SIGHTED_MODERN",
+        "text": "There is a <color_light_cyan>dummy</color> standing before you.\n\nNotice that when you approach the dummy, a red <color_red>!</color> appears next to it.\nA ! of any color indicates a creature can see you.\nA red <color_red>!</color> indicates a creature is hostile, while a yellow <color_yellow>!</color> indicates a creature is neutral.\nBe wary though, as some creatures that are initially neutral can become hostile through certain actions, and vice versa.\n\nLuckily, this is just a dummy that can't fight back.  Attack it by moving into it or clicking it when it is next to you.\n\nAfter you've dealt with it, please move to the door behind it."
+      },
+      {
+        "id": "LESSON_LOCKED_DOOR_MODERN",
+        "text": "This door is locked.  There are several ways to deal with locked doors (lockpicking and prying being the most common), but right now you don't have the necessary tools at hand.  Instead, you can simply bash it with your <color_light_cyan>baseball bat</color>: right-click it and choose to smash it, or select it with <press_look> and press <press_fire> to attack it.\n\nNote that not every door can be bashed down.  Some doors will require more strength than you have or a stronger weapon.  If you're not seeing any damage being done after a few swings, an alternative approach might be needed.\n\nTo continue the tutorial, please smash the door."
+      },
+      {
+        "id": "LESSON_REACH_ATTACK_MODERN",
+        "text": "There is another <color_light_cyan>dummy</color> standing behind the counters.  Most melee weapons require standing directly adjacent to your target in order to hit it.\n\nFortunately, some long weapons such as spears are able to perform reach attacks with a range of 2 or 3, so if you have one, you don't need to climb onto the counters to stand next to the dummy.  The <color_light_cyan>steel spear</color> has a range of 2, so you can hit the dummy right over the counters.  Select the dummy with <press_look> or aim at it, then press <press_fire> to attack, or click it.  You can also use <press_autoattack> to automatically melee attack a target within range.\n\nAfter you've dealt with the dummy, please move to the corridor to the south."
+      },
+      {
+        "id": "LESSON_HOLSTERS_WEAR_MODERN",
+        "text": "Always wielding a <color_light_cyan>steel spear</color> in your hands might be inconvenient.  Fortunately, there is a <color_light_cyan>spear strap</color> lying on the rack nearby.  Click the rack to pick it up, or face the rack and press <press_pickup>.  Open your inventory with <press_inventory>, and wear it with <press_wear>.\nTo take off any worn item, use <press_take_off>.\n\nTo continue the tutorial, please wear the spear strap."
+      },
+      {
+        "id": "LESSON_HOLSTERS_ACTIVATE_MODERN",
+        "text": "You can put the <color_light_cyan>steel spear</color> in the <color_light_cyan>spear strap</color> to free your hands.  Open your inventory with <press_inventory>, select the spear strap, and use <press_apply> to holster the spear in it.\n\nAlternatively, you can use <press_reload_item> to enter the reload menu and select the spear strap.\n\nTo continue the tutorial, please put the <color_light_cyan>steel spear</color> in the <color_light_cyan>spear strap</color> and move down the corridor."
+      },
+      {
+        "id": "LESSON_INVENTORY_MODERN",
+        "text": "Cataclysm Bright Nights uses a combined inventory.  Putting something into your inventory requires wearing clothing with enough storage space that they have a combined volume big enough to hold it.  Holsters such as the <color_light_cyan>spear strap</color> do not have storage space, but instead have space for particular items which can be holstered in them by activating them with <press_apply>.\n\nTo view your inventory, press <press_inventory>.  Among your worn clothes, only your jeans have a small amount of storage space.  Select your jeans and examine it to see its description and amount of storage space.  Use PgUp and PgDn to scroll through the description.\n\nTo continue the tutorial, move to the western rack, pick up the <color_light_cyan>backpack</color> with <press_pickup>, and wear it with <press_wear> to increase the available capacity of your inventory."
+      },
+      {
+        "id": "LESSON_FLASHLIGHT_MODERN",
+        "text": "There is a <color_light_cyan>flashlight</color> and a <color_light_cyan>light battery cell</color> lying on the rack.  Flashlights are very useful tools as they allow you to see in the dark.\n\nTo continue the tutorial, pick them up with <press_pickup>, reload the flashlight with <press_reload_item>, and take it with you to the stairs."
+      },
+      {
+        "id": "LESSON_REMOTE_USE_MODERN",
+        "text": "A <color_light_cyan>flashlight</color> is a good thing to have, but it drains its battery quickly, so it won't last very long.  A much better solution for long-lasting lighting is a <color_light_cyan>gasoline lantern</color>.  Reload the lantern with <color_light_cyan>gasoline</color> using <press_reload_item>; the reload menu lists items on the racks beside you.  Then pick up the lantern with <press_pickup> and activate it with <press_apply>.  A <color_light_cyan>lighter</color> will help you to fire the lantern.\n\nSome tools (such as lamps, dehydrators, bathroom scales etc) allow remote use, so the reload menu can reach them on nearby racks without picking them up first.\n\nAfter you light the lantern, you can safely turn off your flashlight to conserve its energy; the lit lantern will give you enough light for any actions and will last much longer.\n\nTo continue the tutorial, please light the lantern and then move to the corridor to the east."
+      },
+      {
+        "id": "LESSON_CRAFTING_FOOD_MODERN",
+        "text": "Looks like you're hungry!  The hunger status is indicated on the sidebar.  Let's make a <color_light_cyan>peanut butter sandwich</color> from <color_light_cyan>peanut butter</color> and <color_light_cyan>crackers</color> on the counter next to the wall.\n\nTo make food, open your inventory with <press_inventory> and press <press_CRAFT:INVENTORY> to open the <color_light_cyan>Crafting</color> menu, or use <press_craft> from the action menu.  Press <color_yellow>Tab</color> and <color_yellow>Shift+Tab</color> to toggle crafting categories and select the <color_light_cyan>FOOD</color> category.  From there, select peanut butter sandwich and press <color_yellow>Enter</color> to start crafting.\n\nNote that you don't need to stand directly near the counter to be able to craft.  The <color_light_cyan>crafting radius</color> is 6 tiles, so while you're standing no farther than 6 tiles from any crafting components and tools, your character is able to still get them in order to use them.\n\nTo continue the tutorial, please craft the peanut butter sandwich and then eat it with <press_eat>."
+      },
+      {
+        "id": "LESSON_CONSTRUCTION_MODERN",
+        "text": "In the next room, you can find a <color_light_cyan>paint brush</color> and several cans of <color_light_cyan>paint</color>.  You can use them to paint the wall in your preferred color.  To do this, open the <color_light_cyan>Construction</color> menu with <press_construct> and toggle the categories with the arrow keys.  Find the <color_light_cyan>Decorative</color> category and select one of the options to paint the wall.\n\nTo continue the tutorial, please paint some walls and move further south."
+      },
+      {
+        "id": "LESSON_THROWING_MODERN",
+        "text": "There are 10 <color_light_cyan>baseballs</color> lying on the floor.  You might not need all 10, or you might not have enough space in your pockets.  To pick up a specific amount of items, press <press_pickup> to open the pickup list, select the baseballs, press <color_yellow>#</color> to set the count and type a number on the keyboard, then confirm with <color_yellow>Enter</color>.\n\nYou can throw a baseball at the <color_light_cyan>dummy</color> in the end of the corridor by pressing <press_throw>.\n\nTo complete the tutorial, throw some baseballs at the dummy and then move to the end of the corridor to the north."
+      },
+      {
+        "id": "LESSON_FINALE_MODERN",
+        "text": "Congratulations!  You have completed the tutorial.  Here is some last-minute advice.\n\nYou can press <press_action_menu> to open the <color_light_cyan>Action menu</color>.  It provides a convenient way to access various actions.\n\nNot sure what keys you can press in a given menu?  Press <press_HELP_KEYBINDINGS> to open the <color_light_cyan>Keybindings</color> menu.  It allows you to view the existing keybindings and modify them to your liking.  Sometimes there will be lesser used or convenience actions without a default keybinding, which you can also set.\n\nYou can continue exploring the tutorial rooms, or you can exit the tutorial by opening <press_action_menu> and choosing <color_light_cyan>Save and Quit</color> from its top list.  This will save your game and exit to the main menu.\n\nConsider starting your first game with \"Play Now! (Default Scenario)\" if you just want to jump straight in.  Dying is frequent in the cataclysm so if you choose to make a custom character then you can load the same initial character and scenario after death by using \"Preset Character\" -> \"Last Character\".  You can also consult the help menu on the main menu or in game using <press_help> for more information."
       }
     ]
   }

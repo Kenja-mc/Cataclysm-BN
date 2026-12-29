@@ -10,7 +10,7 @@
 #include "input.h"
 #include "item.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "mtype.h"
 #include "npc.h"
 #include "options.h"
@@ -19,11 +19,11 @@
 #include "overmap/overmapbuffer_registry.h"
 #include "pimpl.h"
 #include "player.h"
-#include "point.h"
+#include "math/point.h"
 #include "popup.h"
 #include "scrollbar_input.h"
 #include "skill.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "tab_input.h"
 #include "text_snippets.h"
 #include "translations.h"
@@ -157,11 +157,11 @@ std::vector<std::string> faction::epilogue() const
     return ret;
 }
 
-void faction::add_to_membership( const character_id &guy_id, const std::string &guy_name,
+void faction::add_to_membership( const character_id &member_id, const std::string &member_name,
                                  const bool known )
 {
     auto lock = lock_faction_state();
-    members[guy_id] = std::make_pair( guy_name, known );
+    members[member_id] = std::make_pair( member_name, known );
 }
 
 auto faction::member_count() const -> std::size_t
@@ -170,12 +170,12 @@ auto faction::member_count() const -> std::size_t
     return members.size();
 }
 
-void faction::remove_member( const character_id &guy_id )
+void faction::remove_member( const character_id &member_id )
 {
     auto lock = lock_faction_state();
     for( auto it = members.cbegin(), next_it = it; it != members.cend(); it = next_it ) {
         ++next_it;
-        if( guy_id == it->first ) {
+        if( member_id == it->first ) {
             members.erase( it );
             break;
         }
@@ -353,16 +353,16 @@ nc_color faction::food_supply_color()
     }
 }
 
-auto faction::relationship_flags_with( const faction_id &guy_id ) const ->
+auto faction::relationship_flags_with( const faction_id &other_id ) const ->
 const std::bitset<npc_factions::rel_types> *
 {
-    const auto rel_data = relations.find( guy_id.c_str() );
+    const auto rel_data = relations.find( other_id.c_str() );
     return rel_data != relations.end() ? &rel_data->second : nullptr;
 }
 
-bool faction::has_relationship( const faction_id &guy_id, npc_factions::relationship flag ) const
+bool faction::has_relationship( const faction_id &other_id, npc_factions::relationship flag ) const
 {
-    const auto rel_data = relationship_flags_with( guy_id );
+    const auto rel_data = relationship_flags_with( other_id );
     return rel_data != nullptr && rel_data->test( flag );
 }
 
@@ -547,12 +547,12 @@ int npc::faction_display( const catacurses::window &fac_w, const int width ) con
     static const flag_id json_flag_TWO_WAY_RADIO( "TWO_WAY_RADIO" );
     bool u_has_radio = g->u.has_item_with_flag( json_flag_TWO_WAY_RADIO, true ) ||
                        g->u.has_enchantment_flag( enchantment_flag_id( "RADIO" ) );
-    bool guy_has_radio = has_item_with_flag( json_flag_TWO_WAY_RADIO, true ) ||
+    bool npc_has_radio = has_item_with_flag( json_flag_TWO_WAY_RADIO, true ) ||
                          has_enchantment_flag( enchantment_flag_id( "RADIO" ) );
     // is the NPC even in the same area as the player?
     if( rl_dist( player_abspos, abs_omt_pos() ) > 3 ||
         ( rl_dist( g->u.bub_pos(), bub_pos() ) > SEEX * 2 || !g->u.sees( bub_pos() ) ) ) {
-        if( u_has_radio && guy_has_radio ) {
+        if( u_has_radio && npc_has_radio ) {
             // TODO: better range calculation than just elevation.
             int max_range = 200;
             max_range *= ( 1 + ( g->u.bub_pos().z() * 0.1 ) );
@@ -567,10 +567,10 @@ int npc::faction_display( const catacurses::window &fac_w, const int width ) con
                 can_see = _( "Not within radio range" );
                 see_color = c_light_red;
             }
-        } else if( guy_has_radio && !u_has_radio ) {
+        } else if( npc_has_radio && !u_has_radio ) {
             can_see = _( "You do not have a radio" );
             see_color = c_light_red;
-        } else if( !guy_has_radio && u_has_radio ) {
+        } else if( !npc_has_radio && u_has_radio ) {
             can_see = _( "Follower does not have a radio" );
             see_color = c_light_red;
         } else {
@@ -720,7 +720,7 @@ void faction_view::refresh()
                 npc_to_get = omb.find_npc( elem );
             }
         } );
-        if( !npc_to_get ) {
+        if( !npc_to_get || !npc_to_get->is_player_ally() ) {
             continue;
         }
         npc *npc_to_add = npc_to_get.get();

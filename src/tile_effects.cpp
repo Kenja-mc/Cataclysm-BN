@@ -6,7 +6,7 @@
 #include "creature.h"
 #include "effect.h"
 #include "options.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <array>

@@ -30,6 +30,7 @@ static const auto act_wait = activity_id("ACT_WAIT");
 static auto prepare_fixed_window_wait(const time_duration& duration) -> void {
     clear_all_state();
 
+    g->reset_activity_fixed_window();
     g->timed_events = timed_event_manager{};
     static auto next_start_turn = calendar::turn_zero + 12_hours;
     calendar::turn = next_start_turn;
@@ -140,17 +141,41 @@ TEST_CASE(
     CHECK_FALSE(static_cast<bool>(g->u.activity));
 }
 
+/// Furniture that emits gas, such as a heater or a cooler, must work while the player waits.
+/// The time skip does not run the normal turn code that emits gas, so it must emit on its own.
+/// Puts a running cold air vent, which needs no power, away from the player and waits 30 seconds in
+/// one skip. Expects cold air beside the vent.
+TEST_CASE(
+    "fixed window activity skip emits fields from furniture", "[activity][fixed_window][field]") {
+    const auto no_autosave = override_option("AUTOSAVE", "false");
+    const auto normal_bubble_size =
+        override_option("REALITY_BUBBLE_SIZE", std::to_string(g_reality_bubble_size));
+    const auto no_mobile_bubble = override_option("ACTIVITY_MOBILE_BUBBLE_SIZE", "0");
+    const auto no_idle_bubble = override_option("ACTIVITY_IDLE_BUBBLE_SIZE", "0");
+    const auto no_underground_bubble = override_option("UNDERGROUND_BUBBLE_SIZE", "0");
+    const auto no_vehicle_bubble = override_option("VEHICLE_BUBBLE_SIZE", "0");
+    const auto no_combat_bubble = override_option("COMBAT_BUBBLE_SIZE", "0");
+    const auto duration = 30_seconds;
+    prepare_fixed_window_wait(duration);
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+
+    const auto vent = g->u.bub_pos() + tripoint_rel_ms(20, 0, 0);
+    const auto beside_vent = vent + tripoint_rel_ms::east();
+    g->m.furn_set(vent, furn_id("f_metal_cold_vent"));
+    REQUIRE(g->m.get_field_intensity(beside_vent, fd_cold_air4) == 0);
+    const auto start_turn = calendar::turn;
+
+    CHECK_FALSE(g->do_turn());
+
+    REQUIRE(calendar::turn == start_turn + duration);
+    CHECK(g->m.get_field_intensity(beside_vent, fd_cold_air4) > 0);
+}
+
 TEST_CASE(
     "fixed window activity skip hard blockers fall back to normal turns",
     "[activity][fixed_"
     "window]") {
     const auto no_autosave = override_option("AUTOSAVE", "false");
-
-    SECTION("active fire in simulated submap") {
-        expect_fixed_window_skip_blocked_by([] {
-            g->m.add_field(g->u.bub_pos() + point_east, fd_fire, 1);
-        });
-    }
 
     SECTION("relevant vehicle") {
         expect_fixed_window_skip_blocked_by([] {

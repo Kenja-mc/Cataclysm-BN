@@ -213,9 +213,9 @@
     "max_level": 20,
     "base_casting_time": 200,
     "base_energy_cost": 100,
-    "min_duration": 10000,
-    "max_duration": 100000,
-    "duration_increment": 2000
+    "min_duration": "100 seconds",
+    "max_duration": "1000 seconds",
+    "duration_increment": "20 seconds"
   },
   {
     "type": "GENERIC",
@@ -540,6 +540,7 @@
     "id": "overcharge_burn_scar",
     "type": "ARMOR",
     "name": { "str": "overcharge burn" },
+    "material": "concentrated_mana",
     "description": "Ouch, this really smarts!  It'll go away soon, maybe?",
     "weight": "1 g",
     "volume": "1 ml",
@@ -672,7 +673,7 @@
     "id": "spirit_armor",
     "type": "ARMOR",
     "name": { "str": "Spirit Armor" },
-    "description": "A magical barrier made of the user's conviction, will, and faith. Feels like a super light, permeable bubble around you and your equipment that hardens on impact. Most of it's power comes from draining inertia from anything that could harm the user.",
+    "description": "A magical barrier made of the user's conviction, will, and faith. Feels like a super light, permeable bubble around you and your equipment that hardens on impact. Most of its power comes from draining inertia from anything that could harm the user.",
     "weight": "1 g",
     "volume": "1 ml",
     "price": "0 USD",

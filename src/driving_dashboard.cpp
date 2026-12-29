@@ -14,9 +14,9 @@
 #include "icon_font.h"
 #include "item.h"
 #include "options.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
@@ -216,7 +216,7 @@ enum class gauge {
 
 auto bundled_glyph( const std::string &style, const char *bundled ) -> std::string
 {
-    return style == "nerd" && icon_font::bundled ? std::string( bundled ) : std::string();
+    return style == "nerd" && icon_font::bundled() ? std::string( bundled ) : std::string();
 }
 
 auto gauge_glyph( const gauge kind, const std::string &style ) -> std::string
@@ -228,7 +228,7 @@ auto gauge_glyph( const gauge kind, const std::string &style ) -> std::string
         if( style != "nerd" ) {
             return {};
         }
-        return icon_font::bundled ? std::string( bundled ) : std::string( mdi );
+        return icon_font::bundled() ? std::string( bundled ) : std::string( mdi );
     };
     switch( kind ) {
         case gauge::compass: {
@@ -275,7 +275,7 @@ auto icon_column( const std::string &style ) -> int
     if( style == "ascii" ) {
         return 0;
     }
-    return style == "nerd" && icon_font::bundled ? 3 : 2;
+    return style == "nerd" && icon_font::bundled() ? 3 : 2;
 }
 
 auto fuel_row( vehicle &veh, const itype_id &fuel, const std::string &icons )

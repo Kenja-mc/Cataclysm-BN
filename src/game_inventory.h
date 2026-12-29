@@ -9,7 +9,7 @@
 
 #include "action.h"
 #include "coordinates.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "item_handling_util.h"
 #include "pickup_token.h"
 

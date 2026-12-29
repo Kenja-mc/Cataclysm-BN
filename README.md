@@ -45,11 +45,11 @@ Find a way to stop the Cataclysm ... or become one of its strongest monsters.
 explains every change, [the screenshots](./docs/fork/feature-screenshots.md) show them, and
 [the changelog](./CHANGELOG-OVERHAUL.md) lists them by date.
 
-|                    Inventory                     |                    Crafting                     |
-| :----------------------------------------------: | :---------------------------------------------: |
-| ![](docs/fork/images/features/inventory.png)     | ![](docs/fork/images/features/crafting.png)     |
-|           Look around and tile selection          |                 The Enter menu                  |
-| ![](docs/fork/images/features/look.png)          | ![](docs/fork/images/features/enter-menu.png)   |
+|                  Inventory                   |                   Crafting                    |
+| :------------------------------------------: | :-------------------------------------------: |
+| ![](docs/fork/images/features/inventory.png) |  ![](docs/fork/images/features/crafting.png)  |
+|        Look around and tile selection        |                The Enter menu                 |
+|   ![](docs/fork/images/features/look.png)    | ![](docs/fork/images/features/enter-menu.png) |
 
 > Cataclysm: Bright Nights is itself a fork of Cataclysm: Dark Days Ahead.
 > [See how Bright Nights differs from its ancestor](https://docs.cataclysmbn.org/game/changelog/).
@@ -92,9 +92,9 @@ On Linux, the [installation guide](docs/fork/playing.md#building-from-source-on-
 terminal and tiles versions and installs `bno` / `bno-tiles` launchers. The upstream guides cover
 other platforms:
 
-- [building with cmake](docs/en/dev/guides/building/cmake.md)
-- [building with MSYS2](docs/en/dev/guides/building/msys.md)
-- [building with vcpkg](docs/en/dev/guides/building/vs_vcpkg.md)
+- [building with cmake](docs/en/dev/building/cmake.md)
+- [building with MSYS2](docs/en/dev/building/cmake.md#windows-environment-msys2)
+- [building with vcpkg](docs/en/dev/building/vs_vcpkg.md)
 
 ## Contributing
 

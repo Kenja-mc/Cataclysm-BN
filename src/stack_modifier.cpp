@@ -4,17 +4,17 @@
 #include <cstdint>
 #include <iterator>
 
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "item.h"
 #include "json.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "type_id_implement.h"
 
 namespace
 {
 
-generic_factory<stack_modifier> all_stack_modifiers( "stack modifiers" );
+generic_factory<stack_modifier> all_stack_modifiers( "stack modifiers", "stack_modifier" );
 
 }
 

@@ -15,7 +15,7 @@
 #include "character_id.h"
 #include "color.h"
 #include "cursesdef.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "type_id.h"
 
 // TODO: Redefine?
@@ -111,11 +111,11 @@ class faction : public faction_template
         std::string food_supply_text();
         nc_color food_supply_color();
 
-        auto relationship_flags_with( const faction_id &guy_id ) const
+        auto relationship_flags_with( const faction_id &other_id ) const
         -> const std::bitset<npc_factions::rel_types> *;
-        bool has_relationship( const faction_id &guy_id, npc_factions::relationship flag ) const;
-        void add_to_membership( const character_id &guy_id, const std::string &guy_name, bool known );
-        void remove_member( const character_id &guy_id );
+        bool has_relationship( const faction_id &other_id, npc_factions::relationship flag ) const;
+        void add_to_membership( const character_id &member_id, const std::string &member_name, bool known );
+        void remove_member( const character_id &member_id );
         auto member_count() const -> std::size_t;
         std::vector<int> opinion_of;
         bool validated = false;
