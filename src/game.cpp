@@ -17,6 +17,7 @@
 #include "avatar.h"
 #include "avatar_action.h"
 #include "avatar_functions.h"
+#include "sound_marker_pacing.h"
 #include "utils/batch_turns.h"
 #include "bionics.h"
 #include "game/bodypart.h"
@@ -234,7 +235,6 @@
 #include <span>
 #include <sstream>
 #include <string>
-#include <thread>
 #include <tuple>
 #include <type_traits>
 #include <unordered_map>
@@ -380,108 +380,6 @@ namespace
 auto drawn_sound_marker_signature = std::uint64_t{ 0 };
 auto drawn_sound_marker_signature_valid = false;
 
-constexpr auto marker_pacing_delay = std::chrono::milliseconds( 250 );
-constexpr int marker_pacing_max_pauses = 4;
-
-auto presented_markers = std::vector<sounds::footstep_marker>{};
-auto presented_markers_valid = false;
-auto presented_marker_paces_left = 0;
-auto marker_pacing_pending = false;
-auto pacing_activity = static_cast<const player_activity *>( nullptr );
-
-auto marker_pacing_tier( const int age ) -> int
-{
-    if( !get_option<bool>( "SOUND_MARKER_GLYPH_AGING" ) && is_draw_tiles_mode() ) {
-        return std::min( age, 1 );
-    }
-    return std::min( age, 2 );
-}
-
-auto marker_frame_has_age_transition( const std::vector<sounds::footstep_marker> &current ) -> bool
-{
-    if( !presented_markers_valid ) {
-        presented_markers = current;
-        presented_markers_valid = true;
-        presented_marker_paces_left = marker_pacing_max_pauses;
-        return false;
-    }
-    auto transitioned = false;
-    for( const auto &now : current ) {
-        const auto old = std::ranges::find_if( presented_markers,
-        [&now]( const sounds::footstep_marker & mark ) {
-            return mark.pos == now.pos;
-        } );
-        if( old != presented_markers.end() &&
-            marker_pacing_tier( now.age ) > marker_pacing_tier( old->age ) ) {
-            transitioned = true;
-            break;
-        }
-    }
-    if( !transitioned ) {
-        for( const auto &old : presented_markers ) {
-            const auto now = std::ranges::find_if( current,
-            [&old]( const sounds::footstep_marker & mark ) {
-                return mark.pos == old.pos;
-            } );
-            if( now == current.end() && !g->u.sees( old.pos ) ) {
-                transitioned = true;
-                break;
-            }
-        }
-    }
-    presented_markers = current;
-    if( !transitioned || presented_marker_paces_left <= 0 ) {
-        return false;
-    }
-    --presented_marker_paces_left;
-    return true;
-}
-
-auto pace_presented_marker_frame() -> void
-{
-    if( !get_option<bool>( "SOUND_MARKER_PACING" ) ) {
-        return;
-    }
-    const auto current = sounds::get_footstep_markers();
-    if( !( g->u.activity && *g->u.activity ) ) {
-        presented_markers = current;
-        presented_markers_valid = true;
-        presented_marker_paces_left = marker_pacing_max_pauses;
-        pacing_activity = nullptr;
-        return;
-    }
-    const auto *activity = g->u.activity.get();
-    if( activity != pacing_activity ) {
-        pacing_activity = activity;
-        presented_marker_paces_left = marker_pacing_max_pauses;
-    }
-    if( !marker_frame_has_age_transition( current ) ) {
-        return;
-    }
-    if( g->u.in_skip_state ) {
-        std::this_thread::sleep_for( marker_pacing_delay );
-    } else {
-        marker_pacing_pending = true;
-    }
-}
-
-auto flush_marker_pacing() -> void
-{
-    if( !marker_pacing_pending ) {
-        return;
-    }
-    marker_pacing_pending = false;
-    std::this_thread::sleep_for( marker_pacing_delay );
-}
-
-auto reset_marker_pacing() -> void
-{
-    presented_markers_valid = false;
-    presented_marker_paces_left = 0;
-    marker_pacing_pending = false;
-    pacing_activity = nullptr;
-}
-
 }
 
 static const activity_id ACT_OPERATION( "ACT_OPERATION" );
@@ -489,7 +387,6 @@ static const activity_id ACT_AUTODRIVE( "ACT_AUTODRIVE" );
 static const activity_id ACT_CRAFT( "ACT_CRAFT" );
 static const activity_id ACT_VEHICLE_DECONSTRUCTION( "ACT_VEHICLE_DECONSTRUCTION" );
 static const activity_id ACT_VEHICLE_REPAIR( "ACT_VEHICLE_REPAIR" );
-
 
 static const skill_id skill_melee( "melee" );
 static const skill_id skill_dodge( "dodge" );
@@ -2163,7 +2060,6 @@ bool game::cleanup_at_end()
     cleanup_arenas();
     DynamicDataLoader::get_instance().unload_data();
 
-
 #if defined(__ANDROID__)
     quick_shortcuts_map.clear();
 #endif
@@ -3587,9 +3483,7 @@ auto game::handle_wait_activity_redraw( const bool force ) -> void
         wait_popup.reset();
         first_redraw_since_waiting_started = true;
         drawn_sound_marker_signature_valid = false;
-        presented_markers_valid = false;
-        presented_marker_paces_left = 0;
-        pacing_activity = nullptr;
+        forget_presented_markers();
     }
 }
 
@@ -4166,104 +4060,6 @@ tripoint_rel_omt game::mouse_edge_scrolling_overmap( input_context &ctxt )
     last_mouse_edge_scroll_vector_terrain = tripoint_rel_ms::zero();
     return ret.first;
 }
-
-auto game::cursor_pan_view( input_context &ctxt ) -> bool
-{
-    if( !get_option<bool>( "CURSOR_PANNING" ) ) {
-        return false;
-    }
-    const auto edge_scroll = get_option<int>( "EDGE_SCROLL" );
-    if( edge_scroll < 0 ) {
-        last_cursor_pan_direction = tripoint_rel_ms::zero();
-        return false;
-    }
-    const auto &event = ctxt.get_raw_input();
-    if( event.type == input_event_t::mouse ) {
-#if defined(TILES)
-        const auto dim = get_window_dimensions( w_terrain );
-        const auto win_min = dim.window_pos_pixel;
-        const auto win_size = dim.window_size_pixel;
-        const auto win_max = win_min + win_size;
-        if( event.mouse_pos.x < win_min.x || event.mouse_pos.x >= win_max.x ||
-            event.mouse_pos.y < win_min.y || event.mouse_pos.y >= win_max.y ) {
-            last_cursor_pan_direction = tripoint_rel_ms::zero();
-            return false;
-        }
-        const auto ppc_x = win_size.x / std::max( 1, dim.window_size_cell.x );
-        const auto ppc_y = win_size.y / std::max( 1, dim.window_size_cell.y );
-        const auto thr = point(
-                             ( dim.window_size_cell.x / 100 + 1 ) * ppc_x,
-                             ( dim.window_size_cell.y / 100 + 1 ) * ppc_y );
-        const auto rel_x = event.mouse_pos.x - win_min.x;
-        const auto rel_y = event.mouse_pos.y - win_min.y;
-        auto delta = tripoint_rel_ms::zero();
-        if( rel_x <= thr.x ) {
-            delta.x() -= 1;
-        } else if( rel_x >= win_size.x - thr.x ) {
-            delta.x() += 1;
-        }
-        if( rel_y <= thr.y ) {
-            delta.y() -= 1;
-        } else if( rel_y >= win_size.y - thr.y ) {
-            delta.y() += 1;
-        }
-#else
-        const auto win_left = getbegx( w_terrain );
-        const auto win_top = getbegy( w_terrain );
-        const auto win_w = getmaxx( w_terrain );
-        const auto win_h = getmaxy( w_terrain );
-        if( event.mouse_pos.x < win_left || event.mouse_pos.x >= win_left + win_w ||
-            event.mouse_pos.y < win_top || event.mouse_pos.y >= win_top + win_h ) {
-            last_cursor_pan_direction = tripoint_rel_ms::zero();
-            return false;
-        }
-        const auto rel_x = event.mouse_pos.x - win_left;
-        const auto rel_y = event.mouse_pos.y - win_top;
-        const auto thr = point( win_w / 100 + 1, win_h / 100 + 1 );
-        auto delta = tripoint_rel_ms::zero();
-        if( rel_x <= thr.x ) {
-            delta.x() -= 1;
-        } else if( rel_x >= win_w - 1 - thr.x ) {
-            delta.x() += 1;
-        }
-        if( rel_y <= thr.y ) {
-            delta.y() -= 1;
-        } else if( rel_y >= win_h - 1 - thr.y ) {
-            delta.y() += 1;
-        }
-#endif
-        last_cursor_pan_direction = delta;
-    } else if( event.type != input_event_t::timeout ) {
-        return false;
-    }
-    if( last_cursor_pan_direction == tripoint_rel_ms::zero() ) {
-        return false;
-    }
-    const auto now = std::chrono::steady_clock::now();
-    if( now < last_cursor_pan + std::chrono::milliseconds( edge_scroll ) ) {
-        return false;
-    }
-    last_cursor_pan = now;
-    u.view_offset += last_cursor_pan_direction;
-    ter_view_p = u.bub_pos() + u.view_offset;
-    invalidate_main_ui_adaptor();
-    return true;
-}
-
-auto game::cursor_pan_recenter() -> void
-{
-    if( !get_option<bool>( "CURSOR_PANNING" ) || get_option<int>( "EDGE_SCROLL" ) < 0 ) {
-        return;
-    }
-    if( u.view_offset.x() != driving_view_offset.x || u.view_offset.y() != driving_view_offset.y ) {
-        u.view_offset.x() = driving_view_offset.x;
-        u.view_offset.y() = driving_view_offset.y;
-        ter_view_p = u.bub_pos() + u.view_offset;
-        invalidate_main_ui_adaptor();
-    }
-    last_cursor_pan_direction = tripoint_rel_ms::zero();
-}
-
 
 input_context get_default_mode_input_context()
 {
@@ -9389,7 +9185,6 @@ bool game::npc_menu( npc &who, const bool &force )
                                     "While mounted, you and allies move normally but much faster than on foot." );
                     break;
 
-
                 case tut_guard:
                     info_title = _( "Guard Duty" );
                     info_text = _(
@@ -9783,7 +9578,6 @@ void game::pickup()
     }
     pickup( *examp_ );
 }
-
 
 void game::pickup( const tripoint_bub_ms &p )
 {
@@ -13934,7 +13728,6 @@ bool game::prompt_dangerous_tile( const tripoint_bub_ms &dest_loc,
         }
     }
 
-
     add_msg( m_warning, _( "Your %s refuses to move over that ledge!" ),
              u.mounted_creature->get_name() );
     return false;
@@ -15563,7 +15356,6 @@ void game::fling_creature( Creature *c, const units::angle &dir, float flvel, bo
                 pt.y() = prev_point.y();
             }
         }
-
 
         if( monster *const mon_ptr = critter_at<monster>( pt ) ) {
             monster &critter = *mon_ptr;

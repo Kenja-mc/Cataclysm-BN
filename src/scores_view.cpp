@@ -1,0 +1,254 @@
+#include "scores_view.h"
+
+#include "scores_ui.h"
+#include <cassert>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+#include "catacharset.h"
+#include "event/achievement.h"
+#include "color.h"
+#include "cursesdef.h"
+#include "event/event_statistics.h"
+#include "input.h"
+#include "event/kill_tracker.h"
+#include "options.h"
+#include "output.h"
+#include "event/stats_tracker.h"
+#include "math/point.h"
+#include "scrollbar_input.h"
+#include "translations.h"
+#include "ui.h"
+#include "ui_manager.h"
+#include "world_hub.h"
+
+namespace
+{
+
+auto tab_positions( const catacurses::window &w, const std::vector<std::string> &tab_texts,
+                    size_t current_tab ) -> std::vector<int>
+{
+    constexpr auto tab_step = 3;
+    const auto max_tab_width = getmaxx( w );
+
+    auto total_used_width = 0;
+    auto current = 0;
+    for( size_t i = 0; i < tab_texts.size(); ++i ) {
+        total_used_width += utf8_width( tab_texts[i] ) + tab_step;
+        if( i == current_tab ) {
+            current = total_used_width;
+        }
+    }
+    auto start = 0;
+    calcStartPos( start, current, max_tab_width, total_used_width );
+
+    auto start_i = size_t{ 0 };
+    if( start != 0 ) {
+        current = 0;
+        for( size_t i = 0; i < tab_texts.size(); ++i ) {
+            current += utf8_width( tab_texts[i] ) + tab_step;
+            if( current >= start ) {
+                start_i = i + 1;
+                break;
+            }
+        }
+    }
+
+    std::vector<int> xs( tab_texts.size(), -1 );
+    auto x = 2;
+    for( size_t i = start_i; i < tab_texts.size(); ++i ) {
+        const auto newx = x + utf8_width( tab_texts[i] ) + tab_step;
+        if( newx <= max_tab_width ) {
+            xs[i] = x;
+        }
+        x = newx;
+    }
+    return xs;
+}
+
+}
+
+auto register_modern_mouse( input_context &ctxt ) -> void
+{
+    ctxt.register_action( "COORDINATE" );
+    ctxt.register_action( "MOUSE_MOVE" );
+    ctxt.register_action( "SELECT" );
+    ctxt.register_action( "SCROLL_UP" );
+    ctxt.register_action( "SCROLL_DOWN" );
+}
+
+auto handle_text_view_mouse( scrolling_text_view &view, const input_context &ctxt,
+                             const catacurses::window &w_view ) -> bool
+{
+    const auto mouse = ctxt.get_coordinates( w_view );
+    if( !mouse ) {
+        return false;
+    }
+    const auto cell = mouse->xy().raw() + point( getmaxx( w_view ), getmaxy( w_view ) ) / 2;
+    const auto hit = scrollbar_input::click( {
+        .offset = point( 0, 0 ),
+        .viewport_size = getmaxy( w_view ),
+        .content_size = view.num_lines(),
+        .viewport_pos = view.offset(),
+        .scroll_to_last = false,
+    }, cell );
+    if( !hit ) {
+        return false;
+    }
+    view.scroll_to( hit->viewport_pos );
+    return true;
+}
+
+auto scores_view::tab_texts() const -> std::vector<std::string>
+{
+    std::vector<std::string> texts;
+    texts.reserve( tabs.size() );
+    for( const auto &tab_pair : tabs ) {
+        texts.push_back( tab_pair.second );
+    }
+    return texts;
+}
+
+void scores_view::prepare_view( const catacurses::window &w )
+{
+    const bool wide = getmaxx( w ) >= 60;
+    const int height = getmaxy( w ) - ( wide ? 4 : 3 );
+    const int width = getmaxx( w ) - 1;
+    const point origin( getbegx( w ), getbegy( w ) + ( wide ? 3 : 2 ) );
+    if( !w_view || getmaxy( w_view ) != height || getmaxx( w_view ) != width ||
+        getbegx( w_view ) != origin.x || getbegy( w_view ) != origin.y ) {
+        w_view = catacurses::newwin( height, width, origin );
+        new_tab = true;
+    }
+}
+
+void scores_view::draw( const catacurses::window &w )
+{
+    prepare_view( w );
+    if( new_tab ) {
+        switch( tab ) {
+            case tab_mode::achievements:
+                view.set_text( get_achievements_text( achievements_ ) );
+                break;
+            case tab_mode::scores:
+                view.set_text( get_scores_text( stats_ ) );
+                break;
+            case tab_mode::kills:
+                view.set_text( kills_.get_kills_text() );
+                break;
+            case tab_mode::num_tabs:
+                assert( false );
+                break;
+        }
+        new_tab = false;
+    }
+
+    werase( w );
+    if( getmaxx( w ) >= 60 ) {
+        draw_tabs( w, tabs, tab );
+        draw_border_below_tabs( w );
+    } else {
+        auto labels = std::vector<std::string>();
+        for( const auto &pair : tabs ) {
+            labels.push_back( pair.second );
+        }
+        draw_narrow_tabs( w, labels, static_cast<size_t>( tab ) );
+    }
+    wnoutrefresh( w );
+
+    view.draw( c_white );
+}
+
+auto scores_view::handle( std::string action, input_context &ctxt, const catacurses::window &w,
+                          bool modern ) -> bool
+{
+    const auto event = ctxt.get_raw_input();
+    if( modern && event.type == input_event_t::mouse && action == "SELECT" ) {
+        if( const auto mouse = ctxt.get_coordinates( w ) ) {
+            const auto cell = mouse->xy().raw() + point( getmaxx( w ), getmaxy( w ) ) / 2;
+            if( cell.y >= 0 && cell.y <= 1 ) {
+                const auto texts = tab_texts();
+                const auto xs = tab_positions( w, texts, static_cast<size_t>( tab ) );
+                for( size_t i = 0; i < tabs.size(); ++i ) {
+                    if( xs[i] >= 0 && cell.x >= xs[i] &&
+                        cell.x < xs[i] + utf8_width( texts[i] ) + 3 ) {
+                        tab = tabs[i].first;
+                        new_tab = true;
+                        break;
+                    }
+                }
+                return false;
+            }
+            handle_text_view_mouse( view, ctxt, w_view );
+        }
+        return false;
+    }
+    if( action == "NEXT_TAB" ) {
+        action = "RIGHT";
+    } else if( action == "PREV_TAB" ) {
+        action = "LEFT";
+    }
+    if( action == "RIGHT" ) {
+        tab = static_cast<tab_mode>( static_cast<int>( tab ) + 1 );
+        if( tab >= tab_mode::num_tabs ) {
+            tab = tab_mode::first_tab;
+        }
+        new_tab = true;
+    } else if( action == "LEFT" ) {
+        tab = static_cast<tab_mode>( static_cast<int>( tab ) - 1 );
+        if( tab < tab_mode::first_tab ) {
+            tab = static_cast<tab_mode>( static_cast<int>( tab_mode::num_tabs ) - 1 );
+        }
+        new_tab = true;
+    } else if( action == "DOWN" ) {
+        view.scroll_down();
+    } else if( action == "UP" ) {
+        view.scroll_up();
+    } else if( action == "SCROLL_DOWN" ) {
+        view.scroll_to( view.offset() + wheel_text_lines );
+    } else if( action == "SCROLL_UP" ) {
+        view.scroll_to( view.offset() - wheel_text_lines );
+    } else if( action == "PAGE_DOWN" ) {
+        view.page_down();
+    } else if( action == "PAGE_UP" ) {
+        view.page_up();
+    } else if( action == "CONFIRM" || action == "QUIT" ) {
+        return true;
+    }
+    return false;
+}
+
+namespace
+{
+
+class scores_panel : public world_hub::panel
+{
+    public:
+        scores_panel( const achievements_tracker &achievements, stats_tracker &stats,
+                      const kill_tracker &kills )
+            : view( achievements, stats, kills ) {}
+
+        auto name() const -> std::string override {
+            return _( "Scores" );
+        }
+        void draw( const catacurses::window &body, input_context & ) override {
+            view.draw( body );
+        }
+        void handle( const std::string &action, input_context &ctxt,
+                     const catacurses::window &body, world_hub::host & ) override {
+            view.handle( action, ctxt, body,
+                         get_option<std::string>( "CONTROL_SCHEME" ) == "modern" );
+        }
+
+    private:
+        scores_view view;
+};
+
+}
+
+auto world_hub::scores_screen( const achievements_tracker &achievements, stats_tracker &stats,
+                               const kill_tracker &kills ) -> panel_ptr
+{
+    return std::make_unique<scores_panel>( achievements, stats, kills );
+}
