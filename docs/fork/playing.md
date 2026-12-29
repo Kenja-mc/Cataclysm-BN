@@ -229,13 +229,16 @@ Long-form write-ups should follow
   spends no time; empty aimed ground opens normal gun aiming directly. `F` forces a melee attack;
   fire mode lives in Enter → Combat. Enter groups all actions (Info for character/status screens).
   Ctrl+X opens wait/rest; Shift+X opens the walk/run/crouch/prone menu,
-  with F2/F3/F4 unbound.
+  and `R` turns running on or off. `.` waits a turn like `x`, `N` sleeps, `l` lists items and
+  creatures nearby, `k` opens the character sheet, `o` closes a door, `j` jumps a gap, `V` takes or
+  leaves a vehicle's controls and F5 quicksaves.
 - **Inventory:** `i`, then select an item for Wield/Wear/Eat/Use/Read and other context actions.
-  `v` uses an item from the map by its kind. F5 crafts even when inventory is empty; Tab or `I`
+  `v` uses an item from the map by its kind. `b` opens crafting from the map and F5 opens it from
+  the inventory, even an empty one; Tab or `I`
   opens advanced inventory, and Shift+Tab switches category selection. The advanced-inventory
   footer hint is clickable. `g` picks up a lone item underfoot, or opens the picker for a pile;
-  `G` takes everything on the tile beside you, and Ctrl+G lists everything nearby. Drop lives in
-  the inventory. In the picker, `g`, Enter or Space confirms and Escape cancels. Quick stack and
+  `G` takes everything on the tile beside you, and Ctrl+G lists everything nearby. `u` puts items
+  down. In the picker, `g`, Enter or Space confirms and Escape cancels. Quick stack and
   sort pile remain in Enter.
 - **Select and interact:** right click or Shift+WASD/QEZC selects a tile without spending time.
   Space acts on that selection. Without a selection, it lists nearby actions with directions
@@ -291,7 +294,7 @@ Long-form write-ups should follow
   readable labels and complete glyphs with the bundled typeface.
 - **Targeting:** gun aiming starts on the reachable hostile and warns about allies in the line of
   fire; check loudness. Map target cycling is selection, not an attack.
-- **Crafting:** `i`, then F5; opens on recent recipes, "Missing: …", part producer hints (`p`).
+- **Crafting:** `b`; opens on recent recipes, "Missing: …", part producer hints (`p`).
 - **Look:** ASCII art, colors, map glyphs, box behavior.
 - **Sound:** fade-in markers and music/ambience with the Otopack soundpack selected, plus the
   Monster ambience switch and its volume row.

@@ -4,6 +4,21 @@ Changes this fork makes on top of [Cataclysm: Bright Nights](https://github.com/
 `OVERHAUL.md` explains each feature in detail; `docs/fork/visual-changes.md` shows them.
 Upstream's own changes are in `docs/en/game/changelog`.
 
+## 2026-12-29
+
+### Added
+
+- More Modern keys, all on keys that did nothing before. Nothing you already use has moved:
+  - `.` waits a turn, `R` turns running on or off, `j` jumps a gap and `o` closes a door.
+  - `b` crafts, `u` puts items down, `l` lists what is nearby and `k` opens the character sheet.
+  - `V` takes or opens a vehicle's controls, `N` sleeps and F5 quicksaves.
+  - Classic's symbol keys, such as `&` and `*`, also work in Modern where the key was free.
+
+### Changed
+
+- The message log combines messages that repeat in turn, such as two alternating warnings, into
+  one line each with a count.
+
 ## 2026-12-28
 
 ### Changed

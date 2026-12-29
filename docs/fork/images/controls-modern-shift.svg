@@ -13,24 +13,36 @@
 <rect x="176" y="84" width="71" height="93" rx="6" fill="#b7791f" fill-opacity="0.12" stroke="#b7791f" stroke-width="1.8"/>
 <text x="184" y="105" font-size="16.0" font-weight="700" fill="#1a202c">@</text>
 <text x="184" y="128.0" font-size="11.0" font-weight="600" fill="#b7791f">character</text>
-<rect x="252" y="84" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="260" y="105" font-size="16.0" font-weight="700" fill="#4a5568">#</text>
-<rect x="328" y="84" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="336" y="105" font-size="16.0" font-weight="700" fill="#4a5568">$</text>
-<rect x="404" y="84" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="412" y="105" font-size="16.0" font-weight="700" fill="#4a5568">%</text>
-<rect x="480" y="84" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="488" y="105" font-size="16.0" font-weight="700" fill="#4a5568">^</text>
-<rect x="556" y="84" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="564" y="105" font-size="16.0" font-weight="700" fill="#4a5568">&amp;</text>
-<rect x="632" y="84" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="640" y="105" font-size="16.0" font-weight="700" fill="#4a5568">*</text>
-<rect x="708" y="84" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="716" y="105" font-size="16.0" font-weight="700" fill="#4a5568">(</text>
-<rect x="784" y="84" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="792" y="105" font-size="16.0" font-weight="700" fill="#4a5568">)</text>
-<rect x="860" y="84" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="868" y="105" font-size="16.0" font-weight="700" fill="#4a5568">_</text>
+<rect x="252" y="84" width="71" height="93" rx="6" fill="#b7791f" fill-opacity="0.12" stroke="#b7791f" stroke-width="1.8"/>
+<text x="260" y="105" font-size="16.0" font-weight="700" fill="#1a202c">#</text>
+<text x="260" y="128.0" font-size="12.5" font-weight="600" fill="#b7791f">factions</text>
+<rect x="328" y="84" width="71" height="93" rx="6" fill="#2b6cb0" fill-opacity="0.12" stroke="#2b6cb0" stroke-width="1.8"/>
+<text x="336" y="105" font-size="16.0" font-weight="700" fill="#1a202c">$</text>
+<text x="336" y="128.0" font-size="13.0" font-weight="600" fill="#2b6cb0">sleep</text>
+<rect x="404" y="84" width="71" height="93" rx="6" fill="#2f855a" fill-opacity="0.12" stroke="#2f855a" stroke-width="1.8"/>
+<text x="412" y="105" font-size="16.0" font-weight="700" fill="#1a202c">%</text>
+<text x="412" y="128.0" font-size="13.0" font-weight="600" fill="#2f855a">item</text>
+<text x="412" y="144.0" font-size="13.0" font-weight="600" fill="#2f855a">actions</text>
+<rect x="480" y="84" width="71" height="93" rx="6" fill="#2b6cb0" fill-opacity="0.12" stroke="#2b6cb0" stroke-width="1.8"/>
+<text x="488" y="105" font-size="16.0" font-weight="700" fill="#1a202c">^</text>
+<text x="488" y="128.0" font-size="13.0" font-weight="600" fill="#2b6cb0">drive</text>
+<rect x="556" y="84" width="71" height="93" rx="6" fill="#2f855a" fill-opacity="0.12" stroke="#2f855a" stroke-width="1.8"/>
+<text x="564" y="105" font-size="16.0" font-weight="700" fill="#1a202c">&amp;</text>
+<text x="564" y="128.0" font-size="13.0" font-weight="600" fill="#2f855a">craft</text>
+<rect x="632" y="84" width="71" height="93" rx="6" fill="#2f855a" fill-opacity="0.12" stroke="#2f855a" stroke-width="1.8"/>
+<text x="640" y="105" font-size="16.0" font-weight="700" fill="#1a202c">*</text>
+<text x="640" y="128.0" font-size="13.0" font-weight="600" fill="#2f855a">build</text>
+<rect x="708" y="84" width="71" height="93" rx="6" fill="#2f855a" fill-opacity="0.12" stroke="#2f855a" stroke-width="1.8"/>
+<text x="716" y="105" font-size="16.0" font-weight="700" fill="#1a202c">(</text>
+<text x="716" y="128.0" font-size="13.0" font-weight="600" fill="#2f855a">take</text>
+<text x="716" y="144.0" font-size="13.0" font-weight="600" fill="#2f855a">apart</text>
+<rect x="784" y="84" width="71" height="93" rx="6" fill="#b7791f" fill-opacity="0.12" stroke="#b7791f" stroke-width="1.8"/>
+<text x="792" y="105" font-size="16.0" font-weight="700" fill="#1a202c">)</text>
+<text x="792" y="128.0" font-size="13.0" font-weight="600" fill="#b7791f">scores</text>
+<rect x="860" y="84" width="71" height="93" rx="6" fill="#c53030" fill-opacity="0.12" stroke="#c53030" stroke-width="1.8"/>
+<text x="868" y="105" font-size="16.0" font-weight="700" fill="#1a202c">_</text>
+<text x="868" y="128.0" font-size="13.0" font-weight="600" fill="#c53030">martial</text>
+<text x="868" y="144.0" font-size="13.0" font-weight="600" fill="#c53030">arts</text>
 <rect x="936" y="84" width="71" height="93" rx="6" fill="#6b46c1" fill-opacity="0.12" stroke="#6b46c1" stroke-width="1.8"/>
 <text x="944" y="105" font-size="16.0" font-weight="700" fill="#1a202c">+</text>
 <text x="944" y="128.0" font-size="13.0" font-weight="600" fill="#6b46c1">zoom in</text>
@@ -48,14 +60,17 @@
 <rect x="290.0" y="182" width="71" height="93" rx="6" fill="#6b46c1" fill-opacity="0.12" stroke="#6b46c1" stroke-width="1.8"/>
 <text x="298.0" y="203" font-size="16.0" font-weight="700" fill="#1a202c">E</text>
 <text x="298.0" y="226.0" font-size="11.0" font-weight="600" fill="#6b46c1">select NE</text>
-<rect x="366.0" y="182" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="374.0" y="203" font-size="16.0" font-weight="700" fill="#4a5568">R</text>
+<rect x="366.0" y="182" width="71" height="93" rx="6" fill="#2b6cb0" fill-opacity="0.12" stroke="#2b6cb0" stroke-width="1.8"/>
+<text x="374.0" y="203" font-size="16.0" font-weight="700" fill="#1a202c">R</text>
+<text x="374.0" y="226.0" font-size="13.0" font-weight="600" fill="#2b6cb0">run on</text>
+<text x="374.0" y="242.0" font-size="13.0" font-weight="600" fill="#2b6cb0">/ off</text>
 <rect x="442.0" y="182" width="71" height="93" rx="6" fill="#2b6cb0" fill-opacity="0.12" stroke="#2b6cb0" stroke-width="1.8"/>
 <text x="450.0" y="203" font-size="16.0" font-weight="700" fill="#1a202c">T</text>
 <text x="450.0" y="226.0" font-size="13.0" font-weight="600" fill="#2b6cb0">auto</text>
 <text x="450.0" y="242.0" font-size="13.0" font-weight="600" fill="#2b6cb0">travel</text>
-<rect x="518.0" y="182" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="526.0" y="203" font-size="16.0" font-weight="700" fill="#4a5568">Y</text>
+<rect x="518.0" y="182" width="71" height="93" rx="6" fill="#4a5568" fill-opacity="0.12" stroke="#4a5568" stroke-width="1.8"/>
+<text x="526.0" y="203" font-size="16.0" font-weight="700" fill="#1a202c">Y</text>
+<text x="526.0" y="226.0" font-size="13.0" font-weight="600" fill="#4a5568">zones</text>
 <rect x="594.0" y="182" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
 <text x="602.0" y="203" font-size="16.0" font-weight="700" fill="#4a5568">U</text>
 <rect x="670.0" y="182" width="71" height="93" rx="6" fill="#2f855a" fill-opacity="0.12" stroke="#2f855a" stroke-width="1.8"/>
@@ -72,8 +87,9 @@
 <text x="906.0" y="203" font-size="16.0" font-weight="700" fill="#4a5568">{</text>
 <rect x="974.0" y="182" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
 <text x="982.0" y="203" font-size="16.0" font-weight="700" fill="#4a5568">}</text>
-<rect x="1050.0" y="182" width="109.0" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="1058.0" y="203" font-size="16.0" font-weight="700" fill="#4a5568">|</text>
+<rect x="1050.0" y="182" width="109.0" height="93" rx="6" fill="#2b6cb0" fill-opacity="0.12" stroke="#2b6cb0" stroke-width="1.8"/>
+<text x="1058.0" y="203" font-size="16.0" font-weight="700" fill="#1a202c">|</text>
+<text x="1058.0" y="226.0" font-size="13.0" font-weight="600" fill="#2b6cb0">wait / rest</text>
 <rect x="24" y="280" width="128.0" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
 <text x="32" y="301" font-size="16.0" font-weight="700" fill="#4a5568">Caps Lock</text>
 <rect x="157.0" y="280" width="71" height="93" rx="6" fill="#6b46c1" fill-opacity="0.12" stroke="#6b46c1" stroke-width="1.8"/>
@@ -103,10 +119,14 @@
 <text x="697.0" y="301" font-size="16.0" font-weight="700" fill="#4a5568">K</text>
 <rect x="765.0" y="280" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
 <text x="773.0" y="301" font-size="16.0" font-weight="700" fill="#4a5568">L</text>
-<rect x="841.0" y="280" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="849.0" y="301" font-size="16.0" font-weight="700" fill="#4a5568">:</text>
-<rect x="917.0" y="280" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="925.0" y="301" font-size="16.0" font-weight="700" fill="#4a5568">"</text>
+<rect x="841.0" y="280" width="71" height="93" rx="6" fill="#6b46c1" fill-opacity="0.12" stroke="#6b46c1" stroke-width="1.8"/>
+<text x="849.0" y="301" font-size="16.0" font-weight="700" fill="#1a202c">:</text>
+<text x="849.0" y="324.0" font-size="13.0" font-weight="600" fill="#6b46c1">center</text>
+<text x="849.0" y="340.0" font-size="13.0" font-weight="600" fill="#6b46c1">view</text>
+<rect x="917.0" y="280" width="71" height="93" rx="6" fill="#2b6cb0" fill-opacity="0.12" stroke="#2b6cb0" stroke-width="1.8"/>
+<text x="925.0" y="301" font-size="16.0" font-weight="700" fill="#1a202c">"</text>
+<text x="925.0" y="324.0" font-size="13.0" font-weight="600" fill="#2b6cb0">stance</text>
+<text x="925.0" y="340.0" font-size="13.0" font-weight="600" fill="#2b6cb0">menu</text>
 <rect x="993.0" y="280" width="166.0" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
 <text x="1001.0" y="301" font-size="16.0" font-weight="700" fill="#4a5568">Enter</text>
 <rect x="24" y="378" width="166.0" height="93" rx="6" fill="#1a202c"/>
@@ -122,13 +142,15 @@
 <rect x="347.0" y="378" width="71" height="93" rx="6" fill="#6b46c1" fill-opacity="0.12" stroke="#6b46c1" stroke-width="1.8"/>
 <text x="355.0" y="399" font-size="16.0" font-weight="700" fill="#1a202c">C</text>
 <text x="355.0" y="422.0" font-size="11.0" font-weight="600" fill="#6b46c1">select SE</text>
-<rect x="423.0" y="378" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="431.0" y="399" font-size="16.0" font-weight="700" fill="#4a5568">V</text>
+<rect x="423.0" y="378" width="71" height="93" rx="6" fill="#2b6cb0" fill-opacity="0.12" stroke="#2b6cb0" stroke-width="1.8"/>
+<text x="431.0" y="399" font-size="16.0" font-weight="700" fill="#1a202c">V</text>
+<text x="431.0" y="422.0" font-size="13.0" font-weight="600" fill="#2b6cb0">drive</text>
 <rect x="499.0" y="378" width="71" height="93" rx="6" fill="#2f855a" fill-opacity="0.12" stroke="#2f855a" stroke-width="1.8"/>
 <text x="507.0" y="399" font-size="16.0" font-weight="700" fill="#1a202c">B</text>
 <text x="507.0" y="422.0" font-size="13.0" font-weight="600" fill="#2f855a">butcher</text>
-<rect x="575.0" y="378" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
-<text x="583.0" y="399" font-size="16.0" font-weight="700" fill="#4a5568">N</text>
+<rect x="575.0" y="378" width="71" height="93" rx="6" fill="#2b6cb0" fill-opacity="0.12" stroke="#2b6cb0" stroke-width="1.8"/>
+<text x="583.0" y="399" font-size="16.0" font-weight="700" fill="#1a202c">N</text>
+<text x="583.0" y="422.0" font-size="13.0" font-weight="600" fill="#2b6cb0">sleep</text>
 <rect x="651.0" y="378" width="71" height="93" rx="6" fill="#6b46c1" fill-opacity="0.12" stroke="#6b46c1" stroke-width="1.8"/>
 <text x="659.0" y="399" font-size="16.0" font-weight="700" fill="#1a202c">M</text>
 <text x="659.0" y="422.0" font-size="13.0" font-weight="600" fill="#6b46c1">World</text>

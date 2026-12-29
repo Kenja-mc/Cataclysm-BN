@@ -23,7 +23,7 @@ KEY_ROWS = (
     ("move diagonally", ("LEFTUP", "RIGHTUP", "LEFTDOWN", "RIGHTDOWN")),
     ("physical peek (normal 200-move cost)", ("PEEK_N", "PEEK_W", "PEEK_S", "PEEK_E")),
     ("next / previous visible hostile", ("NEXT_TARGET", "PREV_TARGET")),
-    ("movement mode menu: run, walk, crouch, prone", ("open_movement",)),
+    ("run on or off / movement mode menu: run, walk, crouch, prone", ("toggle_run", "open_movement")),
     ("attack aimed tile / force melee / reload / throw",
      ("fire", "force_melee", "reload_item", "throw")),
     ("bionics", ("bionics",)),
@@ -33,33 +33,39 @@ KEY_ROWS = (
      ("pickup", "quick_pickup", "pickup_all")),
     ("inventory / use item by kind / advanced inventory",
      ("inventory", "use_contextual", "advinv")),
-    ("craft (also works with empty inventory)", ("CRAFT",)),
+    ("craft / put items down / list everything nearby", ("craft", "drop", "listitems")),
+    ("close a door / jump a gap / drive or leave a vehicle", ("close", "jump", "control_vehicle")),
     ("character sheet / message log / butcher", ("player_data", "messages", "butcher")),
     ("all action groups; Info contains character/status screens", ("action_menu",)),
     ("search controls, creatures, tiles and items (see below)", ("search_action",)),
     ("hotbar slots 1-6 / assign a slot", ("hotbar_1", "hotbar_2", "hotbar_3", "hotbar_4",
                                           "hotbar_5", "hotbar_6", "hotbar_assign")),
-    ("wait one turn / wait or rest a while", ("pause", "wait")),
+    ("wait one turn / wait or rest a while / sleep", ("pause", "wait", "sleep")),
     ("map / auto-explore", ("map", "auto_explore")),
 )
 
 FAMILIES = (
     ("Moving", "#2b6cb0", (
         "UP", "LEFT", "DOWN", "RIGHT", "LEFTUP", "RIGHTUP", "LEFTDOWN", "RIGHTDOWN", "pause",
-        "wait", "open_movement", "LEVEL_UP", "LEVEL_DOWN", "auto_explore", "auto_travel_mode")),
+        "wait", "sleep", "open_movement", "toggle_run", "jump", "LEVEL_UP", "LEVEL_DOWN",
+        "auto_explore", "auto_travel_mode", "control_vehicle")),
     ("Looking and selecting", "#6b46c1", (
         "shift_n", "shift_w", "shift_s", "shift_e", "shift_nw", "shift_ne", "shift_sw", "shift_se",
         "PEEK_N", "PEEK_W", "PEEK_S", "PEEK_E", "PEEK_NW", "PEEK_NE", "PEEK_SW", "PEEK_SE",
-        "NEXT_TARGET", "PREV_TARGET", "zoom_in", "zoom_out", "map", "world_hub")),
+        "NEXT_TARGET", "PREV_TARGET", "listitems", "look", "center", "zoom_in", "zoom_out", "map",
+        "world_hub")),
     ("Items and interaction", "#2f855a", (
-        "examine", "toggle_curtain", "inventory", "advinv", "use_contextual", "pickup",
-        "quick_pickup", "pickup_all", "reload_item", "throw", "butcher", "horn",
+        "examine", "close", "toggle_curtain", "inventory", "advinv", "use_contextual", "pickup",
+        "quick_pickup", "pickup_all", "drop", "haul", "craft", "disassemble", "construct",
+        "item_action_menu", "reload_item", "throw", "butcher", "horn",
         "hotbar_1", "hotbar_2", "hotbar_3", "hotbar_4", "hotbar_5", "hotbar_6", "hotbar_assign")),
-    ("Combat", "#c53030", ("fire", "force_melee", "select_fire_mode", "safemode", "ignore_enemy")),
+    ("Combat", "#c53030", ("fire", "force_melee", "select_fire_mode", "pick_style", "cast_spell", "safemode",
+                           "ignore_enemy")),
     ("Character", "#b7791f", (
-        "player_data", "body_status", "bionics", "mutations", "perks", "messages", "diary")),
+        "player_data", "body_status", "bionics", "mutations", "perks", "messages", "diary",
+        "factions", "scores")),
     ("Menus and system", "#4a5568", (
-        "action_menu", "search_action", "main_menu", "open_options", "HELP_KEYBINDINGS", "help",
+        "action_menu", "search_action", "main_menu", "quicksave", "zones", "open_options", "HELP_KEYBINDINGS", "help",
         "debug", "lua_console")),
 )
 OTHER = ("Other", "#319795")
@@ -81,6 +87,12 @@ SHORT = {
     "body_status": "body", "bionics": "bionics", "mutations": "mutations", "perks": "perks",
     "messages": "messages", "diary": "diary", "action_menu": "all actions",
     "search_action": "search", "main_menu": "menu", "open_options": "options",
+    "sleep": "sleep", "toggle_run": "run on / off", "jump": "jump", "control_vehicle": "drive",
+    "listitems": "list nearby", "look": "look", "center": "center view", "close": "close door",
+    "drop": "put down", "haul": "haul", "craft": "craft", "disassemble": "take apart",
+    "construct": "build", "item_action_menu": "item actions", "pick_style": "martial arts",
+    "cast_spell": "cast spell", "factions": "factions", "scores": "scores",
+    "quicksave": "quicksave", "zones": "zones",
     "HELP_KEYBINDINGS": "all keys", "help": "help", "debug": "debug", "lua_console": "Lua console",
 }
 for _n in range(1, 7):
@@ -103,7 +115,7 @@ SCREENS = (
      "The `i` inventory and the action menu of a selected item."),
     ("Picking up", ("PICKUP",), "The pickup list (`g` on a pile, `Ctrl+G`)."),
     ("Advanced inventory", ("ADVANCED_INVENTORY",), "Two panes for moving items between places."),
-    ("Crafting", ("CRAFTING",), "The crafting menu (`i`, then `F5`)."),
+    ("Crafting", ("CRAFTING",), "The crafting menu (`b`, or `F5` in the inventory)."),
     ("Trading", ("NPC_TRADE",), "Trading with an NPC."),
     ("Vehicle controls", ("VEHICLE",), "The controls menu of the vehicle you sit at."),
 )

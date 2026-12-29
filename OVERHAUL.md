@@ -47,7 +47,7 @@ the map.
   time, with `can't undo` on disassembly. Options → Interface → **Show action costs in item
   menus**; on in Modern, off in Classic.
   **`v`** uses an item from the map by its kind: wield, wear, eat, read, unload or activate.
-  Press **F5 Craft** inside inventory to craft, even when the inventory is empty.
+  Press **`b`** on the map or **F5 Craft** inside inventory to craft, even with an empty inventory.
   **Tab** or **`I`** opens advanced inventory from this screen; **Shift+Tab** switches category
   selection.
   The footer's advanced-inventory hint is clickable in both schemes; Classic keeps its keys.
@@ -204,19 +204,20 @@ food and a weapon, because houses usually have all three.
 | <kbd>Q</kbd>, <kbd>E</kbd>, <kbd>Z</kbd>, <kbd>C</kbd> | move diagonally |
 | <kbd>Ctrl</kbd>+<kbd>W</kbd>, <kbd>Ctrl</kbd>+<kbd>A</kbd>, <kbd>Ctrl</kbd>+<kbd>S</kbd>, <kbd>Ctrl</kbd>+<kbd>D</kbd> | physical peek (normal 200-move cost) |
 | <kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd> | next / previous visible hostile |
-| <kbd>Shift</kbd>+<kbd>X</kbd> | movement mode menu: run, walk, crouch, prone |
+| <kbd>Shift</kbd>+<kbd>R</kbd>, <kbd>Shift</kbd>+<kbd>X</kbd> | run on or off / movement mode menu: run, walk, crouch, prone |
 | <kbd>F</kbd>, <kbd>Shift</kbd>+<kbd>F</kbd>, <kbd>R</kbd>, <kbd>T</kbd> | attack aimed tile / force melee / reload / throw |
 | <kbd>P</kbd> | bionics |
 | <kbd>Space</kbd> | nearby or selected-tile actions, including explicit Jump and Smash |
 | <kbd>Shift</kbd>+<kbd>Space</kbd> | toggle a selected vehicle curtain, or choose one nearby |
 | <kbd>G</kbd>, <kbd>Shift</kbd>+<kbd>G</kbd>, <kbd>Ctrl</kbd>+<kbd>G</kbd> | pick up beside you / take everything beside you / nearby list |
 | <kbd>I</kbd>, <kbd>V</kbd>, <kbd>Shift</kbd>+<kbd>I</kbd> | inventory / use item by kind / advanced inventory |
-| <kbd>F5</kbd> | craft (also works with empty inventory) |
-| <kbd>@</kbd>, <kbd>Shift</kbd>+<kbd>P</kbd>, <kbd>Shift</kbd>+<kbd>B</kbd> | character sheet / message log / butcher |
+| <kbd>B</kbd>, <kbd>U</kbd>, <kbd>L</kbd> | craft / put items down / list everything nearby |
+| <kbd>O</kbd>, <kbd>J</kbd>, <kbd>Shift</kbd>+<kbd>V</kbd> | close a door / jump a gap / drive or leave a vehicle |
+| <kbd>K</kbd>, <kbd>Shift</kbd>+<kbd>P</kbd>, <kbd>Shift</kbd>+<kbd>B</kbd> | character sheet / message log / butcher |
 | <kbd>Enter</kbd> | all action groups; Info contains character/status screens |
 | <kbd>Ctrl</kbd>+<kbd>F</kbd> | search controls, creatures, tiles and items (see below) |
 | <kbd>1</kbd>–<kbd>6</kbd>, <kbd>Ctrl</kbd>+<kbd>T</kbd> | hotbar slots 1-6 / assign a slot |
-| <kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd> | wait one turn / wait or rest a while |
+| <kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Shift</kbd>+<kbd>N</kbd> | wait one turn / wait or rest a while / sleep |
 | <kbd>M</kbd>, <kbd>N</kbd> | map / auto-explore |
 <!-- END generated:keytable -->
 
@@ -224,8 +225,10 @@ food and a weapon, because houses usually have all three.
 
 Walking into an enemy attacks it in both control schemes. Options → Interface → Attack by walking
 into enemies can disable this; in Modern, select a target and press `f` for a deliberate attack.
-The separate map shortcuts for Craft, Open and Jump are unbound, not removed actions:
-use inventory, Space or Enter. Modern has no directional smash key: aim at a bashable tile and
+Modern keeps fighting under the left hand and screens under the right, so the mouse hand rarely
+moves. Where a key was free, Classic's symbol keys (`&`, `*`, `(`, `$`, `^` and others) also work.
+Open has no separate map key: Space opens doors, and `o` closes them. Modern has no directional
+smash key: aim at a bashable tile and
 press **`f`**, or pick Smash from the Space list. Classic keeps **`s`**. Walking into a closed door
 still opens it. Text that names a key,
 such as tutorial pop-ups and help pages, names the way to reach an unbound action instead, for
@@ -748,7 +751,7 @@ that is optional:
 
 - **Advanced inventory (Enter action menu) opens like a loot window**: everything around you on
   the left, your inventory on the right. Upstream's default pointed at the empty tile below you.
-- **Crafting (`i`, then F5) opens on something useful**: recent recipes, or the first category
+- **Crafting (`b`) opens on something useful**: recent recipes, or the first category
   you can craft from, not an empty favorites list. **Construction (Enter action menu)** does the
   same: an empty Favorite tab opens on `All` instead.
 - **One pick-up list**: `g` shows everything within reach in one list.

@@ -339,7 +339,11 @@
     "name": "Pause",
     "category": "DEFAULTMODE",
     "id": "pause",
-    "bindings": [ { "input_method": "keyboard", "key": "x" }, { "input_method": "keyboard", "key": "NUMPAD_5" } ]
+    "bindings": [
+      { "input_method": "keyboard", "key": "x" },
+      { "input_method": "keyboard", "key": "." },
+      { "input_method": "keyboard", "key": "NUMPAD_5" }
+    ]
   },
   {
     "type": "keybinding",
@@ -418,7 +422,7 @@
     "id": "toggle_run",
     "category": "DEFAULTMODE",
     "name": "Toggle Run",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "R" } ]
   },
   {
     "type": "keybinding",
@@ -474,7 +478,7 @@
     "name": "Close Door",
     "category": "DEFAULTMODE",
     "id": "close",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "o" } ]
   },
   {
     "type": "keybinding",
@@ -502,7 +506,7 @@
     "name": "Jump across an adjacent tile",
     "category": "DEFAULTMODE",
     "id": "jump",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "j" } ]
   },
   {
     "type": "keybinding",
@@ -516,7 +520,7 @@
     "name": "Pick up items from all nearby tiles",
     "category": "DEFAULTMODE",
     "id": "pickup_all",
-    "bindings": [ { "input_method": "keyboard", "key": "CTRL+G" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "CTRL+G" }, { "input_method": "keyboard", "key": "," } ]
   },
   {
     "type": "keybinding",
@@ -639,7 +643,7 @@
     "name": "Look Around",
     "category": "DEFAULTMODE",
     "id": "look",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": ";" } ]
   },
   {
     "type": "keybinding",
@@ -791,7 +795,7 @@
     "name": "Drop Item",
     "category": "DEFAULTMODE",
     "id": "drop",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "u" } ]
   },
   {
     "type": "keybinding",
@@ -805,14 +809,14 @@
     "name": "Craft Items",
     "category": "DEFAULTMODE",
     "id": "craft",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "b" }, { "input_method": "keyboard", "key": "&" } ]
   },
   {
     "type": "keybinding",
     "name": "Construct Terrain",
     "category": "DEFAULTMODE",
     "id": "construct",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "*" } ]
   },
   {
     "type": "keybinding",
@@ -847,7 +851,7 @@
     "name": "Wait for Several Minutes",
     "category": "DEFAULTMODE",
     "id": "wait",
-    "bindings": [ { "input_method": "keyboard", "key": "CTRL+X" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "CTRL+X" }, { "input_method": "keyboard", "key": "|" } ]
   },
   {
     "type": "keybinding",
@@ -861,7 +865,7 @@
     "name": "View Player Info",
     "category": "DEFAULTMODE",
     "id": "player_data",
-    "bindings": [ { "input_method": "keyboard", "key": "@" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "k" }, { "input_method": "keyboard", "key": "@" } ]
   },
   {
     "type": "keybinding",
@@ -1872,7 +1876,7 @@
     "name": "Center View",
     "category": "DEFAULTMODE",
     "id": "center",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": ":" } ]
   },
   {
     "type": "keybinding",
@@ -1900,21 +1904,21 @@
     "name": "Haul items along the ground",
     "category": "DEFAULTMODE",
     "id": "haul",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "\\" } ]
   },
   {
     "type": "keybinding",
     "name": "List all items around the player",
     "category": "DEFAULTMODE",
     "id": "listitems",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "l" } ]
   },
   {
     "type": "keybinding",
     "name": "Manage zones",
     "category": "DEFAULTMODE",
     "id": "zones",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "Y" } ]
   },
   {
     "type": "keybinding",
@@ -1970,7 +1974,7 @@
     "name": "Select Martial Arts Style",
     "category": "DEFAULTMODE",
     "id": "pick_style",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "_" } ]
   },
   {
     "type": "keybinding",
@@ -2019,21 +2023,21 @@
     "name": "Disassemble items",
     "category": "DEFAULTMODE",
     "id": "disassemble",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "(" } ]
   },
   {
     "type": "keybinding",
     "name": "Sleep",
     "category": "DEFAULTMODE",
     "id": "sleep",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "N" }, { "input_method": "keyboard", "key": "$" } ]
   },
   {
     "type": "keybinding",
     "name": "Control Vehicle",
     "category": "DEFAULTMODE",
     "id": "control_vehicle",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "V" }, { "input_method": "keyboard", "key": "^" } ]
   },
   {
     "type": "keybinding",
@@ -2068,14 +2072,14 @@
     "name": "View Factions",
     "category": "DEFAULTMODE",
     "id": "factions",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "#" } ]
   },
   {
     "type": "keybinding",
     "name": "View Achievements, Scores, and Kills",
     "category": "DEFAULTMODE",
     "id": "scores",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": ")" } ]
   },
   {
     "type": "keybinding",
@@ -2103,7 +2107,7 @@
     "name": "Item Action Menu",
     "category": "DEFAULTMODE",
     "id": "item_action_menu",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "%" } ]
   },
   {
     "type": "keybinding",
@@ -2152,14 +2156,14 @@
     "name": "Movement Mode Menu",
     "category": "DEFAULTMODE",
     "id": "open_movement",
-    "bindings": [ { "input_method": "keyboard", "key": "X" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "X" }, { "input_method": "keyboard", "key": "\"" } ]
   },
   {
     "type": "keybinding",
     "id": "cast_spell",
     "name": "Spellcasting",
     "category": "DEFAULTMODE",
-    "bindings": [  ]
+    "bindings": [ { "input_method": "keyboard", "key": "]" } ]
   },
   {
     "type": "keybinding",
@@ -2483,5 +2487,12 @@
     "category": "INVENTORY",
     "id": "SET_COUNT",
     "bindings": [ { "input_method": "keyboard", "key": "#" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "quicksave",
+    "category": "DEFAULTMODE",
+    "name": "Quicksave",
+    "bindings": [ { "input_method": "keyboard", "key": "F5" } ]
   }
 ]

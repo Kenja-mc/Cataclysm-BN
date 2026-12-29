@@ -117,6 +117,9 @@ auto collect_hints( const bool driving ) -> std::vector<hint>
     if( driving ) {
         push( joined_keys( { ACTION_MOVE_FORTH, ACTION_MOVE_BACK } ), _( "throttle" ) );
         push( joined_keys( { ACTION_MOVE_LEFT, ACTION_MOVE_RIGHT } ), _( "steer" ) );
+        if( modern ) {
+            push( first_key( ACTION_CONTROL_VEHICLE ), _( "controls" ) );
+        }
     } else {
         push( joined_keys( { ACTION_MOVE_FORTH, ACTION_MOVE_LEFT, ACTION_MOVE_BACK, ACTION_MOVE_RIGHT } ),
               _( "move" ) );
@@ -130,7 +133,11 @@ auto collect_hints( const bool driving ) -> std::vector<hint>
         if( !ctxt.key_bound_to( "NEXT_TARGET", 0, false ).empty() ) {
             push( ctxt.get_desc( "NEXT_TARGET", 1 ), _( "target" ) );
         }
+        push( first_key( ACTION_TOGGLE_RUN ), _( "run" ) );
         push( first_key( ACTION_OPEN_MOVEMENT ), _( "stance" ) );
+        push( first_key( ACTION_LIST_ITEMS ), _( "list nearby" ) );
+        push( first_key( ACTION_DROP ), _( "put down" ) );
+        push( first_key( ACTION_CLOSE ), _( "close door" ) );
         push( joined_keys( { ACTION_SHIFT_N, ACTION_SHIFT_W, ACTION_SHIFT_S, ACTION_SHIFT_E } ),
               _( "select" ) );
         push( peek_keys( ctxt ), _( "peek" ) );
