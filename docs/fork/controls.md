@@ -92,7 +92,7 @@ reticle. Top-row <kbd>1</kbd>–<kbd>6</kbd> use the hotbar slots, never move yo
 | Next combat target | <kbd>Tab</kbd> | — |
 | Previous combat target | <kbd>Shift</kbd>+<kbd>Tab</kbd> | — |
 | List all items around the player | <kbd>L</kbd> | <kbd>Shift</kbd>+<kbd>V</kbd> |
-| Look Around | <kbd>;</kbd> | <kbd>;</kbd>, <kbd>X</kbd> |
+| Look Around | — | <kbd>;</kbd>, <kbd>X</kbd> |
 | Center View | <kbd>:</kbd> | <kbd>:</kbd> |
 | Zoom in | <kbd>=</kbd>, <kbd>+</kbd>, <kbd>Wheel up</kbd> | <kbd>Z</kbd> |
 | Zoom out | <kbd>-</kbd>, <kbd>Wheel down</kbd> | <kbd>Shift</kbd>+<kbd>Z</kbd> |

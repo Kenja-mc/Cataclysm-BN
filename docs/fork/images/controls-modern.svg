@@ -146,9 +146,8 @@
 <text x="773.0" y="415" font-size="16.0" font-weight="700" fill="#1a202c">L</text>
 <text x="773.0" y="438.0" font-size="13.0" font-weight="600" fill="#6b46c1">list</text>
 <text x="773.0" y="454.0" font-size="13.0" font-weight="600" fill="#6b46c1">nearby</text>
-<rect x="841.0" y="394" width="71" height="93" rx="6" fill="#6b46c1" fill-opacity="0.12" stroke="#6b46c1" stroke-width="1.8"/>
-<text x="849.0" y="415" font-size="16.0" font-weight="700" fill="#1a202c">;</text>
-<text x="849.0" y="438.0" font-size="13.0" font-weight="600" fill="#6b46c1">look</text>
+<rect x="841.0" y="394" width="71" height="93" rx="6" fill="none" fill-opacity="0" stroke="#a0aec0" stroke-width="0.8"/>
+<text x="849.0" y="415" font-size="16.0" font-weight="700" fill="#4a5568">;</text>
 <rect x="917.0" y="394" width="71" height="93" rx="6" fill="#c53030" fill-opacity="0.12" stroke="#c53030" stroke-width="1.8"/>
 <text x="925.0" y="415" font-size="16.0" font-weight="700" fill="#1a202c">'</text>
 <text x="925.0" y="438.0" font-size="13.0" font-weight="600" fill="#c53030">ignore</text>

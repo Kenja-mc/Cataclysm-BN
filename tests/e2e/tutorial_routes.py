@@ -390,7 +390,7 @@ def test_tutorial_names_action_key_rebound_during_play(_g):
         game.wait_for("a Apply or Use Item")
         game.keys("a", delay=0.5)
         game.wait_for("New key for")
-        game.keys("j", delay=0.4)
+        game.keys("y", delay=0.4)
         game.keys("Escape", delay=0.5)
         game.wait_for("Save changes?")
         game.keys("y", "Enter", delay=0.6)
@@ -398,12 +398,12 @@ def test_tutorial_names_action_key_rebound_during_play(_g):
         spawn(game, 0, 0, "flashlight")
         game.keys("g", delay=0)
         tool = lesson(game, "LESSON_GOT_TOOL", "modern")
-        assert "use j" in tool, \
+        assert "use y" in tool, \
             "the lesson must name the key bound during play:\n" + tool
         assert "→ item" not in tool, \
             "a bound action must not fall back to the menu route:\n" + tool
         close_lesson(game, "LESSON_GOT_TOOL", "modern")
-        game.keys("j", delay=0.6)
+        game.keys("y", delay=0.6)
         game.wait_for("Use item")
         game.wait_for("flashlight")
         game.keys("Escape", delay=0.4)

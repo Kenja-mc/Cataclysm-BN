@@ -643,7 +643,7 @@
     "name": "Look Around",
     "category": "DEFAULTMODE",
     "id": "look",
-    "bindings": [ { "input_method": "keyboard", "key": ";" } ]
+    "bindings": [  ]
   },
   {
     "type": "keybinding",
